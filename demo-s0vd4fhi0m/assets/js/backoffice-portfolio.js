@@ -119,7 +119,25 @@ function portfolioDrillRange(from,to){
 function portfolioSelect(id,label,value,options,className=''){return `<label class="${className}">${label}<select id="${id}">${options.map(([key,text])=>`<option value="${key}" ${value===key?'selected':''}>${text}</option>`).join('')}</select></label>`;}
 function portfolioFilterConfig(){const tab=portfolioState.tab;return {credit:['credits','calendar','collections'].includes(tab),dates:tab!=='summary',due:['credits','calendar'].includes(tab),month:tab==='movements',stage:tab==='collections',aging:tab==='collections'};}
 function portfolioStageOptions(){return [['all','Todas'],['al_corriente','Al corriente'],['precobranza','Precobranza'],['vence_hoy','Vence hoy'],['seguimiento','Seguimiento'],['mora_temprana','Mora 31–60'],['candidato_reestructura','Candidato reestructura'],['candidato_externa','Cobranza externa']];}
-function portfolioAgingOptions(){return [['all','Todos'],['current','Al corriente (0)'],['d30','1–30'],['d60','31–60'],['d90','61–90'],['d91','90+']];}
+function portfolioAgingBreaks(){
+  const fallback=[7,30,60,90];
+  const raw=typeof carteraCobranzaRead==='function'?(carteraCobranzaRead().days||{}).agingBreaks:null;
+  const arr=Array.isArray(raw)?raw.map(Number):fallback;
+  if(arr.length===4&&arr.every((n,i)=>Number.isInteger(n)&&n>0&&n<=365&&(i===0||n>arr[i-1])))return arr;
+  return fallback.slice();
+}
+function portfolioAgingSpec(){
+  const [a,b,c,d]=portfolioAgingBreaks();
+  return [
+    {id:'current',label:'Al corriente',min:0,max:0},
+    {id:'d7',label:'1–'+a,min:1,max:a},
+    {id:'d8',label:(a+1)+'–'+b,min:a+1,max:b},
+    {id:'d60',label:(b+1)+'–'+c,min:b+1,max:c},
+    {id:'d90',label:(c+1)+'–'+d,min:c+1,max:d},
+    {id:'d91',label:d+'+',min:d+1,max:Infinity}
+  ];
+}
+function portfolioAgingOptions(){return [['all','Todos']].concat(portfolioAgingSpec().map(s=>[s.id,s.id==='current'?s.label+' (0)':s.label]));}
 function portfolioOptionText(options,value){const found=(options||[]).find(item=>item[0]===value);return found?found[1]:value;}
 function portfolioActiveFilters(){
   const f=portfolioFilterConfig(),s=portfolioState,filters=[];
@@ -236,11 +254,9 @@ function portfolioCreditDpd(credit,today){
   return Math.max(portfolioDaysBetween(oldest,today)||0,0);
 }
 function portfolioAgingId(dpd){
-  if(dpd<=0)return 'current';
-  if(dpd<=30)return 'd30';
-  if(dpd<=60)return 'd60';
-  if(dpd<=90)return 'd90';
-  return 'd91';
+  const n=Number(dpd)||0;
+  const spec=portfolioAgingSpec().find(s=>n>=s.min&&n<=s.max);
+  return spec?spec.id:(n<=0?'current':'d91');
 }
 function portfolioPrecobranzaDays(){
   try{
@@ -331,7 +347,7 @@ function portfolioContractualPending(credits){
   return {capital,interest,total:roundToCents(capital+interest)};
 }
 function portfolioAgingBuckets(credits,today){
-  const defs=[{id:'current',label:'Al corriente',color:'#20C7D4'},{id:'d30',label:'1-30',color:'#DC2626'},{id:'d60',label:'31-60',color:'#DC2626'},{id:'d90',label:'61-90',color:'#DC2626'},{id:'d91',label:'90+',color:'#DC2626'},{id:'settled',label:'Liquidado',color:'#20C7D4'}];
+  const defs=portfolioAgingSpec().map(s=>({id:s.id,label:s.label,color:s.id==='current'?'#20C7D4':'#DC2626'})).concat([{id:'settled',label:'Liquidado',color:'#20C7D4'}]);
   const map=Object.fromEntries(defs.map(item=>[item.id,{...item,capital:0,count:0}]));
   for(const credit of credits||[]){
     const id=credit.settled?'settled':portfolioAgingId(portfolioCreditDpd(credit,today));

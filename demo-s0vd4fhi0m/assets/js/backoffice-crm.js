@@ -97,8 +97,8 @@
         session = null;
         app.classList.add('hidden');
         document.getElementById('loginView').classList.remove('hidden');
-        toast('La identidad CRM no es válida. Vuelve a elegir una sesión demo.');
-      } else if (session) { originalSetView('dashboard'); toast('Esta sesión no tiene acceso al CRM demo.'); }
+        toast('La identidad CRM no es válida. Vuelve a iniciar sesión.');
+      } else if (session) { originalSetView('dashboard'); toast('Esta sesión no tiene acceso al CRM.'); }
       return false;
     }
     if (workspace && !currentSession()) teardown();

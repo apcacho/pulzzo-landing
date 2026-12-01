@@ -74,3 +74,12 @@
 .insights-goals-inline .modal-actions{padding:0;border:0;justify-content:flex-end}
 /* v63: en 390 px la búsqueda global usa todo el ancho y el texto de ayuda no se corta. */
 @media(max-width:640px){.topbar .top-actions .insights-search{flex:1 1 100%;margin-right:0;min-width:0}.topbar .insights-search input{width:100%}.insights-search-results{width:min(460px,calc(100vw - 32px))}}
+
+/* v72.5.3 · agenda, ficha y tablero KAM (pesos ≤ 600) */
+.crm-agenda,.crm-kam-board{margin-top:18px;}
+.crm-agenda h3,.crm-kam-board h3,.crm-agenda-empty{font-weight:600;}
+.crm-agenda .is-overdue td{color:#B45309;}
+.crm-agenda small{display:block;color:#64748B;font-weight:400;}
+.crm-agenda-owner{min-width:160px;}
+.crm-aging-fields{margin:12px 0;gap:10px;}
+.insights-activity-form .field span{display:block;font-size:12px;font-weight:600;color:#334155;margin-bottom:4px;}
