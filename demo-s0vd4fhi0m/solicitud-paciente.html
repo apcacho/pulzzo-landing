@@ -2608,7 +2608,7 @@ function saveState(options={}){
   persistApplicationState(options);
   // Canonical application is committed. Auxiliary rendering/payload failures must
   // never turn a successful acceptance into a failed or retryable transaction.
-  try{prepareBackendPayload();renderChecklist();}catch(error){console.error('No se pudo actualizar la vista auxiliar de la solicitud.');}
+  try{prepareBackendPayload();renderChecklist();}catch(error){}
 }
 window.addEventListener('storage',event=>{if(isSharedPatientCapture() || event.key===null || ['pulzzo_application','pulzzo_patient','pulzzo_verified'].includes(event.key)){try{assertApplicationFresh();}catch(error){/* The notice blocks stale saves; reload is explicit. */}}});
 window.addEventListener('pageshow',()=>{try{assertApplicationFresh();}catch(error){}});
@@ -5226,7 +5226,6 @@ function handlePostApprovalAction(action, triggerElement){
       saveState();
     }catch(error){
       Object.keys(state).forEach(key=>delete state[key]);Object.assign(state,before);
-      console.error('Error accepting offer:', error);
       showValidationGuide('portal',error.message?.includes('otra pestaña')?error.message:'No pudimos aceptar la oferta. Inténtalo nuevamente.',getOfferPaymentErrorTarget(triggerElement));
       return;
     }

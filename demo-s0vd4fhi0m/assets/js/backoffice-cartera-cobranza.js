@@ -24,7 +24,7 @@ function carteraDefaultTemplates(){
  const wa=(text)=>`${text} Crédito {credito}. Monto {monto}. Fecha {fecha}. Saldo {saldo}. {datos_pago} — ${sign}`;
  return {
   precobranza_subject:'Tu pago Pulzzo vence pronto',
-  precobranza_email:mail('Hola {cliente}, te escribimos con anticipación para que tu pago no se pase de la fecha.','Tu mensualidad está por vencer. '),
+  precobranza_email:mail('Hola {cliente}, te escribimos con anticipación para que tu pago no se pase de la fecha.','Tu cuota está por vencer. '),
   precobranza_whatsapp:wa('Hola {cliente}, soy del Equipo PULZZO. Tu pago vence en {dias} días.'),
   vence_hoy_subject:'Hoy vence tu pago Pulzzo',
   vence_hoy_email:mail('Hola {cliente}, hoy es la fecha de tu pago. Queremos ayudarte a dejarlo listo.','Puedes cubrirlo hoy para mantener tu crédito al corriente. '),
@@ -138,8 +138,8 @@ function carteraVars(p,extra){
  const patient=p&&p.patient||{};
  const rules=carteraCobranzaRead();
  const facts=p&&p.installments?carteraCreditFacts(p):p?carteraFactsForPatient(p):{dpd:0,amount:0,due:'',balance:0};
- const vars=Object.assign({cliente:patient.fullName||p&&p.name||'Cliente',monto:typeof fmtMoney==='function'?carteraMoney(extra&&extra.amount||facts.amount||0):String(extra&&extra.amount||facts.amount||0),fecha:extra&&extra.fecha||facts.due||carteraToday(),credito:p&&(p.code||(typeof dispersionApplicationCode==='function'?dispersionApplicationCode(p):p.id))||'',dias:String(extra&&extra.dias!=null?extra.dias:facts.dpd||0),saldo:typeof fmtMoney==='function'?carteraMoney(extra&&extra.saldo!=null?extra.saldo:facts.balance||0):String(facts.balance||0),datos_pago:rules.paymentData||'Datos de pago · pendiente',firma:'Equipo PULZZO'},extra||{});
- vars.fecha=carteraReceiptDate(vars.fecha);return vars;
+ const vars=Object.assign({cliente:patient.fullName||p&&p.name||'Cliente',monto:carteraMoney(extra&&extra.amount||facts.amount||0),fecha:extra&&extra.fecha||facts.due||carteraToday(),credito:p&&(p.code||(typeof dispersionApplicationCode==='function'?dispersionApplicationCode(p):p.id))||'',dias:String(extra&&extra.dias!=null?extra.dias:facts.dpd||0),saldo:carteraMoney(extra&&extra.saldo!=null?extra.saldo:facts.balance||0),datos_pago:rules.paymentData||'Datos de pago · pendiente',firma:'Equipo PULZZO'},extra||{});
+ vars.fecha=carteraReceiptDate(vars.fecha);if(vars.monto!=null&&!/^\$/.test(String(vars.monto)))vars.monto=carteraMoney(vars.monto);if(vars.saldo!=null&&!/^\$/.test(String(vars.saldo)))vars.saldo=carteraMoney(vars.saldo);return vars;
 }
 function carteraCreditFacts(credit,today){
  today=today||carteraToday();
@@ -748,7 +748,7 @@ function carteraCreditWorkspaceHtml(req){
  const focused=!!(carteraUiState&&carteraUiState.hostId===req.id);
  const panel=focused&&typeof carteraPanelHtml==='function'?carteraPanelHtml(req):'';
  const id=typeof escapeAttr==='function'?escapeAttr(req.id):req.id;
- return `<article class="cartera-profile-credit${focused?' is-active':''}"><div class="cartera-profile-credit-head"><div><h4>${escapeHtml(dispersionApplicationCode(req))}</h4><p>${escapeHtml(app.procedure||'Crédito')} · ${frequency} · ${base}${app.carteraDemoState?' · '+escapeHtml(app.carteraDemoState):''}</p></div><div class="portfolio-actions"><button type="button" class="btn btn-sm btn-secondary" onclick="carteraOpenWhatsapp('${id}')">WhatsApp</button><button type="button" class="btn btn-sm btn-secondary" onclick="carteraMarkWhatsapp('${id}')"${carteraCollectionsLockAttr()}>Marcar WhatsApp enviado</button><button type="button" class="btn btn-sm btn-secondary" onclick="carteraOpenMailPreview('${id}')">Correo</button><button type="button" class="btn btn-sm btn-secondary" onclick="carteraOpenAgreement('${id}')"${carteraCollectionsLockAttr()}>Acuerdo</button><button type="button" class="btn btn-sm btn-secondary" onclick="carteraOpenContact('${id}')"${carteraCollectionsLockAttr()}>Llamada</button>${typeof carteraPayButtonHtml==='function'?carteraPayButtonHtml(id,'btn btn-sm btn-primary'):`<button type="button" class="btn btn-sm btn-primary" onclick="carteraOpenPayment('${id}')">Aplicar pago</button>`}</div></div>${carteraProfileStageHtml(req)}${panel}${carteraAmortizationTable(req)}${typeof carteraPaymentReconciliationHtml==="function"?carteraPaymentReconciliationHtml(req):""}${carteraReceiptListHtml(req)}${carteraAgreementListHtml(req)}${carteraContactListHtml(req)}</article>`;
+ return `<article class="cartera-profile-credit${focused?' is-active':''}"><div class="cartera-profile-credit-head"><div><h4>${escapeHtml(dispersionApplicationCode(req))}</h4><p>${escapeHtml(app.procedure||'Crédito')} · ${frequency} · ${base}${app.carteraDemoState?' · '+escapeHtml(app.carteraDemoState):''}</p></div><div class="portfolio-actions"><button type="button" class="btn btn-sm btn-secondary" onclick="carteraOpenWhatsapp('${id}')">WhatsApp</button><button type="button" class="btn btn-sm btn-secondary" onclick="carteraMarkWhatsapp('${id}')"${carteraCollectionsLockAttr()}>Marcar WhatsApp enviado</button><button type="button" class="btn btn-sm btn-secondary" onclick="carteraOpenMailPreview('${id}')">Correo</button><button type="button" class="btn btn-sm btn-secondary" onclick="carteraOpenAgreement('${id}')"${carteraCollectionsLockAttr()}>Acuerdo</button><button type="button" class="btn btn-sm btn-secondary" onclick="carteraOpenNote('${id}')"${carteraNotesLockAttr()}>Nota</button><button type="button" class="btn btn-sm btn-secondary" onclick="carteraOpenContact('${id}')"${carteraCollectionsLockAttr()}>Llamada</button>${typeof carteraPayButtonHtml==='function'?carteraPayButtonHtml(id,'btn btn-sm btn-primary'):`<button type="button" class="btn btn-sm btn-primary" onclick="carteraOpenPayment('${id}')">Aplicar pago</button>`}</div></div>${carteraProfileStageHtml(req)}${panel}${carteraAmortizationTable(req)}${typeof carteraPaymentReconciliationHtml==="function"?carteraPaymentReconciliationHtml(req):""}${carteraReceiptListHtml(req)}${carteraAgreementListHtml(req)}${carteraContactListHtml(req)}</article>`;
 }
 function carteraAging(credits){
  const buckets=typeof pulzzoAgingOverdueBuckets==='function'?pulzzoAgingOverdueBuckets():typeof portfolioAgingSpec==='function'?portfolioAgingSpec().filter(s=>s.min>0).map(s=>({id:s.max===Infinity?'>'+(s.min-1):s.min+'-'+s.max,label:s.max===Infinity?'Más de '+(s.min-1)+' días':s.min+' a '+s.max+' días',min:s.min,max:s.max,count:0,amount:0})):[{id:'1-7',label:'1 a 7 días',min:1,max:7,count:0,amount:0},{id:'8-30',label:'8 a 30 días',min:8,max:30,count:0,amount:0},{id:'31-60',label:'31 a 60 días',min:31,max:60,count:0,amount:0},{id:'61-90',label:'61 a 90 días',min:61,max:90,count:0,amount:0},{id:'>90',label:'Más de 90 días',min:91,max:Infinity,count:0,amount:0}];
@@ -799,11 +799,28 @@ function carteraCollectionContact(patient){
  if(email)bits.push(carteraCopyButton(email,'Copiar correo','mail'));
  return `<div class="cartera-icon-row">${bits.join('')||'<span class="cartera-sr">Sin celular</span>'}</div>`;
 }
+function carteraNotesAllowed(){try{return typeof can==='function'&&can('manageCollections')&&can('notes');}catch(error){return false;}}
+function carteraNotesLockAttr(){return carteraNotesAllowed()?'':' disabled aria-disabled="true" title="Sin permiso para registrar notas" data-no-permission="notes"';}
+function carteraLastNote(creditId){
+ try{
+  if(typeof portfolioReadNotes==='function'){
+   const saved=portfolioReadNotes();
+   const notes=(saved&&saved.notes||[]).filter(n=>n&&n.creditId===creditId);
+   const note=notes.slice(-1)[0];
+   if(!note)return 'Sin nota registrada';
+   const when=typeof carteraSheetDate==='function'?carteraSheetDate(note.createdAt):(note.createdAt||'');
+   return (note.note||'Nota')+(when?' · '+when:'');
+  }
+ }catch(error){}
+ return 'Sin nota registrada';
+}
+function carteraOpenNote(id){if(typeof portfolioOpenNote==='function')return portfolioOpenNote(id);return false;}
 function carteraRowMenu(credit,stage,sent,detail){
  const id=escapeAttr(credit.id);
  const status=sent?escapeHtml((sent.action||'Recordatorio')+' · '+carteraSheetDate(sent.at)):(stage.channel?'Sin envío registrado':'Sin mensaje automático');
  const facts=detail?`<p>Vencido más antiguo: ${escapeHtml(detail.oldest)}</p><p>Último recordatorio: ${detail.reminder}</p><p>Acuerdo: ${detail.deal}</p>`:'';
- return `<div class="cartera-row-actions">${typeof carteraPayButtonHtml==='function'?carteraPayButtonHtml(id,'btn btn-sm btn-primary'):`<button type="button" class="btn btn-sm btn-primary" onclick="carteraOpenPayment('${id}')">Aplicar pago</button>`}<details class="cartera-more"><summary aria-label="Más acciones">⋯</summary><div class="cartera-more-panel">${facts}<button type="button" onclick="carteraOpenAgreement('${id}')"${carteraCollectionsLockAttr()}>Acuerdo</button>${typeof v71OpenForgiveness==='function'?`<button type="button" onclick="v71OpenForgiveness('${id}')"${carteraCollectionsLockAttr()}>Condonar</button>`:''}<button type="button" onclick="carteraOpenContact('${id}')"${carteraCollectionsLockAttr()}>Llamada</button><button type="button" onclick="carteraOpenWhatsapp('${id}')">WhatsApp</button><button type="button" onclick="carteraMarkWhatsapp('${id}')"${carteraCollectionsLockAttr()}>Marcar WhatsApp enviado</button><button type="button" onclick="carteraOpenMailPreview('${id}')">Correo</button><p>${status}</p></div></details></div>`;
+ const note=escapeHtml(carteraLastNote(credit.id));
+ return `<div class="cartera-row-actions">${typeof carteraPayButtonHtml==='function'?carteraPayButtonHtml(id,'btn btn-sm btn-primary'):`<button type="button" class="btn btn-sm btn-primary" onclick="carteraOpenPayment('${id}')">Aplicar pago</button>`}<details class="cartera-more"><summary aria-label="Más acciones">⋯</summary><div class="cartera-more-panel">${facts}<p>Nota: ${note}</p><button type="button" onclick="carteraOpenNote('${id}')"${carteraNotesLockAttr()}>Nota</button><button type="button" onclick="carteraOpenAgreement('${id}')"${carteraCollectionsLockAttr()}>Acuerdo</button>${typeof v71OpenForgiveness==='function'?`<button type="button" onclick="v71OpenForgiveness('${id}')"${carteraCollectionsLockAttr()}>Condonar</button>`:''}<button type="button" onclick="carteraOpenContact('${id}')"${carteraCollectionsLockAttr()}>Llamada</button><button type="button" onclick="carteraOpenWhatsapp('${id}')">WhatsApp</button><button type="button" onclick="carteraMarkWhatsapp('${id}')"${carteraCollectionsLockAttr()}>Marcar WhatsApp enviado</button><button type="button" onclick="carteraOpenMailPreview('${id}')">Correo</button><p>${status}</p></div></details></div>`;
 }
 function carteraToggleDigest(id){
  carteraDigestFocus=carteraDigestFocus===id?'':id;
@@ -828,12 +845,12 @@ function carteraOpenMailRules(){
 function carteraRulesFold(){
  const mail=carteraCobranzaRead().mail||{};
  const on=CARTERA_MAIL_STAGES.filter(([key])=>mail.stages&&mail.stages[key]).map(([,label])=>label);
- return `<details class="cartera-rules-fold"><summary>Reglas de envío automático</summary><p>Modo demo · no hay envío real. ${mail.enabled?'Encendido':'Apagado'} · ${escapeHtml(mail.sendTime||'09:00')} · ${escapeHtml(CARTERA_MAIL_TIMEZONE)}.</p>${on.length?`<p>${escapeHtml(on.join(', '))}.</p>`:''}<button type="button" class="btn btn-secondary" onclick="carteraOpenMailRules()">Editar reglas</button></details>`;
+ return `<details class="cartera-rules-fold"><summary>Reglas de envío automático</summary><p>Correo no conectado. No hay envío real. ${mail.enabled?'Encendido':'Apagado'} · ${escapeHtml(mail.sendTime||'09:00')} · ${escapeHtml(CARTERA_MAIL_TIMEZONE)}.</p>${on.length?`<p>${escapeHtml(on.join(', '))}.</p>`:''}<button type="button" class="btn btn-secondary" onclick="carteraOpenMailRules()">Editar reglas</button></details>`;
 }
 const carteraCampaignSelection=new Set();
 let carteraCampaignSeq=0;
 function carteraCampaignAllowed(){try{return typeof can==='function'&&can('manageCollections');}catch(error){return false;}}
-function carteraCampaignActor(){try{return session&&session.email||'sistema-demo';}catch(error){return 'sistema-demo';}}
+function carteraCampaignActor(){try{return session&&session.email||'sistema';}catch(error){return 'sistema';}}
 function carteraCampaignTemplateLabel(id){const row=CARTERA_TEMPLATE_IDS.find(item=>item[0]===id);return row?row[1]:String(id||'');}
 function carteraCollectionModel(){
  const all=typeof portfolioCredits==='function'?portfolioCredits():[];
@@ -1179,4 +1196,5 @@ Object.assign(globalThis,{carteraAmountApproval,carteraRefreshSurface,carteraCol
 Object.assign(globalThis,{carteraVisibleStamp,carteraToday,carteraAddDays,carteraCobranzaRead,carteraCobranzaWrite,carteraTemplate,carteraFill,carteraCollectionStage,carteraCreditFacts,carteraFactsForPatient,carteraDeriveAgreement,carteraAgreementLabel,carteraMessageKey,carteraMessageSent,carteraRememberMessage,carteraWhatsappLink,carteraOpenWhatsapp,carteraMarkWhatsapp,carteraOpenMailPreview,carteraLogMail,carteraLogContact,carteraRegisterAgreement,carteraApplyForgiveness,carteraPresentReceipt,carteraReceiptFromResult,carteraReceiptDocument,carteraDownloadReceipt,carteraPrintReceipt,carteraOpenAgreement,carteraSaveAgreement,carteraChooseForgiveness,carteraApplyForgivenessUi,carteraOpenContact,carteraSaveContact,carteraAging,carteraSeedStageCredits,carteraBuildStageCredit,carteraSaveCobranzaSettings,carteraCobranzaSettingsHtml,carteraCreditWorkspaceHtml,carteraPaymentReconciliationHtml,carteraDownloadStoredReceipt,carteraOpenReceiptPreview,carteraCopyContact,carteraPhoneActions,carteraMailActions,carteraRunAutomaticMail,carteraRunMailNow,carteraEmailPreviewText,carteraMailDigest,carteraMailToggleForStage,carteraToggleDigest,carteraClearDigest,carteraStageGroup,carteraOpenMailRules,carteraCampaignAllowed,carteraCampaignToggle,carteraCampaignSelectFiltered,carteraCampaignSelected,carteraCampaignPlan,carteraCampaignDialogHtml,carteraOpenCampaign,carteraRefreshCampaignDialog,carteraSendCampaign,carteraConfirmCampaign,CARTERA_COBRANZA_KEY,CARTERA_MAIL_STAGES,CARTERA_MAIL_TIMEZONE});
 // v69: Modo pruebas › Regenerar usa el mismo constructor de créditos con etapa de cobranza.
 globalThis.carteraBuildStageCredit=carteraBuildStageCredit;
+Object.assign(globalThis,{carteraNotesAllowed,carteraNotesLockAttr,carteraLastNote,carteraOpenNote,carteraRowMenu,carteraCollectionsHtml,carteraPaintCollections,carteraDefaultTemplates,carteraVars,carteraMoney,carteraDaySpan,carteraReceiptDate,carteraCampaignActor});
 })();

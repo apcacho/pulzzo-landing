@@ -69,7 +69,17 @@ function portfolioSaveNote(id,note,nextAction,nextDate){
   const saved=portfolioReadNotes();if(!saved.ok){toast('No se pudieron leer las notas guardadas. No se sobrescribieron.');return false;}
   const entry={creditId:id,note,nextAction,nextDate,actor:session.email,actorId:session.id,createdAt:new Date().toISOString()};
   try{localStorage.setItem(portfolioNoteKey,JSON.stringify([...saved.notes,entry]));}catch(error){toast('No se guardó la nota: almacenamiento local no disponible. Conserva el texto e inténtalo de nuevo.');return false;}
-  closeModal();renderPortfolio();toast('Gestión guardada en esta demo local.');return true;
+  try{
+    const p=(typeof db!=='undefined'&&db&&Array.isArray(db.patients))?db.patients.find(x=>x&&x.id===id):null;
+    if(p){
+      (p.timeline||(p.timeline=[])).unshift({action:'Nota de cobranza',at:entry.createdAt,createdAt:entry.createdAt,comment:note+(nextAction?' · Próxima acción: '+nextAction:''),entity:p.id,entityKind:'patient',user:entry.actor});
+      if(typeof addAudit==='function')addAudit('Nota de cobranza','Cobranza',(p.id||id)+' · valor registrado en el historial del expediente.');
+      if(typeof carteraResave==='function')carteraResave();
+    }
+  }catch(error){}
+  try{if(typeof closeModal==='function')closeModal();}catch(error){}
+  try{if(typeof renderPortfolio==='function')renderPortfolio();}catch(error){}
+  toast('Gestión guardada en este navegador.');return true;
 }
 function portfolioOpenNote(id){
   if(!requireCapability('manageCollections')||!requireCapability('notes'))return false;const c=portfolioCredits().find(c=>c.id===id);if(!c)return false;
@@ -226,7 +236,7 @@ function renderPortfolio(){
   for(const [id,key] of [['portfolioCreditState','creditState'],['portfolioDue','due'],['portfolioStage','stage'],['portfolioAging','aging'],['portfolioFrom','from'],['portfolioTo','to'],['portfolioMonth','movementMonth']]){const el=document.getElementById(id);if(el)el.onchange=e=>{portfolioState[key]=e.target.value;renderPortfolioBody();portfolioRenderFilterChips();};}
   $('#portfolioClear').onclick=()=>{Object.assign(portfolioState,{query:'',creditState:'active',due:'all',from:'',to:'',movementMonth:'',collectionFocus:'',stage:'all',aging:'all',casos:'all'});if(typeof carteraClearDigest==='function')carteraClearDigest();renderPortfolio();$('#portfolioSearch').focus();};
   $('#portfolioFilterToggle').onclick=()=>portfolioSetFiltersOpen(!portfolioState.filterOpen);
-  for(const id of ['portfolioFilterClose','portfolioFilterDone','portfolioFilterBackdrop'])document.getElementById(id).onclick=()=>portfolioSetFiltersOpen(false);
+  for(const id of ['portfolioFilterClose','portfolioFilterDone','portfolioFilterBackdrop']){const el=document.getElementById(id);if(el)el.onclick=()=>portfolioSetFiltersOpen(false);}
   const moreToggle=document.getElementById('portfolioMoreToggle');if(moreToggle)moreToggle.onclick=portfolioToggleMore;
   const casosToggle=document.getElementById('portfolioCasosToggle');if(casosToggle)casosToggle.onclick=()=>{portfolioState.casos=portfolioState.casos==='only'?'all':'only';renderPortfolio();document.getElementById('portfolioCasosToggle')?.focus();};
   renderPortfolioBody();portfolioRenderFilterChips();if(portfolioState.filterOpen)portfolioSetFiltersOpen(true,false);
@@ -614,7 +624,7 @@ function renderPortfolioBody(){
     let rows=all.filter(portfolioCreditMatches).flatMap(c=>c.installments.map(r=>({...r,credit:c}))).filter(portfolioDueMatches);
     if(tab==='collections')rows=rows.filter(r=>r.pending>0&&r.date&&r.date<=portfolioToday());
     rows.sort((a,b)=>a.date.localeCompare(b.date)||a.credit.code.localeCompare(b.credit.code));
-    const saved=portfolioReadNotes(),status=r=>{const late=r.pending>0&&r.date&&r.date<portfolioToday();return `<span class="pill portfolio-status ${r.pending<=0?'pill-green':late?'pill-amber':'pill-aqua'}">${escapeHtml(r.row.status||'Pendiente')}</span>${late?`<small>${Math.floor((new Date(portfolioToday()+'T12:00:00Z')-new Date(r.date+'T12:00:00Z'))/86400000)} días de atraso</small>`:''}`;},noteAction=r=>tab==='collections'&&can('manageCollections')&&can('notes')?`<button class="btn btn-sm btn-secondary" data-note="${escapeAttr(r.credit.id)}">Registrar gestión</button>`:'';
+    const saved=portfolioReadNotes(),status=r=>{const late=r.pending>0&&r.date&&r.date<portfolioToday();return `<span class="pill portfolio-status ${r.pending<=0?'pill-green':late?'pill-amber':'pill-aqua'}">${escapeHtml(r.row.status||'Pendiente')}</span>${late?`<small>${portfolioDaysBetween(r.date,portfolioToday())} días de atraso</small>`:''}`;},noteAction=r=>tab==='collections'&&can('manageCollections')&&can('notes')?`<button class="btn btn-sm btn-secondary" data-note="${escapeAttr(r.credit.id)}">Registrar gestión</button>`:'';
     target.innerHTML=(tab==='collections'?`<p>Vencimientos hasta hoy. Gestión interna; sin contacto automático.</p>${saved.ok?'':'<p class="portfolio-warning" role="alert">No se pudieron leer las notas locales. No se sobrescribirán.</p>'}`:'<p>Una fila por cuota. Se conserva la fecha original cuando existe una prórroga.</p>')+portfolioTable(['Cliente / crédito','Cuota','Fecha vigente / original',['Pendiente','portfolio-number'],'Estado',...(tab==='collections'?['Última gestión / próxima acción']:[]),'Acciones'],rows.map(r=>`<tr><td>${portfolioCreditCell(r.credit)}</td><td>${escapeHtml(String(r.row.number||r.id))}<small>${escapeHtml(r.row.type||'Cuota')}</small></td><td>${escapeHtml(portfolioVisibleDate(r.date)||'Sin fecha')}<small>Original: ${escapeHtml(portfolioVisibleDate(r.original)||'Sin fecha')}</small>${r.date!==r.original?'<small>Prórroga / fecha ajustada</small>':''}</td><td class="portfolio-number">${portfolioFormatMoney(r.pending)}</td><td>${status(r)}</td>${tab==='collections'?`<td class="portfolio-note">${portfolioNoteHtml(saved,r.credit.id)}</td>`:''}<td>${portfolioActionCell(r.credit,r.id)}${noteAction(r)}</td></tr>`),'cuotas',rows.map(r=>`<article class="portfolio-mobile-card"><div class="portfolio-card-head"><div>${portfolioCreditCell(r.credit)}</div><div>${status(r)}</div></div>${portfolioCardValues([['Cuota',escapeHtml(String(r.row.number||r.id))],['Pendiente',portfolioFormatMoney(r.pending)],['Vencimiento',escapeHtml(portfolioVisibleDate(r.date)||'Sin fecha')]])}<details><summary>Detalle de la cuota${tab==='collections'?' y gestión':''}</summary><p>${escapeHtml(r.row.type||'Cuota')}<br>Original: ${escapeHtml(portfolioVisibleDate(r.original)||'Sin fecha')}${r.date!==r.original?'<br>Prórroga / fecha ajustada':''}</p>${tab==='collections'?`<div class="portfolio-note">${portfolioNoteHtml(saved,r.credit.id)}</div>`:''}</details><div class="portfolio-card-actions">${portfolioActionCell(r.credit,r.id)}${noteAction(r)}</div></article>`));
   }
   if(tab==='summary'){const cutInput=document.getElementById('portfolioCutDate');if(cutInput)cutInput.onchange=e=>portfolioSetCut(e.target.value);}
