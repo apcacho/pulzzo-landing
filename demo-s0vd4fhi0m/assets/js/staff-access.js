@@ -29,6 +29,7 @@
     authorizeDisbursement: ['Autorizar dispersiones', 'portfolio'], reversePayments: ['Revertir pagos', 'portfolio'],
     authorizeExtensions: ['Autorizar prórrogas de pago', 'portfolio'],
     manageCollections: ['Seguimiento de cobranza', 'portfolio'],
+    forgiveMoratory: ['Condonar moratorios', 'portfolio'],
     // v71 (aprobado 27/10/2026): exportar datos. Solo lectura no exporta por defecto; Admin lo otorga por persona con vencimiento.
     exportData: ['Exportar datos (solicitudes, cartera, cobranza)', 'portfolio'],
     crmView: ['Consultar CRM', 'crm'], crmEdit: ['Editar CRM', 'crm'], crmAssign: ['Asignar CRM', 'crm'],
@@ -46,7 +47,7 @@
   function seedRoles() {
     return {
       admin: { id: 'admin', label: 'Admin', grants: grants(Object.keys(catalog)), system: true },
-      leader: { id: 'leader', label: 'Líder / gerente KAM', grants: grants(['crmView', 'crmAssign', 'viewKamPerformance', 'manageKamGoals']), system: true },
+      leader: { id: 'leader', label: 'Líder / gerente KAM', grants: grants(['crmView', 'crmAssign', 'viewKamPerformance', 'manageKamGoals', 'forgiveMoratory']), system: true },
       kam: { id: 'kam', label: 'KAM', grants: grants(['crmView', 'crmEdit'], 'own'), system: true },
       operations: { id: 'operations', label: 'Operaciones', grants: grants(['viewDashboard', 'viewPatients', 'viewDocuments', 'viewPortfolio', 'viewHistory', 'patientActions', 'docs', 'notes', 'manageCollections', 'registerPayments']), system: true },
       risk: { id: 'risk', label: 'Riesgo', grants: grants(['viewDashboard', 'viewPatients', 'viewPortfolio', 'viewHistory', 'riskActions', 'patientActions', 'notes', 'payload', 'approveCredit', 'manageCollections']), system: true },
@@ -85,7 +86,7 @@
     function fresh() {
       const at = stamp(), users = {};
       for (const [index, [id, email, name, role]] of seeds.entries()) users[id] = { id, email, name, phone: '55000001' + String(10 + index), roles: [role], active: true, status: 'active', demoSeed: true, authentication: 'demo', sessionVersion: 1, createdAt: at, updatedAt: at };
-      return { schemaVersion: SCHEMA_VERSION, policyVersion: 4, revision: 1, users, roles: seedRoles(), sessions: {}, invitations: {}, audit: [] };
+      return { schemaVersion: SCHEMA_VERSION, policyVersion: 5, revision: 1, users, roles: seedRoles(), sessions: {}, invitations: {}, audit: [] };
     }
     function save(state) {
       try { storage.setItem(STORAGE_KEY, JSON.stringify(state)); }
@@ -98,7 +99,7 @@
       if (raw === null || raw === undefined) { const state = fresh(); save(state); return state; }
       let state;
       try { state = JSON.parse(raw); } catch (_) { throw failure('DIRECTORY_INVALID', 'El directorio local no es válido; el acceso está bloqueado.'); }
-      if (!state || state.schemaVersion !== SCHEMA_VERSION || !Number.isInteger(state.revision) || !dictionary(state.users) || !dictionary(state.roles) || !dictionary(state.sessions) || !dictionary(state.invitations) || !Array.isArray(state.audit) || state.policyVersion !== undefined && (!Number.isInteger(state.policyVersion) || state.policyVersion < 1 || state.policyVersion > 4)) throw failure('DIRECTORY_INVALID', 'El directorio local no es válido; el acceso está bloqueado.');
+      if (!state || state.schemaVersion !== SCHEMA_VERSION || !Number.isInteger(state.revision) || !dictionary(state.users) || !dictionary(state.roles) || !dictionary(state.sessions) || !dictionary(state.invitations) || !Array.isArray(state.audit) || state.policyVersion !== undefined && (!Number.isInteger(state.policyVersion) || state.policyVersion < 1 || state.policyVersion > 5)) throw failure('DIRECTORY_INVALID', 'El directorio local no es válido; el acceso está bloqueado.');
       // A narrowly versioned policy addition preserves all saved role edits. A
       // pre-upgrade Admin session must sign in again before using the new grant.
       if ((state.policyVersion || 1) < 2) {
@@ -141,6 +142,21 @@
         if (added) for (const user of Object.values(state.users)) if (user.roles.includes('operations')) invalidate(state, user);
         state.policyVersion = 4;
         state.audit.push({ id: 'migration_staff_operations_payments_v4', actorId: 'system_staff_policy', actorName: 'Migración demo', action: 'policy_updated', subjectId: 'operations', at: stamp(), before: { policyVersion: 3, registerPayments: before }, after: { policyVersion: 4, registerPayments: operations ? operations.grants.registerPayments : null, added: added ? ['registerPayments'] : [] } });
+        state.revision += 1;
+        save(state);
+      }
+      // v72.5.2: permiso aparte «Condonar moratorios» para Admin y gerente.
+      // No abre otras acciones de cobranza. Un KAM no lo recibe. Ediciones
+      // ya guardadas se conservan; quien gana el permiso debe iniciar sesión otra vez.
+      if (state.policyVersion < 5) {
+        const admin = lookup(state.roles, 'admin'), leader = lookup(state.roles, 'leader');
+        if (!dictionary(admin) || !dictionary(admin.grants) || leader && (!dictionary(leader) || !dictionary(leader.grants)) || Object.values(state.users).some(user => !dictionary(user) || !Array.isArray(user.roles) || !Number.isInteger(user.sessionVersion) || user.sessionVersion < 1)) throw failure('DIRECTORY_INVALID', 'El directorio local no tiene una estructura de usuarios y roles válida.');
+        const added = { admin: [], leader: [] };
+        if (!own(admin.grants, 'forgiveMoratory')) { admin.grants.forgiveMoratory = 'all'; added.admin.push('forgiveMoratory'); }
+        if (leader && !own(leader.grants, 'forgiveMoratory')) { leader.grants.forgiveMoratory = 'all'; added.leader.push('forgiveMoratory'); }
+        for (const user of Object.values(state.users)) if (user.roles.includes('admin') && added.admin.length || user.roles.includes('leader') && added.leader.length) invalidate(state, user);
+        state.policyVersion = 5;
+        state.audit.push({ id: 'migration_staff_forgive_moratory_v5', actorId: 'system_staff_policy', actorName: 'Migración demo', action: 'policy_updated', subjectId: 'leader', at: stamp(), before: { policyVersion: 4 }, after: { policyVersion: 5, added } });
         state.revision += 1;
         save(state);
       }

@@ -224,7 +224,7 @@ function v71EscalateForgiveness(p,input){
 }
 function v71ApplyForgiveness(id,input={}){
  const p=(typeof db!=='undefined'&&db&&db.patients||[]).find(item=>item&&item.id===id);if(!p)return {ok:false,error:'No se encontró el crédito.'};
- try{if(typeof can==='function'&&!can('manageCollections'))return {ok:false,error:'Sin permiso para gestionar cobranza.'};}catch(error){return {ok:false,error:'Sin permiso para gestionar cobranza.'};}
+ try{if(typeof can==='function'&&!can('forgiveMoratory'))return {ok:false,error:'Sin permiso para condonar moratorios.'};}catch(error){return {ok:false,error:'Sin permiso para condonar moratorios.'};}
  const concept=String(input.concept||'');
  if(concept==='capital')return {ok:false,error:'El capital nunca se condona.'};
  const def=V71_FORGIVE_CONCEPTS[concept];if(!def)return {ok:false,error:'Elige moratorios, comisiones o interés ordinario.'};

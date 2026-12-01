@@ -5359,7 +5359,7 @@ function renderPatients(){
           <h2>Bandeja de solicitudes</h2>
           <p>Busca solicitudes por datos del paciente, estatus o etapa del proceso.</p>
         </div>
-        <div class="patient-request-count">${db.patients.length} solicitudes</div>
+        <div class="patient-request-count">${db.patients.length} solicitudes${typeof modoPruebasActivo==='function'&&modoPruebasActivo()&&can('approveCredit')?` <button type="button" class="btn btn-primary" id="modoPruebasNuevaSolicitudBtn" onclick="modoPruebasOpenNuevaSolicitud()">Nueva solicitud de prueba</button>`:''}</div>
       </div>
       <div class="tray patient-list-card">
         <div class="tray-head">
@@ -7582,6 +7582,7 @@ function renderOfferTab(p){
     <div class="offer-actions">
       <button class="btn btn-secondary" onclick="savePatientOffer(false)" ${!can('approveCredit')?'disabled':''}>Guardar oferta</button>
       <button class="btn btn-primary" onclick="savePatientOffer(true)" ${!can('approveCredit')?'disabled':''}>Enviar oferta al cliente</button>
+      ${!staffPatientRequiresHolder(p)&&['enviada','sent'].includes(String(o.status||'').toLowerCase())&&!o.accepted&&!a.offerAccepted?`<button class="btn btn-secondary" type="button" id="offerAcceptTestBtn" onclick="markOffer('${escapeAttr(p.id)}','aceptada')" ${!can('approveCredit')?'disabled':''}>Registrar aceptación (prueba, sin titular vinculado)</button><button class="btn btn-secondary" type="button" id="offerRejectTestBtn" onclick="markOffer('${escapeAttr(p.id)}','rechazada')" ${!can('approveCredit')?'disabled':''}>Registrar rechazo (prueba)</button><p class="offer-help-text">En un caso sin cuenta vinculada, Administración puede registrar la aceptación o el rechazo para continuar el ciclo en el backoffice. Esto no acredita una decisión del titular.</p>`:''}
     </div>
   </div>`;
 }
@@ -8029,7 +8030,7 @@ function contractGenerateDocument(){
   c.ready=true; c.status='generated';
   c.signatureMethod=c.signatureMethod||'digital'; c.signatureSource=c.signatureSource||'api'; c.signatureStatus=c.signatureStatus||'pending';
   p.application.contractReady=true; p.application.contractSigned=false; p.application.applicationStatus='contrato_generado'; p.application.stage='Contrato generado';
-  contractSyncCommon(p); addEntityEvent(p,'Documento demo preparado','Preparación local; sin emisión contractual por API'); persist(); patientTab='contrato'; renderPatientDetail(); toast('Preparación demo guardada. El PDF contractual real requiere integración.');
+  contractSyncCommon(p); addEntityEvent(p,'Documento contractual preparado','Preparación local; sin emisión contractual por API'); persist(); patientTab='contrato'; renderPatientDetail(); toast('Preparación guardada. El PDF contractual real requiere integración.');
 }
 function contractSendDigitalSignature(){
   if(!requireCapability('patientActions'))return false;
@@ -8071,7 +8072,7 @@ function contractGenerateManualBaseDocument(btn){
   persist();
   patientTab='contrato';
   renderPatientDetail();
-  toast('Preparación demo guardada. El PDF contractual real requiere integración.');
+  toast('Preparación guardada. El PDF contractual real requiere integración.');
 }
 function contractSaveBaseDocument(btn){
   if(!requireCapability('patientActions'))return false;
@@ -8134,7 +8135,7 @@ function contractSaveSignedDocument(btn){
   if(!c.contractDocumentUrl){c.contractDocumentStatus=c.contractDocumentStatus||'uploaded'; c.contractDocumentSource=c.contractDocumentSource||'manual'; c.contractDocumentUrl=`#contrato-base-${p.id}`; c.contractDocumentCreatedAt=c.contractDocumentCreatedAt||t;}
   c.ready=true; c.status='signed';
   p.application.contractReady=true; p.application.contractSigned=true; p.application.applicationStatus='contrato_firmado'; p.application.stage='Contrato firmado';
-  contractSyncCommon(p); addEntityEvent(p,type==='autografa'?'Simulación demo: documento firmado autógrafo adjuntado':'Simulación demo: documento firmado digital adjuntado',(fileName||'')+' · Caso ficticio sin cuenta vinculada; no acredita consentimiento del titular'); persist(); patientTab='contrato'; renderPatientDetail(); toast('Firma ficticia guardada solo en este caso demo sin cuenta vinculada.');
+  contractSyncCommon(p); addEntityEvent(p,type==='autografa'?'Prueba: documento firmado autógrafo adjuntado':'Prueba: documento firmado digital adjuntado',(fileName||'')+' · Caso ficticio sin cuenta vinculada; no acredita consentimiento del titular'); persist(); patientTab='contrato'; renderPatientDetail(); toast('Firma de prueba guardada en este caso sin cuenta vinculada. No acredita el consentimiento del titular.');
 }
 function renderContractTab(p){
   const a=p.application||{};
@@ -8269,7 +8270,7 @@ function renderContractTab(p){
       <div><h3 style="margin:0;color:#07142F;font-size:18px;font-weight:600;">Carga manual / contingencia</h3><p style="margin:6px 0 0;color:#64748B;font-size:13px;line-height:1.55;">Usa estas opciones si el documento se preparó o firmó fuera del sistema.</p></div>
       <div class="contract-manual-grid">
         ${!disabledPrepare?renderContractUploadPanel('Adjuntar o generar documento contractual','Genera el contrato desde el sistema o sube un PDF preparado fuera del sistema. Después define cómo deberá firmarlo el paciente.',['Documento contractual PDF'],'Guardar documento contractual'):`<div style="border:1px dashed #D7E1EE;border-radius:18px;padding:18px;color:#64748B;font-size:13px;background:#fff;display:flex;align-items:center;">Adjuntar documento contractual estará disponible cuando la oferta esté aceptada y las referencias estén completas.</div>`}
-        ${staffPatientRequiresHolder(p)?`<div class="patient-procedure-readonly">La aceptación, el rechazo y la firma de este expediente vinculado deben recibirse del titular en su portal. El personal puede preparar el documento y consultar la firma recibida.</div>`:contractPrepared&&!contractSigned?renderContractUploadPanel('Simular documento firmado · caso ficticio','Solo para este caso demo sin cuenta vinculada. Los metadatos del PDF no acreditan una firma ni el consentimiento de un titular.',['Documento contractual firmado PDF'],'Guardar firma ficticia',{isSigned:true,defaultSignature:'Digital'}):`<div style="border:1px dashed #D7E1EE;border-radius:18px;padding:18px;color:#64748B;font-size:13px;background:#fff;display:flex;align-items:center;">Adjuntar documento contractual firmado estará disponible cuando exista documento contractual preparado.</div>`}
+        ${staffPatientRequiresHolder(p)?`<div class="patient-procedure-readonly">La aceptación, el rechazo y la firma de este expediente vinculado deben recibirse del titular en su portal. El personal puede preparar el documento y consultar la firma recibida.</div>`:contractPrepared&&!contractSigned?renderContractUploadPanel('Simular documento firmado · caso de prueba','Solo para este caso de prueba sin cuenta vinculada. Los metadatos del PDF no acreditan una firma ni el consentimiento de un titular.',['Documento contractual firmado PDF'],'Guardar firma ficticia',{isSigned:true,defaultSignature:'Digital'}):`<div style="border:1px dashed #D7E1EE;border-radius:18px;padding:18px;color:#64748B;font-size:13px;background:#fff;display:flex;align-items:center;">Adjuntar documento contractual firmado estará disponible cuando exista documento contractual preparado.</div>`}
       </div>
     </div>
   </section>`;
@@ -8594,6 +8595,18 @@ function dispersionGlobalFirstShortApplies(p,terms,periodNumber,periodDays){
   try{if(typeof configResolveRules==='function'){const date=terms&&terms.dispersionDate|| (typeof today==='function'?today():undefined);return configResolveRules(p||null,date).globalFirstShortCuota==='dias_reales';}}catch(error){}
   return false;
 }
+// v72.5.2 (PZ-060): en Global, la primera cuota más larga que un periodo cobra días reales / 360 (créditos nuevos).
+function dispersionGlobalFirstLongApplies(p,terms,periodNumber,periodDays){
+  if(periodNumber!==1||!(periodDays>0)||periodDays<=dispersionFullPeriodDays(terms))return false;
+  try{if(typeof configResolveRules==='function'){const date=terms&&terms.dispersionDate|| (typeof today==='function'?today():undefined);return configResolveRules(p||null,date).globalFirstLongCuota==='dias_reales';}}catch(error){}
+  return false;
+}
+function dispersionGlobalSettlementUsesOutstanding(p,terms){
+  if((terms&&terms.interestCalculationBase)==='outstanding_balance')return true;
+  if((terms&&terms.interestCalculationBase)!=='global')return false;
+  try{if(typeof configResolveRules==='function'){const date=terms&&terms.dispersionDate|| (typeof today==='function'?today():undefined);return configResolveRules(p||null,date).globalSettlementInterestOnOutstanding===true;}}catch(error){}
+  return false;
+}
 function dispersionInterestForPeriod(terms,balanceStart,dueDate,previousDate){
   const interestCalculationBase=terms.interestCalculationBase||'global';
   const interestBase=interestCalculationBase==='outstanding_balance'?balanceStart:(terms.totalFinancedAmount||terms.approvedAmount||balanceStart||0);
@@ -8812,7 +8825,7 @@ function dispersionCommitReceipt(tx){
     const unapplied=roundToCents(dispersionNumber(m.unappliedAmount??m.excessAmount,0));
     const applied=roundToCents(dispersionNumber(m.totalApplied,tx.amount-unapplied));
     if(applied<=0||unapplied<0||Math.abs(tx.amount-applied-unapplied)>0.011)throw new Error('Receipt does not reconcile');
-    Object.assign(m,{receiptId:tx.receiptId,amountReceived:tx.amount,totalApplied:applied,unappliedAmount:unapplied,reference:tx.reference,...staffActor(),actor:session?.email||session?.name,effectiveDate:tx.date,recordedAt:tx.recordedAt,retrospective:tx.retrospective,retrospectiveReason:tx.retrospectiveReason,retrospectiveAuthorizedBy:tx.retrospective?(session?.email||session?.name):'',allocations:[]});
+    Object.assign(m,{receiptId:tx.receiptId,amountReceived:tx.amount,totalApplied:applied,unappliedAmount:unapplied,reference:tx.reference,...staffActor(),actor:session?.email||session?.name,effectiveDate:tx.date,recordedAt:tx.recordedAt,retrospective:tx.retrospective,retrospectiveReason:tx.retrospectiveReason,retrospectiveAuthorizedBy:tx.retrospective?(session?.email||session?.name):'',reconciliationStatus:m.reconciliationStatus||'Registrado',allocations:[]});
     for(const row of p.paymentSchedule||[]){
       const old=(tx.before.paymentSchedule||[]).find(x=>x.id===row.id)||{};
       for(const d of dispersionConceptDefs()){
@@ -10005,7 +10018,7 @@ function dispersionReleaseAllocatedPhase(patientId,allocationId,phaseId,input){
   const rows=p.application?.providerDispersions||[],index=rows.findIndex(r=>r.phaseAllocationId===allocationId&&r.phaseId===phaseId);
   if(index<0)return {ok:false,error:'Guarda los porcentajes para esta asignación antes de liberar.'};
   if(selectedPatientId!==patientId)return {ok:false,error:'El expediente seleccionado cambió.'};
-  const ok=dispersionMarkProviderDispersed(index,{phaseId,evidence:input.evidence,kamValidated:input.kamValidated,date:input.date});
+  const ok=dispersionMarkProviderDispersed(index,{phaseId,evidence:input.evidence,kamValidated:input.kamValidated,date:input.date,reference:String(input.reference||input.evidence||'').trim()});
   return ok?{ok:true,book:dispersionPhaseTargets(patientId).find(g=>g.allocationId===allocationId),demo:true}:{ok:false,error:'No se liberó. Revisa fecha, evidencia, validación, permisos y condiciones de dispersión indicadas.'};
 }
 window.PulzzoPhaseLedger={targets:dispersionPhaseTargets,save:dispersionSavePhaseAllocation,release:dispersionReleaseAllocatedPhase};
@@ -10030,6 +10043,8 @@ function dispersionMarkProviderDispersed(index,phaseInput=null){
   if(!dispersionExactTotal(checked,terms.amountToDisperse)){toast('Revisa la asignación: las dispersiones no coinciden con el total autorizado.');return false;}
   const date=phaseInput?.date||document.getElementById(`providerDispersionDate-${index}`)?.value;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date||''))||dispersionDateOnly(date)!==date||date>dispersionBusinessDateMX()){toast('Captura una fecha real de dispersión válida, sin fechas futuras.');return false;}
+  const reference=String(phaseInput?.reference||phaseInput?.evidence||document.getElementById(`providerDispersionReference-${index}`)?.value||'').trim();
+  if(!reference){toast('Captura la referencia del registro de dispersión. El sistema solo anota el movimiento; no dispara un SPEI.');return false;}
   if(Object.keys(a.beneficiaryPlans||{}).length){
     if(Object.keys(a.beneficiaryPlans).some(id=>!dispersionBeneficiaryPlan(p,id))){toast('El reparto autorizado cambió. Revisa la conciliación antes de liberar.');return false;}
     if(rows.some(r=>dispersionProviderIsDispersed(r)&&String(r.dispersionDate||r.dispersedAt||'').slice(0,10)!==date)){toast('Este reparto sólo permite entregas en la misma fecha.');return false;}
@@ -10042,6 +10057,8 @@ function dispersionMarkProviderDispersed(index,phaseInput=null){
   row.dispersionDate=date;
   row.dispersedAt=date;
   row.status='Dispersada';
+  row.reference=reference;
+  row.dispersionReference=reference;
   if(row.phaseAllocationId){row.phaseEvidence=String(phaseInput.evidence).trim();row.phaseKamValidated=true;row.phaseReleasedBy=session.id;}
   if(file){row.receiptName=file.name;row.receiptUrl=`#comprobante-proveedor-${encodeURIComponent(row.id||index)}-${encodeURIComponent(file.name)}`;}
   const allDispersed=rows.length&&rows.every((r,i)=>checked[i].amount===0||dispersionProviderIsDispersed(r));
@@ -10052,10 +10069,12 @@ function dispersionMarkProviderDispersed(index,phaseInput=null){
     a.dispersionStatus='dispersed';
     a.disbursementStatus='Dispersada';
     a.dispersionReceiptName=rows.map(r=>r.receiptName).filter(Boolean).join(', ');
+    a.dispersionReference=rows.map(r=>r.reference||r.dispersionReference).filter(Boolean).join(', ')||reference;
+    a.dispersionMethod=a.dispersionMethod||'Registro manual';
     if(activation.rows)p.paymentSchedule=activation.rows;
     dispersionEnsureSchedule(p);
   }
-  dispersionReceiptEvent(p,'Dispersión a proveedor registrada',`${row.provider} · ${row.concept} · ${fmtMoney(row.amount)} · ${formatMaybeDate(date)}`);
+  dispersionReceiptEvent(p,'Dispersión a proveedor registrada',`${row.provider} · ${row.concept} · ${fmtMoney(row.amount)} · ${formatMaybeDate(date)} · Ref. ${reference}`);
   if(!dispersionCommitActivation(p,rollbackToken))return false; patientTab='dispersion'; renderPatientDetail(); toast('Dispersión a proveedor guardada');return true;
 }
 
@@ -10108,7 +10127,7 @@ function dispersionValidateContractedQuote(p,date){
   const error=dispersionContractedScheduleIssue(p,date);if(error)return {error};
   const candidate=JSON.parse(JSON.stringify(p));candidate.application={...candidate.application,dispersionDate:date,disbursedAt:date};candidate.contract={...candidate.contract,signedAt:p.offer.contractedSchedule.startDate};candidate.paymentSchedule=[];
   const rows=dispersionBuildSchedule(candidate),q=p.offer.contractedSchedule;
-  if(rows.length!==q.numberOfPeriods||rows.some((r,i)=>r.capital<=0||(i<rows.length-1&&Math.abs(r.payment-q.regularPayment)>0.005))||rows.at(-1).payment>q.regularPayment+0.02)return {error:'Revisión requerida: la cuota aceptada no amortiza el crédito en el calendario contratado. No se modificó cuota ni plazo.'};
+  if(rows.length!==q.numberOfPeriods||rows.some((r,i)=>r.capital<=0||(i<rows.length-1&&Math.abs(r.payment-q.regularPayment)>0.005))||rows.at(-1).payment>q.regularPayment+0.05)return {error:'Revisión requerida: la cuota aceptada no amortiza el crédito en el calendario contratado. No se modificó cuota ni plazo.'};
   return {rows};
 }
 
@@ -10180,7 +10199,7 @@ function dispersionBuildSchedule(p){
         interestCalculationBase:'global'
       };
       let interest=globalInterest;
-      if(dispersionGlobalFirstShortApplies(p,terms,period,calc.periodDays))interest=roundToCents((terms.totalFinancedAmount||approved)*dispersionDaysRate(terms.ordinaryAnnualRate||0,calc.periodDays,dispersionRateTypeOf(terms)));
+      if(dispersionGlobalFirstShortApplies(p,terms,period,calc.periodDays)||dispersionGlobalFirstLongApplies(p,terms,period,calc.periodDays))interest=roundToCents((terms.totalFinancedAmount||approved)*dispersionDaysRate(terms.ordinaryAnnualRate||0,calc.periodDays,dispersionRateTypeOf(terms)));
       let interestIva=roundToCents(interest*dispersionInterestIvaRate(dueDate,p));
       let capital=0;
       let totalPayment=0;
@@ -10830,7 +10849,7 @@ function dispersionCalculateEarlySettlement(p,calculationDate=dispersionBusiness
   const accrualStartDate=dispersionSettlementAccrualStartDate(rows,terms,calcDate);
   const accruedDays=dispersionDateDiffDays(accrualStartDate,calcDate);
   const currentAccrualRow=dispersionSettlementCurrentAccrualRow(rows,calcDate,accrualStartDate)||dispersionSettlementCurrentFutureRow(rows,calcDate);
-  const interestBase=terms.interestCalculationBase==='outstanding_balance'?capitalPending:(terms.totalFinancedAmount||terms.approvedAmount||capitalPending||0);
+  const interestBase=dispersionGlobalSettlementUsesOutstanding(p,terms)?capitalPending:(terms.totalFinancedAmount||terms.approvedAmount||capitalPending||0);
   const segments=Array.isArray(currentAccrualRow?.interestAccrualSegments)?currentAccrualRow.interestAccrualSegments:null;
   const grossAccruedNew=roundToCents(segments?segments.reduce((sum,segment)=>{
     const endDate=String(segment.endDate)<calcDate?segment.endDate:calcDate;
@@ -11528,6 +11547,10 @@ function dispersionMovementRowsHtml(p,providerPayments){
       file:pay.receiptName||pay.fileName||pay.comprobante||pay.receipt||pay.paymentProof||'',
       target:pay.rowLabel||pay.installmentId||pay.target||'Calendario de pagos',
       result:pay.result||pay.status||pay.movementCopy||'Aplicado',
+      paymentType:pay.paymentType,
+      reconciliationStatus:typeof paymentReconciliationStatus==='function'?paymentReconciliationStatus(pay):'',
+      reconciliationBankReference:pay.reconciliationBankReference||'',
+      reconciliationDate:pay.reconciliationDate||'',
       breakdown:typeof carteraExtensionMovementHtml==='function'?carteraExtensionMovementHtml(pay):''
     });
   });
@@ -11549,9 +11572,46 @@ function dispersionMovementRowsHtml(p,providerPayments){
       <div class="dispersion-card"><div><h5>Carga masiva de pagos</h5><p>Cuando exista carga masiva, aquí se mostrará el archivo, registros aplicados, errores y usuario que cargó. Esta vista es solo trazabilidad; la funcionalidad real se implementará después.</p></div></div>`;
   }
   return `<div class="dispersion-movement-list">${items.map(item=>`<div class="dispersion-movement-row">
-    <div><strong>${escapeHtml(item.type)}</strong><span>${escapeHtml(formatMaybeDate(item.date)||'Sin fecha')} · ${escapeHtml(item.target||'Sin fila asociada')}</span><div class="dispersion-movement-meta"><span>Referencia: ${escapeHtml(item.reference||'—')}</span><span>Método: ${escapeHtml(item.method||'—')}</span>${item.receiptId?`<span>Recibo: ${escapeHtml(item.receiptId)}</span><span>Usuario: ${escapeHtml(item.actor||'No registrado')}</span><span>Recibido: ${fmtMoney(item.amountReceived||0)} · Aplicado: ${fmtMoney(item.totalApplied||0)} · Sin aplicar: ${fmtMoney(item.unappliedAmount||0)}</span>${item.breakdown?`<span>${escapeHtml(item.breakdown)}</span>`:''}${item.reversed?'<span>Revertido contablemente; original conservado</span>':''}${item.reversalOf?`<span>Reversa de ${escapeHtml(item.reversalOf)} · ${escapeHtml(item.reason||'')} · Sin devolución</span>`:''}${item.reversible?`<button class="btn btn-secondary btn-sm" type="button" onclick="dispersionOpenReceiptReversal('${escapeAttr(p.id)}','${escapeAttr(item.receiptId)}')">Revertir recibo</button>`:''}`:''}${item.file?`<span class="dispersion-movement-file">Archivo: ${escapeHtml(item.file)}</span>`:''}</div></div>
+    <div><strong>${escapeHtml(item.type)}</strong><span>${escapeHtml(formatMaybeDate(item.date)||'Sin fecha')} · ${escapeHtml(item.target||'Sin fila asociada')}</span><div class="dispersion-movement-meta"><span>Referencia: ${escapeHtml(item.reference||'—')}</span><span>Método: ${escapeHtml(item.method||'—')}</span>${item.receiptId?`<span>Recibo: ${escapeHtml(item.receiptId)}</span><span>Usuario: ${escapeHtml(item.actor||'No registrado')}</span><span>Recibido: ${fmtMoney(item.amountReceived||0)} · Aplicado: ${fmtMoney(item.totalApplied||0)} · Sin aplicar: ${fmtMoney(item.unappliedAmount||0)}</span>${item.breakdown?`<span>${escapeHtml(item.breakdown)}</span>`:''}${item.reversed?'<span>Revertido contablemente; original conservado</span>':''}${item.reversalOf?`<span>Reversa de ${escapeHtml(item.reversalOf)} · ${escapeHtml(item.reason||'')} · Sin devolución</span>`:''}${item.reversible?`<button class="btn btn-secondary btn-sm" type="button" onclick="dispersionOpenReceiptReversal('${escapeAttr(p.id)}','${escapeAttr(item.receiptId)}')">Revertir recibo</button>`:''}${item.reconciliationStatus?`<span>Estatus de conciliación: ${escapeHtml(item.reconciliationStatus)}${item.reconciliationStatus==='Conciliado'?` · Ref. bancaria ${escapeHtml(item.reconciliationBankReference||'—')} · ${escapeHtml(formatMaybeDate(item.reconciliationDate)||'Sin fecha')}`:''}</span>`:''}${item.reconciliationStatus==='Registrado'&&can('registerPayments')?`<button class="btn btn-secondary btn-sm" type="button" id="conciliarPago-${escapeAttr(item.receiptId)}" onclick="carteraOpenReconcilePayment('${escapeAttr(p.id)}','${escapeAttr(item.receiptId)}')">Marcar conciliado</button>`:''}`:''}${item.file?`<span class="dispersion-movement-file">Archivo: ${escapeHtml(item.file)}</span>`:''}</div></div>
     <small>${dispersionNumber(item.amount,0)?fmtMoney(item.amount):escapeHtml(String(item.result||'Registrado'))}</small>
   </div>`).join('')}</div>`;
+}
+
+
+function paymentReconciliationStatus(m){
+  if(!m||m.reversalOf||m.paymentType==='reversal'||m.paymentType==='restructure')return '';
+  return m.reconciliationStatus==='Conciliado'?'Conciliado':'Registrado';
+}
+function carteraReconcilePayment(patientId,receiptId,input={}){
+  if(typeof can==='function'&&!can('registerPayments')){toast('Sin permiso para registrar o conciliar pagos.');return {ok:false,error:'Sin permiso para registrar o conciliar pagos.'};}
+  const p=(db.patients||[]).find(x=>x.id===patientId);if(!p)return {ok:false,error:'No se encontró el crédito.'};
+  const pay=(p.payments||[]).find(m=>m&&m.receiptId===receiptId);if(!pay)return {ok:false,error:'No se encontró el pago.'};
+  if(pay.reversalOf||pay.paymentType==='reversal')return {ok:false,error:'Un reverso no se concilia.'};
+  if(pay.reconciliationStatus==='Conciliado')return {ok:true,already:true,payment:pay};
+  const bankReference=String(input.bankReference||input.reference||'').trim();
+  const date=String(input.date||'').slice(0,10);
+  if(!bankReference){toast('Captura la referencia bancaria de la conciliación.');return {ok:false,error:'Captura la referencia bancaria de la conciliación.'};}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||(typeof dispersionDateOnly==='function'&&dispersionDateOnly(date)!==date)){toast('Captura la fecha de conciliación en formato válido.');return {ok:false,error:'Captura la fecha de conciliación en formato válido.'};}
+  const beforeMoney=JSON.stringify({amount:pay.amount,amountReceived:pay.amountReceived,totalApplied:pay.totalApplied,allocations:pay.allocations||null,unappliedAmount:pay.unappliedAmount});
+  pay.reconciliationStatus='Conciliado';
+  pay.reconciliationBankReference=bankReference;
+  pay.reconciliationDate=date;
+  pay.reconciledAt=new Date().toISOString();
+  pay.reconciledBy=(typeof session!=='undefined'&&session&&(session.email||session.name))||'';
+  const afterMoney=JSON.stringify({amount:pay.amount,amountReceived:pay.amountReceived,totalApplied:pay.totalApplied,allocations:pay.allocations||null,unappliedAmount:pay.unappliedAmount});
+  if(beforeMoney!==afterMoney){toast('La conciliación no debe cambiar el dinero del pago.');return {ok:false,error:'La conciliación no debe cambiar el dinero del pago.'};}
+  if(typeof dispersionReceiptEvent==='function')dispersionReceiptEvent(p,'Pago conciliado',`Recibo ${receiptId} · Ref. bancaria ${bankReference} · ${typeof formatMaybeDate==='function'?formatMaybeDate(date):date}`);
+  if(typeof persist==='function')persist();
+  if(typeof render==='function')try{render();}catch(e){}
+  if(typeof renderPatientDetail==='function')try{renderPatientDetail();}catch(e){}
+  toast('Pago marcado como Conciliado. El dinero no cambió.');
+  return {ok:true,payment:pay};
+}
+function carteraOpenReconcilePayment(patientId,receiptId){
+  if(typeof can==='function'&&!can('registerPayments')){toast('Sin permiso para registrar o conciliar pagos.');return false;}
+  const today=typeof dispersionBusinessDateMX==='function'?dispersionBusinessDateMX():new Date().toISOString().slice(0,10);
+  modal(`<div class="modal-head"><div><h3>Conciliar pago</h3><p>El pago permanece registrado hasta que se marque conciliado contra una referencia bancaria. Esto no cambia el dinero.</p></div><button class="x" type="button" onclick="closeModal()">×</button></div><div class="modal-body"><label class="field">Referencia bancaria<input id="reconcileBankReference" type="text" maxlength="80" autocomplete="off"></label><label class="field">Fecha de conciliación<input id="reconcileBankDate" type="date" value="${escapeAttr(today)}"></label></div><div class="modal-actions"><button class="btn btn-secondary" type="button" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" type="button" onclick="const r=carteraReconcilePayment('${escapeAttr(patientId)}','${escapeAttr(receiptId)}',{bankReference:document.getElementById('reconcileBankReference')?.value,date:document.getElementById('reconcileBankDate')?.value});if(r&&r.ok)closeModal();">Marcar conciliado</button></div>`);
+  return true;
 }
 
 function renderDispersionTab(p){
@@ -11593,6 +11653,9 @@ function renderDispersionTab(p){
       </div>
       <div class="provider-action-row">
         <label><span class="provider-payment-label">Fecha de dispersión</span><input id="providerDispersionDate-${index}" type="date" value="${escapeAttr(dateValue)}" ${rowDisabled?'disabled':''}></label>
+        <label><span class="provider-payment-label">Monto a registrar</span><strong class="provider-payment-value">${row.amountValidation==='valid'?fmtMoney(row.amount):'Importe por confirmar'}</strong></label>
+        <label><span class="provider-payment-label">Referencia</span><input id="providerDispersionReference-${index}" type="text" maxlength="80" placeholder="Referencia del registro (no dispara SPEI)" value="${escapeAttr(row.reference||row.dispersionReference||'')}" ${rowDisabled?'disabled':''}></label>
+        <p class="provider-payment-help">El sistema solo registra fecha, monto y referencia. No dispara un SPEI.</p>
         <div class="provider-payout-file"><span class="provider-payment-label">Comprobante</span><button class="provider-payout-file-button" type="button" onclick="document.getElementById('providerReceiptInput-${index}')?.click()" ${rowDisabled?'disabled':''}>${rowDispersed&&row.receiptName?'Ver comprobante':'Adjuntar comprobante'}</button><span class="provider-payout-file-name" id="providerReceiptName-${index}">${escapeHtml(receiptText)}</span><input id="providerReceiptInput-${index}" type="file" accept="application/pdf,image/*" onchange="dispersionUpdateProviderReceiptName(this,${index})" hidden ${rowDisabled?'disabled':''}></div>
         <div class="provider-action-field"><span class="provider-payment-label">Acción</span><button class="btn btn-primary provider-payout-action" type="button" onclick="dispersionMarkProviderDispersed(${index})" ${rowDisabled||!can('authorizeDisbursement')?'disabled':''}>${escapeHtml(actionText)}</button></div>
       </div>
@@ -12836,7 +12899,7 @@ function markOffer(id,status){
   p.offer.status=status;p.offer.accepted=status==='aceptada';p.offer.rejected=status==='rechazada';p.application.offerAccepted=status==='aceptada';p.application.offerRejected=status==='rechazada';p.application.applicationStatus=status==='aceptada'?'oferta_aceptada':'offer_rejected_by_client';p.application.stage=status==='aceptada'?'Oferta aceptada':'Cliente rechazó oferta';
   if(status==='aceptada'){p.application.contractReady=true;p.application.amortizationReady=true;}else{p.application.offerRejectedAt=new Date().toISOString();p.application.reapplyAllowed=true;p.application.reapplyBlocked=false;}
   staffOfferDecisionCandidates.add(p);
-  if(!commitOfferChange(p,status==='aceptada'?'Simulación demo: oferta aceptada':'Simulación demo: oferta rechazada','Caso ficticio sin cuenta vinculada; no acredita una decisión del titular'))return false;render();toast('Decisión ficticia guardada solo en este caso demo sin cuenta vinculada.');return true;
+  if(!commitOfferChange(p,status==='aceptada'?'Prueba: oferta aceptada':'Prueba: oferta rechazada','Caso ficticio sin cuenta vinculada; no acredita una decisión del titular'))return false;render();toast('Decisión registrada en este caso de prueba sin cuenta vinculada. No acredita una decisión del titular.');return true;
 }
 
 function approvePatient(id){
@@ -13351,5 +13414,5 @@ document.addEventListener('DOMContentLoaded',()=>{
   try{session=staffAccess?.getSession()||null;if(session){$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden');initApp();}}catch(error){session=null;staffShowLoggedOut();}
 });
 </script>
-<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.1</aside></body>
+<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.2</aside></body>
 </html>

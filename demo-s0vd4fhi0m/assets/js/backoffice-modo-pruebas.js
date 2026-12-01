@@ -376,16 +376,114 @@
   globalThis.carteraModoPruebasCard=wrapped;
  }
 
+
+ function modoPruebasNewId(){
+  const base='APP-CICLO-';
+  const used=new Set((typeof db!=='undefined'&&db.patients||[]).map(x=>String(x&&x.id||'')));
+  for(let i=0;i<50;i++){
+   const id=base+Date.now().toString(36).toUpperCase()+(i?String(i):'')+Math.floor(Math.random()*36).toString(36).toUpperCase();
+   if(!used.has(id))return id;
+  }
+  return base+String(Date.now());
+ }
+ function modoPruebasOpenNuevaSolicitud(){
+  if(typeof can==='function'&&!can('approveCredit')){if(typeof toast==='function')toast('Sin permiso para crear una solicitud de prueba.');return false;}
+  if(!modoPruebasActivo()){if(typeof toast==='function')toast('Prende el modo pruebas en Configuración › Producto para crear una solicitud de prueba.');return false;}
+  const providers=(typeof db!=='undefined'&&Array.isArray(db.providers)?db.providers:[]).filter(x=>x&&x.profile);
+  const doctorOptions=providers.length?providers.slice(0,20).map(x=>{
+   const name=String((x.profile.prefix||'Dr.')+' '+(x.profile.name||'')).trim();
+   return '<option value="'+esc(x.id)+'">'+esc(name)+'</option>';
+  }).join(''):'<option value="">Dr. de prueba</option>';
+  const today=typeof dispersionBusinessDateMX==='function'?dispersionBusinessDateMX():new Date().toISOString().slice(0,10);
+  if(typeof modal!=='function'){if(typeof toast==='function')toast('No se pudo abrir el formulario de solicitud de prueba.');return false;}
+  modal(`<div class="modal-head"><div><h3>Nueva solicitud de prueba</h3><p>Crea un expediente sin titular vinculado, ya aprobado para oferta, para recorrer el ciclo en el backoffice. Queda etiquetado como «Prueba».</p></div><button class="x" type="button" onclick="closeModal()">×</button></div>
+<div class="modal-body">
+<label class="field">Nombre del titular de prueba<input id="pruebaSolicitudNombre" type="text" value="Titular de prueba" maxlength="80"></label>
+<label class="field">Procedimiento<input id="pruebaSolicitudProcedimiento" type="text" value="Procedimiento de prueba" maxlength="80"></label>
+<label class="field">Monto del procedimiento<input id="pruebaSolicitudMonto" type="number" min="1" step="0.01" value="30000"></label>
+<label class="field">Modalidad<select id="pruebaSolicitudBase"><option value="global" selected>Saldos globales</option><option value="outstanding_balance">Saldos insolutos</option></select></label>
+<label class="field">Frecuencia<select id="pruebaSolicitudFreq"><option value="monthly" selected>Mensual</option><option value="biweekly">Quincenal</option></select></label>
+<label class="field">Plazo (meses)<input id="pruebaSolicitudPlazo" type="number" min="1" max="48" value="12"></label>
+<label class="field">Día de pago<select id="pruebaSolicitudDia"><option value="15" selected>Día 15</option><option value="1">Día 1</option><option value="15_last_day">Día 15 y último del mes</option></select></label>
+<label class="field">Doctor o clínica<select id="pruebaSolicitudDoctor">${doctorOptions}</select></label>
+<p class="cfg-helper">Se agregan dos referencias de prueba y cero pagos iniciales, para que puedas firmar y registrar la dispersión enseguida. El sistema no envía correos ni dispara un SPEI.</p>
+</div>
+<div class="modal-actions"><button class="btn btn-secondary" type="button" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" type="button" id="pruebaSolicitudCrearBtn" onclick="const r=modoPruebasCreateSolicitud({nombre:document.getElementById('pruebaSolicitudNombre')&&document.getElementById('pruebaSolicitudNombre').value,procedimiento:document.getElementById('pruebaSolicitudProcedimiento')&&document.getElementById('pruebaSolicitudProcedimiento').value,monto:document.getElementById('pruebaSolicitudMonto')&&document.getElementById('pruebaSolicitudMonto').value,base:document.getElementById('pruebaSolicitudBase')&&document.getElementById('pruebaSolicitudBase').value,frequency:document.getElementById('pruebaSolicitudFreq')&&document.getElementById('pruebaSolicitudFreq').value,termMonths:document.getElementById('pruebaSolicitudPlazo')&&document.getElementById('pruebaSolicitudPlazo').value,paymentDayOption:document.getElementById('pruebaSolicitudDia')&&document.getElementById('pruebaSolicitudDia').value,doctorId:document.getElementById('pruebaSolicitudDoctor')&&document.getElementById('pruebaSolicitudDoctor').value});if(r&&r.ok)closeModal();">Crear y abrir oferta</button></div>`);
+  return true;
+ }
+ function modoPruebasCreateSolicitud(input){
+  input=input||{};
+  if(typeof can==='function'&&!can('approveCredit')){if(typeof toast==='function')toast('Sin permiso para crear una solicitud de prueba.');return {ok:false,error:'Sin permiso para crear una solicitud de prueba.'};}
+  if(!modoPruebasActivo()){if(typeof toast==='function')toast('Prende el modo pruebas en Configuración para crear una solicitud de prueba.');return {ok:false,error:'Modo pruebas apagado'};}
+  if(typeof db==='undefined'||!db)return {ok:false,error:'No hay expediente cargado.'};
+  const nombre=String(input.nombre||input.fullName||'Titular de prueba').trim()||'Titular de prueba';
+  const procedimiento=String(input.procedimiento||input.procedure||'Procedimiento de prueba').trim()||'Procedimiento de prueba';
+  const monto=Math.round(Number(String(input.monto||input.amount||0).replace(/,/g,''))*100)/100;
+  if(!(monto>0)){if(typeof toast==='function')toast('Captura un monto mayor a cero.');return {ok:false,error:'Monto inválido'};}
+  const base=input.base==='outstanding_balance'?'outstanding_balance':'global';
+  const frequency=input.frequency==='biweekly'||String(input.frequency||'').toLowerCase().indexOf('quinc')>=0?'biweekly':'monthly';
+  const termMonths=Math.max(1,Math.min(48,parseInt(input.termMonths,10)||12));
+  let paymentDayOption=String(input.paymentDayOption|| (frequency==='biweekly'?'15_last_day':'15'));
+  if(frequency==='biweekly'&&paymentDayOption!=='15_last_day'&&paymentDayOption!=='1_15')paymentDayOption='15_last_day';
+  if(frequency==='monthly'&&paymentDayOption==='15_last_day')paymentDayOption='15';
+  const today=typeof dispersionBusinessDateMX==='function'?dispersionBusinessDateMX():new Date().toISOString().slice(0,10);
+  const providers=(Array.isArray(db.providers)?db.providers:[]);
+  const doctor=providers.find(x=>x&&x.id===input.doctorId)||providers.find(x=>x&&x.profile)||null;
+  const doctorName=doctor&&doctor.profile?String((doctor.profile.prefix||'Dr.')+' '+(doctor.profile.name||'')).trim():'Dr. de prueba';
+  const doctorPhone=doctor&&(doctor.profile&&(doctor.profile.whatsapp||doctor.profile.phone)||doctor.phone)||'5500000003';
+  const id=String(input.id||modoPruebasNewId());
+  if((db.patients||[]).some(x=>x&&x.id===id)){if(typeof toast==='function')toast('Ya existe un expediente con ese folio.');return {ok:false,error:'Folio duplicado'};}
+  const p={
+   id,esPrueba:true,applicationDate:today,
+   patient:{fullName:nombre,email:id.toLowerCase().replace(/[^a-z0-9]+/g,'.')+'@prueba.pulzzo.mx',phone:'5500000099',curp:'PRUE850101HDFRRN09',rfc:'PRUE850101AA1',address:'Calle de prueba 100, CDMX',housingStatus:'Propia',incomeMonthly:80000,incomeType:'Nómina'},
+   application:{
+    applicationId:id,applicationStatus:'aprobada_para_oferta',stage:'Aprobada para oferta',
+    procedure:procedimiento,procedures:[procedimiento],specialties:['Prueba'],
+    requestedAmount:monto,procedureCost:monto,procedureAmount:monto,patientProcedureAmount:monto,providerBaseAmount:monto,amount:monto,
+    procedureCosts:{[procedimiento]:monto},
+    doctorName,doctorWhatsApp:doctorPhone,doctorSource:'own',doctorId:doctor&&doctor.id||'',
+    procedureProviders:[{procedure:procedimiento,provider:doctorName,phone:doctorPhone,cost:monto,useMainProvider:true}],
+    procedureProviderAssignments:{[procedimiento]:doctorName},
+    procedureProviderContacts:{[procedimiento]:doctorPhone},
+    forWhom:'Titular',geoDone:true,identityDone:true,incomeDone:true,documentsDone:true,
+    creditAuthConfirmed:true,bureauAuthorizationStatus:'authorized',referencesSaved:true,
+    offerReady:false,offerAccepted:false,offerRejected:false,contractReady:false,contractSigned:false,
+    initialPaymentsRequired:0,initialInstallments:0,initialPaymentRequired:false,
+    paymentFrequency:frequency,paymentDayOption,preferredPaymentDay:paymentDayOption==='1'?1:15,
+    interestCalculationBase:base,termMonths,beneficiaryPlans:{},providerDispersions:[],
+    when:'En 30 días'
+   },
+   offer:{status:'borrador',sent:false,accepted:false,rejected:false,providerDispersions:[],procedureName:procedimiento,providerName:doctorName,interestCalculationBase:base,paymentFrequency:frequency,paymentDayOption,termMonths,interestRateType:'equivalente'},
+   references:[{fullName:'Referencia de prueba uno',phone:'5511111111',relationship:'Madre'},{fullName:'Referencia de prueba dos',phone:'5522222222',relationship:'Pareja'}],
+   documents:[],payments:[],notes:[],timeline:[],contract:{}
+  };
+  if(!Array.isArray(db.patients))db.patients=[];
+  db.patients.push(p);
+  stampRecord(p);
+  if(typeof configStampProductRules==='function')configStampProductRules(p,today);
+  if(typeof addEntityEvent==='function')addEntityEvent(p,'Solicitud de prueba creada','Expediente sin titular vinculado, aprobado para oferta. No acredita un trámite real.');
+  if(typeof persist==='function')persist();
+  if(typeof selectedPatientId!=='undefined')selectedPatientId=id;
+  if(typeof patientTab!=='undefined')patientTab='oferta';
+  if(typeof currentView!=='undefined')currentView='patients';
+  if(typeof patientRequestMode!=='undefined')patientRequestMode='detail';
+  if(typeof persist==='function')persist();
+  if(typeof render==='function')try{render();}catch(e){}
+  if(typeof renderPatientDetail==='function')try{renderPatientDetail();}catch(e){}
+  if(typeof toast==='function')toast('Solicitud de prueba creada. Continúa en la pestaña Oferta.');
+  return {ok:true,id,patient:p};
+ }
  Object.assign(globalThis,{
   modoPruebasActivo,modoPruebasState:modoState,modoPruebasSet,modoPruebasBorrar,
   modoPruebasConfirmBorrar,modoPruebasResumenBorrado,esRegistroPrueba,isSeedRecord,
   modoPruebasStampNew,modoPruebasTagHtml,modoPruebasCardHtml,modoPruebasHistoryHtml,
-  modoPruebasDecorateLists:decorateLists
+  modoPruebasDecorateLists:decorateLists,
+  modoPruebasOpenNuevaSolicitud,modoPruebasCreateSolicitud
  });
 
  hookPersist();
  hookToast();
- ['render','renderPatientList','renderPatientProfiles','renderProviders','renderProviderList','renderPortfolioBody','renderStaffAdministration','renderSettings'].forEach(hookRender);
+ ['render','renderPatients','renderPatientList','renderPatientDetail','renderPatientProfiles','renderProviders','renderProviderList','renderPortfolioBody','renderStaffAdministration','renderSettings','renderDashboard'].forEach(hookRender);
  rememberUnmarked();
  writeMirror(modoState());
  wrapCard();
