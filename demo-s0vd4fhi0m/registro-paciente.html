@@ -5,11 +5,11 @@
 <link rel="stylesheet" href="assets/css/flat-design-tokens.css">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Crea un registro ficticio para explorar la demostración local de Pulzzo, sin datos reales ni contraseñas.">
+<meta name="description" content="Crea tu registro en Pulzzo. El avance se guarda en este navegador.">
 <meta name="theme-color" content="#07142F">
 <link rel="icon" type="image/png" href="assets/favicon/favicon-v1337.png">
 <link rel="apple-touch-icon" href="assets/favicon/apple-touch-icon-v1337.png">
-<title>Registro demo paciente | Pulzzo</title>
+<title>Registro de paciente | Pulzzo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -4754,22 +4754,17 @@ img{max-width:100%;display:block}
   <div class="auth-bg" aria-hidden="true"></div>
   <section class="auth-wrap">
     <div class="auth-copy">
-      <div class="auth-pill">Registro demo paciente</div>
+      <div class="auth-pill">Registro de paciente</div>
       <h1 class="auth-title">El financiamiento médico que tu salud <span>merece.</span></h1>
-      <p class="auth-subtitle">Explora el recorrido de una solicitud con un paciente ficticio. Esta demostración solo guarda el avance en este navegador.</p>
-      <div class="auth-points" aria-label="Beneficios de registro">
-        <div class="auth-point"><span class="auth-point-icon">✓</span><span>Datos de ejemplo listos para usar</span></div>
-        <div class="auth-point"><span class="auth-point-icon">✓</span><span>No se crean solicitudes ni compromisos reales.</span></div>
-        <div class="auth-point"><span class="auth-point-icon">✓</span><span>Sin contraseñas ni envío de correos o mensajes.</span></div>
-      </div>
+      <p class="auth-subtitle">Completa tus datos para iniciar una solicitud. El avance se guarda en este navegador.</p>
+
     </div>
 
     <section class="auth-card" aria-labelledby="registro-title">
       <div class="auth-card-head">
-        <div class="auth-card-kicker">Crear registro demo</div>
-        <h1 id="registro-title">Inicia tu solicitud demo</h1>
-<p class="crm-demo-entry"><a href="asistido-demo.html?mode=self&amp;kind=patient">Registro unificado CRM demo</a> · Si recibiste una invitación de tu KAM, abre ese enlace para continuar el mismo expediente. Usa únicamente datos ficticios.</p>
-        <p>Usaremos estos datos ficticios para probar el recorrido. No ingreses información personal, médica, financiera ni contraseñas reales. Cualquier persona con acceso a este navegador podrá ver la demo.</p>
+        <div class="auth-card-kicker">Crear registro</div>
+        <h1 id="registro-title">Inicia tu solicitud</h1>
+<p class="crm-demo-entry"><a href="asistido-demo.html?mode=self&amp;kind=patient">Registro unificado CRM</a> · Si recibiste una invitación de tu KAM, abre ese enlace para continuar el mismo expediente.</p>
       </div>
 
       <form class="form-grid" id="patientRegisterForm" action="#" method="post" autocomplete="off">
@@ -4805,18 +4800,18 @@ img{max-width:100%;display:block}
 
         <div class="consent-box">
           <input type="checkbox" id="consent" name="consent" required>
-          <label for="consent">Entiendo que usaré datos ficticios en una demostración local. No se creará una cuenta ni una solicitud real.</label>
+          <label for="consent">Confirmo que deseo crear mi registro.</label>
         </div>
 
         <p id="register-message" role="status" aria-live="polite"></p>
-        <div id="recovery-box" hidden><button id="reset-demo-btn" class="text-link" type="button" style="border:0;background:none;font:inherit;cursor:pointer;">Reiniciar demo local dañada</button></div>
-        <button id="register-demo-btn" class="auth-btn ui-action-primary" type="submit" disabled>Iniciar demo con estos datos</button>
+        <div id="recovery-box" hidden><button id="reset-demo-btn" class="text-link" type="button" style="border:0;background:none;font:inherit;cursor:pointer;">Restablecer registro local dañado</button></div>
+        <button id="register-demo-btn" class="auth-btn ui-action-primary" type="submit" disabled>Crear registro</button>
       </form>
 
       <div class="auth-divider"></div>
 
       <div class="auth-switch">
-        <div>¿Ya tienes un registro local? <a href="login-paciente.html">Continuar demo</a></div>
+        <div>¿Ya tienes un registro local? <a href="login-paciente.html">Iniciar sesión</a></div>
         <div><strong>¿Eres doctor, clínica u hospital?</strong> <a href="registro-doctor.html" class="doctor-link">Regístrate aquí</a></div>
       </div>
     </section>

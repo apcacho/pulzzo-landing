@@ -140,13 +140,29 @@ function carteraDateInputError(value){
  return '';
 }
 // v72.4.3 (PZ-029 · F-10, A-4): explica por qué no se puede calcular la reestructura. La regla no cambia.
+function carteraRestructureWaitMonths(p,date){
+ const rules=carteraRules(p,date);
+ const value=Number(rules&&rules.restructureWaitMonths);
+ if(Number.isInteger(value)&&value>=0)return value;
+ const fallback=Number(rules&&rules.prepayWaitMonths);
+ return Number.isInteger(fallback)&&fallback>=0?fallback:3;
+}
+function carteraRestructureAllowedDate(p,date){
+ const base=p?dispersionTerms(p).dispersionDate:'';
+ if(!base||typeof dispersionAddMonthsToDateString!=='function')return '';
+ return dispersionAddMonthsToDateString(base,carteraRestructureWaitMonths(p,date||dispersionBusinessDateMX()));
+}
+function carteraCanRestructure(p,date){
+ const when=String(date||dispersionBusinessDateMX()),allowed=carteraRestructureAllowedDate(p,when);
+ return !!allowed&&when>=allowed;
+}
 function carteraRestructureBlockedReason(p,date){
  try{
   const rules=typeof dispersionFinancialRules==='function'?dispersionFinancialRules(p):{};
   if(rules&&rules.blocked)return 'La reestructura no está disponible: la configuración financiera de este crédito está bloqueada.';
-  const allowed=typeof dispersionPrepayAllowedDate==='function'?dispersionPrepayAllowedDate(p):'';
+  const allowed=carteraRestructureAllowedDate(p,date);
   if(!allowed)return 'La reestructura no está disponible: el crédito aún no tiene fecha de dispersión registrada.';
-  if(String(date)<allowed){const months=Number(rules&&rules.prepayWaitMonths);return 'La reestructura todavía no está disponible. Se puede calcular a partir del '+carteraDmy(allowed)+(Number.isFinite(months)&&months>0?', cuando el crédito cumple '+months+' '+(months===1?'mes':'meses')+' desde la dispersión':'')+' (es la misma espera que el prepago).';}
+  if(String(date)<allowed){const months=carteraRestructureWaitMonths(p,date);return 'La reestructura todavía no está disponible. Se puede calcular a partir del '+carteraDmy(allowed)+(Number.isFinite(months)&&months>0?', cuando el crédito cumple '+months+' '+(months===1?'mes':'meses')+' desde la dispersión.':'');}
   const ledger=p&&p.payments||[];
   if(ledger.some(m=>m.paymentType!=='reversal'&&!ledger.some(r=>r.reversalOf&&r.reversalOf===m.receiptId)&&String(m.effectiveDate||m.date||'')>String(date)))return 'La reestructura no se puede calcular hoy: hay un pago o movimiento registrado con fecha posterior. Revísalo o reviértelo antes.';
  }catch(error){}
@@ -595,7 +611,7 @@ function carteraPreviewPrepay(p,input={}){
   const total=carteraBalance(targets.length?rows:rows);
   const applied=roundToCents(Math.min(amount,total));
   let left=applied;
-  if(!carteraInsolutoReduceCuota(p,rows,targets,applied,date))targets.forEach((row,index)=>{
+  if(!carteraInsolutoReduceCuota(p,rows,targets,applied,date)&&!carteraGlobalReduceCuota(p,rows,targets,applied,date))targets.forEach((row,index)=>{
    const cap=carteraCapitalPending(row);
    const share=index===targets.length-1?left:roundToCents(Math.min(left,applied*cap/total));
    row.capital=roundToCents(dispersionNumber(row.capitalPaid,0)+Math.max(cap-share,0));
@@ -660,6 +676,76 @@ function carteraInsolutoReduceCuota(p,rows,targets,applied,date){
  });
  return true;
 }
+// v72.5.0 (PZ-038 / F-2): en Global, «reducir cuota» recalcula el interés de las cuotas que faltan
+// sobre el saldo que queda, con la tasa equivalente. La cuota queda pareja; la última absorbe los centavos.
+// El interés de cada cuota restante se calcula sobre el nuevo saldo (base Global, no saldo decreciente).
+// Si el abono cae a mitad de un periodo, la cuota en curso cobra el interés devengado
+// sobre el saldo anterior hasta el abono más el interés de los días que faltan sobre el nuevo saldo
+// (igual que en Insoluto). Si el primer periodo que queda es más corto que uno completo y el abono
+// no cae a mitad, se usan días reales / 360.
+function carteraGlobalReduceCuota(p,rows,targets,applied,date){
+ const terms=dispersionTerms(p);
+ let enabled=true;
+ try{const rules=carteraRules(p,date);if(rules&&rules.globalReduceCuotaRecalcInterest===false)enabled=false;}catch(error){enabled=true;}
+ if(!enabled||terms.interestCalculationBase==='outstanding_balance'||!targets.length)return false;
+ const annual=Number(terms.ordinaryAnnualRate)||0,rateType=typeof carteraRateType==='function'?carteraRateType(terms):(typeof dispersionRateTypeOf==='function'?dispersionRateTypeOf(terms):'equivalente');
+ const periodRate=typeof dispersionPeriodRate==='function'?dispersionPeriodRate(annual,typeof dispersionPeriodsPerYearForFrequency==='function'?dispersionPeriodsPerYearForFrequency(terms):12,rateType):annual/12;
+ const fullDays=typeof dispersionFullPeriodDays==='function'?dispersionFullPeriodDays(terms):30;
+ const list=targets.slice().sort((a,b)=>carteraDue(a).localeCompare(carteraDue(b)));
+ const firstDue=carteraDue(list[0]),lastDue=carteraDue(list[list.length-1]);
+ const others=(rows||[]).filter(r=>r&&r.type!=='Pago inicial requerido'&&!list.includes(r)&&carteraDue(r));
+ if(others.some(r=>carteraDue(r)>=firstDue&&carteraDue(r)<=lastDue))return false;
+ const earlier=others.filter(r=>carteraDue(r)<firstDue).map(carteraDue).sort();
+ const start=earlier.length?earlier[earlier.length-1]:(typeof dispersionDateOnly==='function'?dispersionDateOnly(terms.dispersionDate||''):String(terms.dispersionDate||'').slice(0,10));
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(String(start||''))||!(firstDue>start))return false;
+ const before=roundToCents(list.reduce((s,r)=>s+carteraCapitalPending(r),0));
+ const after=roundToCents(before-applied);
+ if(!(after>0.009))return false;
+ const day=String(date||'');
+ const days=(a,b)=>Math.max(0,Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/86400000));
+ const factors=list.map(r=>carteraIvaInterestFactor(carteraRules(p,carteraDue(r))));
+ const booked=list.map(r=>carteraRowBooked(r));
+ const interestFor=(i)=>{
+  if(booked[i])return roundToCents(dispersionNumber(list[i].interest,0));
+  const from=i===0?start:carteraDue(list[i-1]),to=carteraDue(list[i]);
+  const span=days(from,to);
+  if(i===0&&day>start&&day<to){
+   const dayRate=(d)=>typeof dispersionDaysRate==='function'?dispersionDaysRate(annual,d,rateType):annual*d/360;
+   return roundToCents(before*dayRate(days(start,day))+after*dayRate(days(day,to)));
+  }
+  if(i===0&&span>0&&span<fullDays)return roundToCents(after*(typeof dispersionDaysRate==='function'?dispersionDaysRate(annual,span,rateType):annual*span/360));
+  return roundToCents(after*periodRate);
+ };
+ const ivaFor=(i,interest)=>booked[i]?roundToCents(dispersionNumber(list[i].interestIva,0)):roundToCents(interest*factors[i]);
+ const interests=list.map((_,i)=>interestFor(i));
+ const ivas=interests.map((it,i)=>ivaFor(i,it));
+ const charges=roundToCents(interests.reduce((s,x,i)=>s+x+ivas[i],0));
+ const n=list.length;
+ const base=roundToCents((after+charges)/n);
+ const build=payment=>{
+  const out=[];let left=after;
+  for(let i=0;i<n;i++){
+   const it=interests[i],iv=ivas[i];
+   const cap=i===n-1?left:Math.min(Math.max(roundToCents(payment-it-iv),0),left);
+   out.push({interest:it,interestIva:iv,capitalPending:cap,balanceStart:left,gap:Math.abs(roundToCents(cap+it+iv-payment))});
+   left=roundToCents(left-cap);
+  }
+  return {out,balance:left,gap:out[n-1]?out[n-1].gap:99};
+ };
+ const chosen=[base,base+0.01,base-0.01,base+0.02,base-0.02].map(v=>build(roundToCents(v))).filter(x=>x.balance<=0.009&&x.out.every(y=>y.capitalPending>=-0.004)).reduce((best,x)=>!best||x.gap<best.gap-0.004?x:best,null)||build(base);
+ const plan=chosen.out;
+ if(chosen.balance>0.009||plan.some((x,i)=>x.interest<dispersionNumber(list[i].interestPaid,0)-0.004||x.interestIva<dispersionNumber(list[i].ivaInteresPaid,0)-0.004))return false;
+ list.forEach((row,i)=>{
+  const x=plan[i];
+  row.capital=roundToCents(dispersionNumber(row.capitalPaid,0)+x.capitalPending);
+  row.interest=x.interest;row.interestIva=x.interestIva;
+  if(Object.prototype.hasOwnProperty.call(row,'balanceStart'))row.balanceStart=x.balanceStart;
+  if(Object.prototype.hasOwnProperty.call(row,'balanceEnd'))row.balanceEnd=roundToCents(x.balanceStart-x.capitalPending);
+  if(Object.prototype.hasOwnProperty.call(row,'interestBase'))row.interestBase=after;
+  row.payment=roundToCents(dispersionNumber(row.capital,0)+row.interest+row.interestIva);
+ });
+ return true;
+}
 function carteraApplyReduceCuota(p,input){
  const preview=carteraPreviewPrepay(p,input);
  if(!preview.ok)return preview;
@@ -669,7 +755,7 @@ function carteraApplyReduceCuota(p,input){
   const total=carteraBalance(rows);
   const applied=roundToCents(Math.min(roundToCents(input.amount),total));
   let left=applied;
-  if(!carteraInsolutoReduceCuota(p,rows,targets,applied,input.date))targets.forEach((row,index)=>{
+  if(!carteraInsolutoReduceCuota(p,rows,targets,applied,input.date)&&!carteraGlobalReduceCuota(p,rows,targets,applied,input.date))targets.forEach((row,index)=>{
    const cap=carteraCapitalPending(row);
    const share=index===targets.length-1?left:roundToCents(Math.min(left,applied*cap/(total||1)));
    const cut=roundToCents(Math.min(left,cap,Math.max(share,0)));
@@ -791,7 +877,8 @@ function carteraPreviewRestructure(p,input={}){
  if(activePlan?.rule==='accrued-only-equal-iva-v1'&&activePlan.effectiveDate===date)return {ok:false,code:'RESTRUCTURE_ALREADY_APPLIED',error:'Este crédito ya fue reestructurado en este corte. No se registró otra operación.'};
  if(!Number.isInteger(periods)||periods<1||periods>120||annual==null)return {ok:false,error:'Indica un plazo entero de 1 a 120 periodos y una tasa válida.'};
  if(input.cuota&&Number(input.cuota)>0)return {ok:false,error:'La cuota se calcula con IVA incluido; no se permite sustituirla manualmente.'};
- if(!dispersionCanSimulateEarlySettlement(p,date))return {ok:false,code:'RESTRUCTURE_BLOCKED',error:carteraRestructureBlockedReason(p,date)};
+ if(!carteraCanRestructure(p,date))return {ok:false,code:'RESTRUCTURE_BLOCKED',error:carteraRestructureBlockedReason(p,date)};
+ if((p.payments||[]).some(m=>m.paymentType!=='reversal'&&!(p.payments||[]).some(r=>r.reversalOf&&r.reversalOf===m.receiptId)&&String(m.effectiveDate||m.date||'')>String(date)))return {ok:false,code:'RESTRUCTURE_BLOCKED',error:carteraRestructureBlockedReason(p,date)};
  const sim=dispersionCalculateEarlySettlement(p,date),rules=carteraRules(p,date),factor=carteraIvaInterestFactor(rules),feeFactor=carteraIvaCommissionFactor(rules),option=String(input.option||'B').toUpperCase();
  if(!['A','B'].includes(option))return {ok:false,error:'Selecciona una opción de comisión configurada.'};
  if(!(sim.capitalPending>0)||![sim.capitalPending,sim.interestAccrued,sim.interestIvaAccrued].every(Number.isFinite))return {ok:false,error:'No hay principal pendiente válido para reestructurar.'};
@@ -1002,11 +1089,16 @@ function carteraExtensionLastCuotaInfo(p){
 }
 // v71: la UI de extensión ofrece «Corta, 30 días» (recomendada, primero) y «Al final». Última cuota: solo «Al final».
 // v71.1: insolutos también ofrecen «Corta, 30 días»; después de una Corta la siguiente extensión solo puede ser «Al final».
+function carteraExtensionDefaultModality(p){
+ try{const rules=carteraRules(p);if(rules&&rules.defaultExtensionModality==='CORTA')return 'CORTA';}catch(error){}
+ return 'COLA_FINAL';
+}
 function carteraExtensionUiModality(p){
  const last=carteraExtensionLastCuotaInfo(p);
  if(last)return undefined;
  if(carteraLastExtensionWasCorta(p))return 'COLA_FINAL';
- return carteraUiState.modality==='COLA_FINAL'?'COLA_FINAL':'CORTA';
+ if(carteraUiState.modality==='COLA_FINAL'||carteraUiState.modality==='CORTA')return carteraUiState.modality;
+ return carteraExtensionDefaultModality(p);
 }
 function carteraPanelHtml(p){
  const action=carteraNormalizeAction(carteraUiState.action);
@@ -1025,7 +1117,12 @@ function carteraPanelHtml(p){
   const rules=carteraRules(p),mode=carteraExtensionUiModality(p)||'COLA_FINAL';
   const insolutoPanel=dispersionTerms(p).interestCalculationBase==='outstanding_balance',last=carteraExtensionLastCuotaInfo(p);
   // v66: en la última cuota no se muestran «Cola final»/«Prorrateado» (siempre se crea una cuota nueva al final).
-  const modeHtml=last?`<p class="cartera-last-cuota-note" data-last-cuota="1">Última cuota: se agrega una cuota nueva al final con vencimiento ${escapeHtml(carteraDmy(last.newDue))}${insolutoPanel?' (capital diferido más interés por días reales e IVA). El interés original conserva su vencimiento.':'. El capital diferido pasa a esa cuota; no aplica cola final ni prorrateado.'}</p>`:'<div class="cartera-choices cartera-choices-sub" role="group" aria-label="Modalidad de extensión">'+(carteraLastExtensionWasCorta(p)?'<button type="button" class="cartera-choice" aria-pressed="false" disabled data-corta-bloqueada="1">'+escapeHtml(carteraCortaLabel(p))+' · No disponible</button>':carteraModalityButton('CORTA',carteraCortaLabel(p)+' · Recomendada',mode))+carteraModalityButton('COLA_FINAL','Al final',mode)+'</div>'+(carteraLastExtensionWasCorta(p)?'<p class="cartera-excess-note" data-corta-bloqueada-nota="1">'+escapeHtml(carteraCortaRepetidaMsg(p))+'</p>':'')+(insolutoPanel?(mode==='CORTA'?'<p>Saldo insoluto · Corta: hoy se paga el interés de la cuota con IVA y la comisión con IVA. El capital de la cuota y el interés extra de esos días pasan a la cuota siguiente.</p>':'<p>Saldo insoluto · Al final: hoy solo comisión con IVA. Se recalculan las cuotas restantes dentro del plazo original; el interés original conserva su vencimiento.</p>'):'');
+  const extDefault=carteraExtensionDefaultModality(p);
+  const cortaLabel=carteraCortaLabel(p)+(extDefault==='CORTA'?' · Recomendada':'');
+  const finalLabel='Al final'+(extDefault==='COLA_FINAL'?' · Predeterminada':'');
+  const cortaBtn=carteraLastExtensionWasCorta(p)?'<button type="button" class="cartera-choice" aria-pressed="false" disabled data-corta-bloqueada="1">'+escapeHtml(carteraCortaLabel(p))+' · No disponible</button>':carteraModalityButton('CORTA',cortaLabel,mode);
+  const finalBtn=carteraModalityButton('COLA_FINAL',finalLabel,mode);
+  const modeHtml=last?`<p class="cartera-last-cuota-note" data-last-cuota="1">Última cuota: se agrega una cuota nueva al final con vencimiento ${escapeHtml(carteraDmy(last.newDue))}${insolutoPanel?' (capital diferido más interés por días reales e IVA). El interés original conserva su vencimiento.':'. El capital diferido pasa a esa cuota; no aplica cola final ni prorrateado.'}</p>`:'<div class="cartera-choices cartera-choices-sub" role="group" aria-label="Modalidad de extensión">'+(extDefault==='CORTA'?cortaBtn+finalBtn:finalBtn+cortaBtn)+'</div>'+(carteraLastExtensionWasCorta(p)?'<p class="cartera-excess-note" data-corta-bloqueada-nota="1">'+escapeHtml(carteraCortaRepetidaMsg(p))+'</p>':'')+(insolutoPanel?(mode==='CORTA'?'<p>Saldo insoluto · Corta: hoy se paga el interés de la cuota con IVA y la comisión con IVA. El capital de la cuota y el interés extra de esos días pasan a la cuota siguiente.</p>':'<p>Saldo insoluto · Al final: hoy solo comisión con IVA. Se recalculan las cuotas restantes dentro del plazo original; el interés original conserva su vencimiento.</p>'):'');
   body=`<p>Sin mora y antes del vencimiento. Máximo ${rules.preventiveExtensionMax} por crédito (${carteraExtensionCount(p)} de ${rules.preventiveExtensionMax} usadas). No requiere administrador.</p>${modeHtml}<div class="cartera-form">${mode==='CORTA'&&!last?'':carteraMoneyInput('carteraNewDue','Nueva fecha',draft.newDue,last?'Vacío: se usa '+carteraDmy(last.newDue)+' (un periodo después de la última cuota).':'Vacío: un día antes de la siguiente cuota. En la última cuota se crea una cuota nueva un periodo después (plazo extendido).')}${carteraTextInput('carteraReference','Referencia',draft.reference)}${carteraTextInput('carteraCuenta','Cuenta (opcional)',draft.cuenta)}</div>`;
  }else{
   const mode='B';

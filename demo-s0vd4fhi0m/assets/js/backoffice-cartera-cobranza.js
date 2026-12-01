@@ -398,7 +398,8 @@ function carteraRunMailNow(){
  try{if(typeof currentView!=='undefined'&&currentView==='portfolio'&&typeof portfolioState!=='undefined'&&portfolioState.tab==='collections'&&typeof carteraPaintCollections==='function')carteraPaintCollections();}catch(error){}
  return result;
 }
-function carteraAmountApproval(amount,concept){
+function carteraAmountApproval(amount,concept,p){
+ if(typeof v71ForgivenessGate==='function')return v71ForgivenessGate(amount,concept||'moratory',p);
  const api=typeof PulzzoStaffAccess!=='undefined'?PulzzoStaffAccess:(typeof window!=='undefined'?window.PulzzoStaffAccess:null);
  // v71 (aprobado 27/10/2026): el gerente condona moratorios y comisiones hasta el tope de Admin; arriba escala a Admin.
  if(api&&typeof api.checkForgivenessApproval==='function'&&typeof session!=='undefined'){try{return api.checkForgivenessApproval(session,{amount,concept:concept||'moratory'});}catch(error){return {allowed:false,reason:error.message||'No se pudo validar la condonación.'};}}
@@ -433,7 +434,7 @@ function carteraApplyForgiveness(id){
  let amount=agreement.forgiveness==='moratory_total'?cap:roundToCents(Number(agreement.forgivenessAmount)||0);
  if(!(amount>0))return {ok:false,error:'Indica un monto de condonación.'};
  if(amount>cap+0.001)return {ok:false,error:'La condonación no puede superar los moratorios ni tocar capital o interés ordinario.'};
- const gate=carteraAmountApproval(amount,'moratory');
+ const gate=carteraAmountApproval(amount,'moratory',p);
  if(!gate.allowed){
   // v71: arriba del tope del gerente la solicitud queda registrada para Administración.
   if(gate.escalateTo==='admin'&&typeof v71EscalateForgiveness==='function'){const escalation=v71EscalateForgiveness(p,{concept:'moratory',amount,rowId:row.id,reason:'Acuerdo '+(agreement.id||''),source:'acuerdo'});return {ok:false,escalated:true,requestId:escalation&&escalation.id,error:gate.reason||'La condonación requiere autorización de Admin.'};}

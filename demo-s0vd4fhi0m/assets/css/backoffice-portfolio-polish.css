@@ -1292,3 +1292,8 @@ body.portfolio-payment-open{overflow:hidden;overscroll-behavior:none}
 .casos-modo-card .pz-switch{margin:4px 0 8px}
 .casos-modo-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 10px}
 .casos-modo-log{margin-top:6px}
+
+/* v72.4.9 · PZ-037: etiqueta sutil «Prueba» y tarjeta de Modo pruebas */
+.pz-prueba-tag{display:inline-block;margin-left:.35rem;padding:.05rem .4rem;border:1px solid #cbd5e1;border-radius:999px;background:#f8fafc;color:#475569;font-size:.72rem;font-weight:600;line-height:1.35;vertical-align:middle}
+.modo-pruebas-card .pz-switch{margin:4px 0 8px}
+.pz-dt-name .pz-prueba-tag,.patient-profile-name .pz-prueba-tag{font-weight:600}

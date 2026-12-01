@@ -159,7 +159,7 @@ if(typeof dispersionExtensionSectionHtml==='function'&&!dispersionExtensionSecti
  };
  dispersionExtensionSectionHtml.__v71=true;
 }
-function v71OpenExtension(id){if(typeof closeModal==='function')closeModal();if(typeof carteraOpenPayment==='function')return carteraOpenPayment(id,{action:'extension',modality:'CORTA'});return false;}
+function v71OpenExtension(id){if(typeof closeModal==='function')closeModal();if(typeof carteraOpenPayment==='function'){const p=(typeof db!=='undefined'&&db.patients||[]).find(x=>x&&x.id===id);const modality=(typeof carteraExtensionDefaultModality==='function'?carteraExtensionDefaultModality(p):'COLA_FINAL')||'COLA_FINAL';return carteraOpenPayment(id,{action:'extension',modality});}return false;}
 
 /* ---------- Condonaciones ---------- */
 var V71_FORGIVE_CONCEPTS={
@@ -171,12 +171,43 @@ function v71StaffApi(){return typeof PulzzoStaffAccess!=='undefined'?PulzzoStaff
 function v71PartPending(row,part){return Math.max(v71Round(v71Num(row[part[0]])-v71Num(row[part[1]])),0);}
 function v71ForgivableRows(p){return (p&&Array.isArray(p.paymentSchedule)?p.paymentSchedule:[]).filter(row=>row&&!v71RowClosed(row));}
 function v71ForgivenessPending(p,concept){const def=V71_FORGIVE_CONCEPTS[concept];if(!def)return 0;return v71Round(v71ForgivableRows(p).reduce((sum,row)=>sum+def.parts.reduce((s,part)=>s+v71PartPending(row,part),0),0));}
-function v71ForgivenessGate(amount,concept){
+function v71ProductForgivenessRules(p){
+ let cap=2000;
+ try{const api=v71StaffApi();if(api&&typeof api.getForgivenessLimits==='function'&&typeof session!=='undefined'){const lim=api.getForgivenessLimits(session);if(Number.isFinite(Number(lim.leader)))cap=Number(lim.leader);}}catch(error){}
+ try{
+  const rules=typeof carteraRules==='function'?carteraRules(p):(typeof configResolveRules==='function'?configResolveRules(p):null);
+  const date=(typeof today==='function'?today():'');
+  const useProduct=typeof configUsesNewProductDefaults==='function'?configUsesNewProductDefaults(p,date):false;
+  if(rules){
+   if(useProduct&&Number.isFinite(Number(rules.gerenteCondonacionTope)))cap=Number(rules.gerenteCondonacionTope);
+   return {fromStart:rules.gerenteCondonacionDesdeInicio!==false,cap,includesIva:rules.gerenteCondonacionTopeIncluyeIva!==false,kamCan:rules.kamPuedeCondonar===true,iva:Number.isFinite(Number(rules.ivaRate))?Number(rules.ivaRate):.16};
+  }
+ }catch(error){}
+ return {fromStart:true,cap,includesIva:true,kamCan:false,iva:.16};
+}
+function v71ForgivenessComparable(amount,concept,rules){
+ if(rules.includesIva||concept==='commission')return amount;
+ const iva=Number(rules.iva)||0;
+ return v71Round(amount/(1+iva));
+}
+function v71ForgivenessGate(amount,concept,p){
  if(concept==='capital')return {allowed:false,escalateTo:null,reason:'El capital nunca se condona.'};
+ const rules=v71ProductForgivenessRules(p);
+ const roles=typeof session!=='undefined'&&session&&session.roles||[];
+ const comparable=v71ForgivenessComparable(amount,concept,rules);
+ if(roles.includes('admin'))return {allowed:true,level:'admin',cap:null,escalateTo:null};
+ if(concept==='interest')return {allowed:false,level:roles.includes('leader')?'leader':null,cap:rules.cap,escalateTo:'admin',reason:'El interés ordinario solo lo condona Administración.'};
+ if(roles.includes('leader')){
+  if(!rules.fromStart)return {allowed:false,level:'leader',cap:rules.cap,escalateTo:'admin',reason:'En este crédito el gerente no condona desde el inicio; se escala a Administración.'};
+  return comparable<=rules.cap+1e-9?{allowed:true,level:'leader',cap:rules.cap,escalateTo:null}:{allowed:false,level:'leader',cap:rules.cap,escalateTo:'admin',reason:'El monto supera el tope del gerente; se escala a Administración.'};
+ }
+ if(roles.includes('kam')){
+  if(rules.kamCan)return comparable<=rules.cap+1e-9?{allowed:true,level:'kam',cap:rules.cap,escalateTo:null}:{allowed:false,level:'kam',cap:rules.cap,escalateTo:'admin',reason:'El monto supera el tope; se escala a Administración.'};
+  return {allowed:false,level:null,cap:rules.cap,escalateTo:'admin',reason:'Un KAM nunca condona. Requiere autorización de Administración.'};
+ }
  const api=v71StaffApi();
  if(api&&typeof api.checkForgivenessApproval==='function'&&typeof session!=='undefined'){try{return api.checkForgivenessApproval(session,{amount,concept});}catch(error){return {allowed:false,escalateTo:null,reason:error.message||'No se pudo validar la condonación.'};}}
- const roles=typeof session!=='undefined'&&session&&session.roles||[];
- return roles.includes('admin')?{allowed:true,level:'admin'}:{allowed:false,escalateTo:'admin',reason:'La condonación requiere autorización de Administración.'};
+ return {allowed:false,escalateTo:'admin',reason:'La condonación la autoriza un gerente (hasta su tope) o Administración.'};
 }
 function v71Actor(){return typeof session!=='undefined'&&session&&(session.email||session.name)||'demo';}
 function v71Log(p,action,comment){
@@ -205,7 +236,7 @@ function v71ApplyForgiveness(id,input={}){
  if(typeof v71AccrueCredit==='function'){try{v71AccrueCredit(p);}catch(error){}}
  const available=v71ForgivenessPending(p,concept);
  if(amount>available+0.001)return {ok:false,error:'El monto supera lo pendiente de '+def.label.toLowerCase()+' ('+v71Money(available)+').'};
- const gate=v71ForgivenessGate(amount,concept);
+ const gate=v71ForgivenessGate(amount,concept,p);
  if(!gate.allowed){
   if(gate.escalateTo==='admin'&&!request){const escalated=v71EscalateForgiveness(p,{concept,amount,reason});return {ok:false,escalated:true,requestId:escalated&&escalated.id,error:(gate.reason||'Requiere Administración.')+' Solicitud enviada a Administración.'};}
   return {ok:false,error:gate.reason||'Sin autorización para condonar.'};
@@ -240,7 +271,7 @@ function v71RejectForgiveness(id,requestId){
 }
 var v71ForgivenessDraft={concept:'moratory'};
 function v71ChooseForgiveness(concept){v71ForgivenessDraft.concept=concept;document.querySelectorAll('[data-v71-forgive]').forEach(b=>b.setAttribute('aria-pressed',String(b.getAttribute('data-v71-forgive')===concept)));const input=document.getElementById('v71CondonacionMonto');if(input&&!input.value)input.placeholder='Hasta '+v71Money(v71ForgivenessPending((db.patients||[]).find(p=>p.id===v71ForgivenessDraft.id),concept));}
-function v71CapText(){const api=v71StaffApi();const roles=typeof session!=='undefined'&&session&&session.roles||[];if(roles.includes('admin'))return 'Administración: sin tope.';let cap=2000;try{cap=api.getForgivenessLimits(session).leader;}catch(error){}return roles.includes('leader')?'Tu tope como gerente: '+v71Money(cap)+'. Arriba del tope se envía a Administración.':'Tu rol no condona; la solicitud se envía a Administración.';}
+function v71CapText(p){const roles=typeof session!=='undefined'&&session&&session.roles||[];if(roles.includes('admin'))return 'Administración: sin tope.';const rules=v71ProductForgivenessRules(p||(v71ForgivenessDraft&&v71ForgivenessDraft.id&&typeof db!=='undefined'?(db.patients||[]).find(x=>x.id===v71ForgivenessDraft.id):null));const cap=rules.cap,ivaTxt=rules.includesIva?' (incluye moratorio e IVA)':' (el IVA va por separado)';if(roles.includes('leader'))return 'Tu tope como gerente: '+v71Money(cap)+ivaTxt+'. Arriba del tope se envía a Administración.';if(roles.includes('kam')&&rules.kamCan)return 'Tu tope: '+v71Money(cap)+ivaTxt+'. Arriba del tope se envía a Administración.';return 'Tu rol no condona; la solicitud se envía a Administración.';}
 function v71OpenForgiveness(id){
  if(typeof carteraCollectionsWriteDenied==='function'&&carteraCollectionsWriteDenied())return false;
  const p=(db.patients||[]).find(item=>item.id===id);if(!p)return false;
@@ -481,5 +512,5 @@ function v71Boot(){
  v71WrapRetroPayment();
 }
 v71Boot();
-Object.assign(globalThis,{V71_DOCTOR,v71MoraRate,v71MoraLabel,v71MoraQuote,v71AccrueCredit,v71AccrueAll,v71AccrualDate,v71MigrateDoctor,v711Migrate1001,v711Fix1001,v71RenameDoctorIn,v71ForgivenessPending,v71ApplyForgiveness,v71EscalateForgiveness,v71RejectForgiveness,v71OpenForgiveness,v71SubmitForgiveness,v71ChooseForgiveness,v71ApproveForgivenessUi,v71RejectForgivenessUi,v71ForgivenessCapCard,v71SaveForgivenessCap,v71ExtensionOptions,v71PortalData,v71WrapProjection,v71OpenExtension});
+Object.assign(globalThis,{V71_DOCTOR,v71MoraRate,v71MoraLabel,v71MoraQuote,v71AccrueCredit,v71AccrueAll,v71AccrualDate,v71MigrateDoctor,v711Migrate1001,v711Fix1001,v71RenameDoctorIn,v71ProductForgivenessRules,v71ForgivenessGate,v71ForgivenessPending,v71ApplyForgiveness,v71EscalateForgiveness,v71RejectForgiveness,v71OpenForgiveness,v71SubmitForgiveness,v71ChooseForgiveness,v71ApproveForgivenessUi,v71RejectForgivenessUi,v71ForgivenessCapCard,v71SaveForgivenessCap,v71ExtensionOptions,v71PortalData,v71WrapProjection,v71OpenExtension});
 }

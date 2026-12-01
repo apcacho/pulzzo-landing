@@ -5,11 +5,11 @@
 <link rel="stylesheet" href="assets/css/flat-design-tokens.css">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Retoma la demostración local del portal de paciente Pulzzo, sin contraseñas ni autenticación real.">
+<meta name="description" content="Accede a tu portal de paciente Pulzzo.">
 <meta name="theme-color" content="#07142F">
 <link rel="icon" type="image/png" href="assets/favicon/favicon-v1337.png">
 <link rel="apple-touch-icon" href="assets/favicon/apple-touch-icon-v1337.png">
-<title>Acceso demo paciente | Pulzzo</title>
+<title>Acceso paciente | Pulzzo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -4437,38 +4437,34 @@ img{max-width:100%;display:block}
   <div class="auth-bg" aria-hidden="true"></div>
   <section class="auth-wrap">
     <div class="auth-copy">
-      <div class="auth-pill ">Demo paciente</div>
+      <div class="auth-pill ">Portal de paciente</div>
       <h1 class="auth-title">El financiamiento médico que tu salud <span>merece.</span></h1>
-      <p class="auth-subtitle">Explora el recorrido del paciente con datos ficticios. El avance de esta demostración se guarda solo en este navegador.</p>
-      <div class="auth-points" aria-label="Beneficios de acceso">
-        <div class="auth-point"><span class="auth-point-icon ">✓</span><span>Demo local sin contraseñas ni autenticación real.</span></div>
-        <div class="auth-point"><span class="auth-point-icon ">✓</span><span>Continúa el registro guardado sin reemplazar sus datos.</span></div>
-        <div class="auth-point"><span class="auth-point-icon ">✓</span><span>No crea solicitudes reales ni envía mensajes ni aprueba financiamiento.</span></div>
-      </div>
+      <p class="auth-subtitle">El avance de tu solicitud se guarda en este navegador.</p>
+
     </div>
 
     <section class="auth-card" aria-labelledby="login-title">
       <div class="auth-card-head">
-        <div class="auth-card-kicker ">Acceso demo local</div>
-        <h1 id="login-title">Continúa tu demo de paciente</h1>
-<p class="crm-demo-entry"><a href="asistido-demo.html?mode=self&amp;kind=patient">Registro unificado CRM demo</a> · Si recibiste una invitación de tu KAM, abre ese enlace para continuar el mismo expediente. Usa únicamente datos ficticios.</p>
-        <p>Se abrirá únicamente el registro demo guardado en este navegador. Cualquier persona con acceso a este navegador puede verlo; no ingreses datos reales.</p>
+        <div class="auth-card-kicker ">Acceso de paciente</div>
+        <h1 id="login-title">Continúa tu solicitud</h1>
+<p class="crm-demo-entry"><a href="asistido-demo.html?mode=self&amp;kind=patient">Registro unificado CRM</a> · Si recibiste una invitación de tu KAM, abre ese enlace para continuar el mismo expediente.</p>
+        <p>Se abrirá el registro guardado en este navegador.</p>
       </div>
 
       <form class="form-grid" id="patientLoginForm" action="#" method="post" autocomplete="off">
         <div class="field">
-          <label for="email">Registro demo en este navegador</label>
-          <input id="email" name="demoProfile" type="text" autocomplete="off" placeholder="Crea primero un registro demo" readonly aria-describedby="login-message">
+          <label for="email">Registro en este navegador</label>
+          <input id="email" name="demoProfile" type="text" autocomplete="off" placeholder="Crea primero un registro" readonly aria-describedby="login-message">
         </div>
         <p id="login-message" role="status" aria-live="polite"></p>
-        <button id="login-demo-btn" class="auth-btn ui-action-primary" type="submit" disabled>Continuar demo local</button>
+        <button id="login-demo-btn" class="auth-btn ui-action-primary" type="submit" disabled>Continuar</button>
       </form>
 
       <div class="auth-divider"></div>
 
       <div class="auth-switch">
-        <div>¿Primera visita? <a href="registro-paciente.html" class="">Crear registro demo</a></div>
-        <div><a href="registro-paciente.html?legacy=1">Revisar una demo anterior dañada</a></div>
+        <div>¿Primera visita? <a href="registro-paciente.html" class="">Crear registro</a></div>
+        <div><a href="registro-paciente.html?legacy=1">Revisar un registro anterior dañado</a></div>
         <div><strong>¿Eres doctor o clínica?</strong> <a href="login-doctor.html" class="">Inicia sesión</a></div>
       </div>
     </section>

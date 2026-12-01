@@ -3990,9 +3990,9 @@
   <section class="login-card">
     <span class="eyebrow">Backoffice</span>
     <h2>Iniciar sesión</h2>
-    <p id="crmLoginHint" class="crm-entry-note" hidden>Entra como KAM para trabajar tu cartera, como Líder KAM para consultar todas las carteras o como Admin para administrar. Son identidades ficticias de este navegador; no es autenticación real.</p>
+    <p id="crmLoginHint" class="crm-entry-note" hidden>Entra como KAM para trabajar tu cartera, como Líder KAM para consultar todas las carteras o como Admin para administrar. El acceso se guarda en este navegador; no es autenticación real.</p>
     <div class="field"><label>Correo interno Pulzzo</label><input id="loginEmail" value="admin@pulzzo.mx" autocomplete="off"></div>
-    <div class="field"><label>Contraseña demo</label><input id="loginPass" type="password" value="pulzzo-demo"></div>
+    <div class="field"><label>Contraseña</label><input id="loginPass" type="password" value="pulzzo-demo"></div>
     <button class="btn btn-primary btn-full" id="loginBtn">Iniciar sesión</button>
     <div class="demo-users" id="demoUsers"></div>
   </section>
@@ -4021,7 +4021,7 @@
     <header class="topbar">
       <button class="btn btn-soft mobile-menu" id="mobileMenu" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false">☰</button>
       <div><h1 id="pageTitle">Resumen Pulzzo</h1><p id="pageSub">Resumen ejecutivo operativo de Pulzzo.</p></div>
-      <div class="top-actions"><span class="role-badge" id="roleBadge">Administrador</span><button class="btn btn-secondary btn-sm" id="resetBtn">Reiniciar demo</button></div>
+      <div class="top-actions"><span class="role-badge" id="roleBadge">Administrador</span><button class="btn btn-secondary btn-sm" id="resetBtn">Restablecer datos</button></div>
     </header>
     <div class="content">
       <section id="dashboard" class="view active"></section>
@@ -8566,6 +8566,13 @@ function dispersionInterestRateType(p){
 function dispersionRateTypeOf(source){return dispersionNormalizeInterestRateType(source?.interestRateType)||'nominal';}
 function dispersionPeriodRate(annualRate,periodsPerYear,type){const r=Number(annualRate)||0,n=Number(periodsPerYear)||12;return type==='equivalente'?Math.pow(1+r,1/n)-1:r/n;}
 function dispersionDaysRate(annualRate,days,type){const r=Number(annualRate)||0,d=Number(days)||0;return type==='equivalente'?Math.pow(1+r,d/360)-1:r*d/360;}
+function dispersionFullPeriodDays(terms){const n=dispersionPeriodsPerYearForFrequency(terms)||12;return Math.max(1,Math.round(360/n));}
+// v72.5.0 (PZ-039 / F-6): en Global, la primera cuota más corta que un periodo cobra días reales / 360.
+function dispersionGlobalFirstShortApplies(p,terms,periodNumber,periodDays){
+  if(periodNumber!==1||!(periodDays>0)||periodDays>=dispersionFullPeriodDays(terms))return false;
+  try{if(typeof configResolveRules==='function'){const date=terms&&terms.dispersionDate|| (typeof today==='function'?today():undefined);return configResolveRules(p||null,date).globalFirstShortCuota==='dias_reales';}}catch(error){}
+  return false;
+}
 function dispersionInterestForPeriod(terms,balanceStart,dueDate,previousDate){
   const interestCalculationBase=terms.interestCalculationBase||'global';
   const interestBase=interestCalculationBase==='outstanding_balance'?balanceStart:(terms.totalFinancedAmount||terms.approvedAmount||balanceStart||0);
@@ -8957,6 +8964,7 @@ function applyFinancialBreakdownToPatient(p){
   const annual=normalizeOrdinaryAnnualRate(p);
   o.ordinaryAnnualRate=annual;
   a.ordinaryAnnualRate=annual;
+  if(typeof configStampProductRules==='function')configStampProductRules(p);
   if(!o.annualInterestRate)o.annualInterestRate=Number((annual*100).toFixed(2));
   if(!a.annualInterestRate)a.annualInterestRate=Number((annual*100).toFixed(2));
   const payCfg=dispersionNormalizePaymentConfig(p);
@@ -9289,6 +9297,9 @@ function dispersionCurrentExtensionAuthorization(p,rowId,days,quote=dispersionEx
   return JSON.parse(JSON.stringify(authorization));
 }
 function dispersionAuthorizeExtension(rowId,days=Number(document.getElementById('extensionDays')?.value||15),reason=''){
+  // v72.5.0 (PZ-046 / A-10): la prórroga vieja ya no se autoriza ni se aplica; solo queda la extensión.
+  const _prorrogaRetirada='La prórroga de 15 o 30 días ya no se ofrece. Usa la extensión (Al final o Corta). Las prórrogas ya aplicadas no se modifican.';
+  if(typeof toast==='function')toast(_prorrogaRetirada);return false;
   if(!requireCapability('authorizeExtensions'))return false;
   const p=contractSelectedPatient();if(!p)return false;
   const quote=dispersionExtensionQuote(p,rowId,days);if(!quote.ok){toast(quote.message);return false;}
@@ -9379,43 +9390,12 @@ function dispersionExtensionSectionHtml(p,row){
         ${dispersionManageField('Nota',row.extensionNote||'Sin nota')}
       </div><div class="extension-manage-warning">Esta fila ya tiene una prórroga activa.</div></div></section>`;
   }
-  const eligibility=dispersionExtensionEligibility(row,p);
-  const options=dispersionExtensionAvailableDays(terms,p);
-  const preview=dispersionExtensionPreview(row,p,options[0]);
-  const optionHtml=options.map(d=>`<option value="${d}">${d} días</option>`).join('');
-  const disabled=!eligibility.ok;
-  const quote=dispersionExtensionQuote(p,row.id,options[0]),authorizationStatus=dispersionExtensionAuthorizationStatus(p,row.id,options[0],quote);
-  const ref='';
+  // v72.5.0 (PZ-046 / A-10): el flujo viejo (Admin, 15/30 días) se retiró de la UI.
+  // Las prórrogas ya aplicadas siguen en el ramal de arriba, con el dinero intacto.
   return `<section class="amortization-manage-section"><h4>Prórroga / extensión</h4>
-    <div class="extension-manage-card ${disabled?'is-disabled':''}">
-      <div class="extension-manage-note">1. Admin autoriza estos términos exactos. 2. Admin o Cartera registra el pago recibido para aplicar la prórroga. La simulación y la autorización no cambian saldos ni vencimientos. El pago cubre interés, IVA, mora si aplica, comisión e IVA comisión; el capital queda diferido.</div>
-      ${!eligibility.ok?`<div class="extension-manage-warning">${escapeHtml(eligibility.message)}</div>`:''}
-      <div class="extension-manage-actions">
-        <label class="field"><label>Tipo de prórroga</label><select id="extensionDays" onchange="dispersionExtensionPreviewUpdate('${escapeAttr(row.id)}')" ${disabled?'disabled':''}>${optionHtml}</select></label>
-        <label class="field"><label>Método</label><select id="extensionMethod" ${disabled?'disabled':''}><option>SPEI</option><option>Transferencia</option><option>Manual</option></select></label>
-        <label class="field"><label>Monto realmente recibido</label><input id="extensionAmountReceived" type="number" min="0.01" step="0.01" placeholder="0.00" ${disabled?'disabled':''}></label>
-        <label class="field"><label>Referencia real del pago</label><input id="extensionReference" value="${escapeAttr(ref)}" ${disabled?'disabled':''}></label>
-      </div>
-      <div class="extension-manage-grid">
-        ${dispersionManageField('Fecha original',formatMaybeDate(preview.originalDueDate)||'—')}
-        ${dispersionManageField('Nueva fecha',`<span id="extensionNewDatePreview">${formatMaybeDate(preview.newDueDate)||'—'}</span>`).replace(/&lt;span/g,'<span').replace(/&lt;\/span&gt;/g,'</span>').replace(/&gt;/g,'>')}
-        ${dispersionManageField('Capital diferido',`<span id="extensionCapitalPreview">${fmtMoney(preview.capitalDeferred)}</span>`).replace(/&lt;span/g,'<span').replace(/&lt;\/span&gt;/g,'</span>').replace(/&gt;/g,'>')}
-        ${dispersionManageField('Calendario recorrido',`<span id="extensionShiftPreview">${preview.calendarShifted?`Sí · ${preview.shiftedRows.length} fila${preview.shiftedRows.length===1?'':'s'}`:'No'}</span>`).replace(/&lt;span/g,'<span').replace(/&lt;\/span&gt;/g,'</span>').replace(/&gt;/g,'>')}
-      </div>
-      <div class="extension-manage-summary">
-        ${dispersionManageField('Interés a cubrir',`<span id="extensionInterestPreview">${fmtMoney(preview.interestPending)}</span>`).replace(/&lt;span/g,'<span').replace(/&lt;\/span&gt;/g,'</span>').replace(/&gt;/g,'>')}
-        ${dispersionManageField('IVA interés',`<span id="extensionIvaInterestPreview">${fmtMoney(preview.ivaInterestPending)}</span>`).replace(/&lt;span/g,'<span').replace(/&lt;\/span&gt;/g,'</span>').replace(/&gt;/g,'>')}
-        ${dispersionManageField('Moratorio a cubrir',`<span id="extensionMoratoryPreview">${fmtMoney(preview.moratoryPending)}</span>`).replace(/&lt;span/g,'<span').replace(/&lt;\/span&gt;/g,'</span>').replace(/&gt;/g,'>')}
-        ${dispersionManageField('IVA moratorio',`<span id="extensionIvaMoratoryPreview">${fmtMoney(preview.ivaMoratoryPending)}</span>`).replace(/&lt;span/g,'<span').replace(/&lt;\/span&gt;/g,'</span>').replace(/&gt;/g,'>')}
-        ${dispersionManageField('Comisión prórroga',`<span id="extensionFeePreview">${fmtMoney(preview.extensionFee)}</span>`).replace(/&lt;span/g,'<span').replace(/&lt;\/span&gt;/g,'</span>').replace(/&gt;/g,'>')}
-        ${dispersionManageField('IVA comisión',`<span id="extensionFeeVatPreview">${fmtMoney(preview.extensionFeeVat)}</span>`).replace(/&lt;span/g,'<span').replace(/&lt;\/span&gt;/g,'</span>').replace(/&gt;/g,'>')}
-        ${dispersionManageField('Total requerido',`<span id="extensionTotalPreview">${fmtMoney(preview.totalRequired)}</span>`).replace(/&lt;span/g,'<span').replace(/&lt;\/span&gt;/g,'</span>').replace(/&gt;/g,'>')}
-      </div>
-      <label class="field"><label>Nota interna</label><textarea id="extensionNote" placeholder="Motivo o comentario de la prórroga" ${disabled?'disabled':''}></textarea></label>
-      <p id="extensionAuthorizationStatus" role="status" aria-live="polite">${escapeHtml(authorizationStatus.text)}</p>
-      <div class="action-bar"><button class="btn btn-secondary" id="extensionAuthorizeButton" type="button" onclick="dispersionAuthorizeExtension('${escapeAttr(row.id)}',Number(document.getElementById('extensionDays').value),document.getElementById('extensionNote').value)" ${disabled||!can('authorizeExtensions')||authorizationStatus.authorization?'disabled':''}>1. Autorizar prórroga · Admin</button><button class="btn btn-primary" id="extensionApplyButton" type="button" onclick="dispersionApplyExtension('${escapeAttr(row.id)}')" ${disabled||!can('registerPayments')||!authorizationStatus.authorization?'disabled':''}>2. Registrar pago y aplicar prórroga</button></div>
-    </div>
-  </section>`;
+    <div class="extension-manage-card">
+      <div class="extension-manage-note">La prórroga por cuota se retiró. Usa la extensión: «Corta» o «Al final». Las prórrogas anteriores siguen visibles en su cuota.</div>
+    </div></section>`;
 }
 function dispersionRecalculateRowTotals(row){
   dispersionConceptDefs().forEach(d=>{
@@ -9480,6 +9460,8 @@ function dispersionApplyExtensionRows(rows,idx,preview,context){
   return rows;
 }
 function dispersionApplyExtension(rowId){
+  const _prorrogaRetirada='La prórroga de 15 o 30 días ya no se ofrece. Usa la extensión (Al final o Corta). Las prórrogas ya aplicadas no se modifican.';
+  if(typeof toast==='function')toast(_prorrogaRetirada);return false;
   if(!requireCapability('registerPayments'))return false;
   const p=contractSelectedPatient(); if(!p)return;
   const days=Number(document.getElementById('extensionDays')?.value||15);
@@ -10177,7 +10159,8 @@ function dispersionBuildSchedule(p){
         interestCalculationBase:'global'
       };
       let interest=globalInterest;
-      let interestIva=globalInterestIvaFor(dueDate);
+      if(dispersionGlobalFirstShortApplies(p,terms,period,calc.periodDays))interest=roundToCents((terms.totalFinancedAmount||approved)*dispersionDaysRate(terms.ordinaryAnnualRate||0,calc.periodDays,dispersionRateTypeOf(terms)));
+      let interestIva=roundToCents(interest*dispersionInterestIvaRate(dueDate,p));
       let capital=0;
       let totalPayment=0;
       let payment=0;
@@ -13291,6 +13274,7 @@ window.openPatientProfileRequest=openPatientProfileRequest;
 <script src="assets/js/backoffice-cartera-cobranza.js"></script>
 <script src="assets/js/backoffice-casos-prueba-data.js"></script>
 <script src="assets/js/backoffice-casos-prueba.js"></script>
+<script src="assets/js/backoffice-modo-pruebas.js"></script>
 <script src="assets/js/backoffice-reglas-v71.js"></script>
 <script src="assets/js/payment-frequency.js"></script>
 <script src="assets/js/backoffice-frecuencia-v711.js"></script>
@@ -13322,5 +13306,5 @@ document.addEventListener('DOMContentLoaded',()=>{
   try{session=staffAccess?.getSession()||null;if(session){$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden');initApp();}}catch(error){session=null;staffShowLoggedOut();}
 });
 </script>
-<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.4.8 · demo local</aside></body>
+<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.0</aside></body>
 </html>
