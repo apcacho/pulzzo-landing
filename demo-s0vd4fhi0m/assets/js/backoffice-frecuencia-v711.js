@@ -67,9 +67,9 @@ dispersionTerms=function(p){
  let per=0;
  if(t.interestCalculationBase==='outstanding_balance'){
   const dueDates=dispersionGeneratePaymentDates(base,probe,n);
-  per=roundToCents(calculateFixedPeriodPayment({principal,totalPeriods:n,dueDates,startDate:base,terms:probe,interestCalculationBase:t.interestCalculationBase})||0);
+  per=roundToCents(calculateFixedPeriodPayment({principal,totalPeriods:n,dueDates,startDate:base,terms:probe,interestCalculationBase:t.interestCalculationBase,ivaCredit:p||null})||0);
  }else{
-  const gi=roundToCents(principal*(t.ordinaryAnnualRate||0)/52);per=roundToCents(roundToCents(principal/n)+gi+roundToCents(gi*0.16));
+  const gi=roundToCents(principal*(typeof dispersionPeriodRate==='function'?dispersionPeriodRate:(a,n)=>a/n)(t.ordinaryAnnualRate||0,52,t.interestRateType));per=roundToCents(roundToCents(principal/n)+gi+roundToCents(gi*(typeof dispersionInterestIvaRate==='function'?dispersionInterestIvaRate('',p):.16)));
  }
  const out={...t,numberOfPeriods:n,periodsPerMonth:52/12,paymentAmountPerPeriod:per,monthlyPayment:roundToCents(per*52/12),initialEach:per,initialTotal:roundToCents(per*(t.initialCount||0)),preferredDay:t.preferredDay};
  out.paymentCalendarSignature=getPaymentCalendarSignature({paymentFrequency:'weekly',paymentDayOption:t.paymentDayOption,paymentDays:t.paymentDays,termMonths:t.termMonths,periodsPerMonth:out.periodsPerMonth,numberOfPeriods:n,startDate:t.dispersionDate||t.signedAt,signedAt:t.signedAt,dispersionDate:t.dispersionDate});
@@ -91,11 +91,11 @@ calculateOfferMonthlyPayment=function(force){
  const interestBase=document.getElementById('offerInterestCalculationBase')&&document.getElementById('offerInterestCalculationBase').value||'global';
  if(monthlyEl.dataset.manual==='true'&&!force&&monthlyEl.dataset.interestBase===interestBase)return parseOfferNumber(monthlyEl.value);
  if(!amount||!months)return 0;
- const n=PF.weeklyPeriods(months),startDate=dispersionBusinessDateMX(),rate=normalizePercentRate(annual,0.60,'percent');
- const terms={approvedAmount:amount,totalFinancedAmount:amount,ordinaryAnnualRate:rate,annualInterestRate:annual,interestCalculationBase:interestBase,paymentFrequency:'weekly',paymentDayOption:cfg.paymentDayOption,paymentDays:cfg.paymentDays,numberOfPeriods:n,termMonths:months};
+ const n=PF.weeklyPeriods(months),startDate=dispersionBusinessDateMX(),rate=normalizePercentRate(annual,typeof dispersionConfiguredAnnualRate==='function'?dispersionConfiguredAnnualRate(currentPatient,interestBase):0.60,'percent');
+ const terms={approvedAmount:amount,totalFinancedAmount:amount,ordinaryAnnualRate:rate,annualInterestRate:annual,interestCalculationBase:interestBase,paymentFrequency:'weekly',paymentDayOption:cfg.paymentDayOption,paymentDays:cfg.paymentDays,numberOfPeriods:n,termMonths:months,interestRateType:typeof dispersionInterestRateType==='function'?dispersionInterestRateType(currentPatient):'nominal'};
  let per;
- if(interestBase==='outstanding_balance')per=calculateFixedPeriodPayment({principal:amount,totalPeriods:n,dueDates:dispersionGeneratePaymentDates(startDate,terms,n),startDate,terms,interestCalculationBase:interestBase});
- else{const gi=roundToCents(amount*rate/52);per=roundToCents(roundToCents(amount/n)+gi+roundToCents(gi*0.16));}
+ if(interestBase==='outstanding_balance')per=calculateFixedPeriodPayment({principal:amount,totalPeriods:n,dueDates:dispersionGeneratePaymentDates(startDate,terms,n),startDate,terms,interestCalculationBase:interestBase,ivaCredit:currentPatient.id?currentPatient:null});
+ else{const gi=roundToCents(amount*(typeof dispersionPeriodRate==='function'?dispersionPeriodRate:(a,n)=>a/n)(rate,52,terms.interestRateType));per=roundToCents(roundToCents(amount/n)+gi+roundToCents(gi*(typeof dispersionInterestIvaRate==='function'?dispersionInterestIvaRate('',currentPatient.id?currentPatient:null):.16)));}
  const rounded=roundToCents((per||0)*52/12);
  monthlyEl.dataset.quoteStartDate=startDate;monthlyEl.dataset.raw=String(rounded);monthlyEl.dataset.interestBase=interestBase;monthlyEl.value=fmtMoney(rounded);
  if(force)monthlyEl.dataset.manual='true';

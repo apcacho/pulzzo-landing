@@ -113,6 +113,45 @@ dispersionApplyAmountToConcepts=function(row,amount,date,reference,method){
  row.status=row.pendingAmount<=0?'Pagado':dispersionDaysPastDue(row.currentDueDate||row.dueDate)>0?'Vencido':(row.paidAmount>0?'Parcial':row.status);
  return {applied:appliedTotal,remaining};
 };
+// v72.4.3 (PZ-028 · F-9): validación estricta del monto que recibe el motor (no solo en pantalla).
+// Rechaza notación científica («1e3»), hexadecimal y más de dos decimales («100.005»), en lugar de aceptarlos o redondear sin avisar.
+function carteraAmountInputError(value){
+ if(value===undefined||value===null||value==='')return '';
+ if(typeof value==='number'){
+  if(!Number.isFinite(value))return 'El monto no es válido. Escríbelo con números, por ejemplo $1,000.00.';
+  if(Math.abs(value*100-Math.round(value*100))>1e-6)return 'El monto solo puede tener hasta dos decimales (centavos). Revisa la cantidad capturada.';
+  return '';
+ }
+ const raw=String(value).trim();
+ if(!raw)return '';
+ if(/e/i.test(raw)||/^[+-]?0x/i.test(raw)||/infinity/i.test(raw))return 'Escribe el monto solo con números, por ejemplo $1,000.00. No se acepta notación como «1e3».';
+ const compact=raw.replace(/\s+/g,'').replace(/^MXN|MXN$/i,'').replace(/^\$/,'');
+ if(!/^(\d{1,3}(,\d{3})+|\d+)(\.\d*)?$|^\.\d+$/.test(compact))return 'El monto no es válido. Escríbelo con números, por ejemplo $1,000.00.';
+ if((compact.split('.')[1]||'').length>2)return 'El monto solo puede tener hasta dos decimales (centavos). Revisa la cantidad capturada.';
+ return '';
+}
+// v72.4.3 (PZ-029 · F-10): mensajes claros para fechas con formato inválido o que no existen en el calendario.
+function carteraDateInputError(value){
+ const s=String(value==null?'':value).trim();
+ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+ if(!m)return 'La fecha no es válida. Escríbela como DD/MM/AAAA, por ejemplo 15/11/2026.';
+ const y=+m[1],mo=+m[2],d=+m[3],t=new Date(Date.UTC(y,mo-1,d));
+ if(mo<1||mo>12||d<1||t.getUTCFullYear()!==y||t.getUTCMonth()!==mo-1||t.getUTCDate()!==d)return 'La fecha '+m[3]+'/'+m[2]+'/'+m[1]+' no existe en el calendario. Revisa el día y el mes.';
+ return '';
+}
+// v72.4.3 (PZ-029 · F-10, A-4): explica por qué no se puede calcular la reestructura. La regla no cambia.
+function carteraRestructureBlockedReason(p,date){
+ try{
+  const rules=typeof dispersionFinancialRules==='function'?dispersionFinancialRules(p):{};
+  if(rules&&rules.blocked)return 'La reestructura no está disponible: la configuración financiera de este crédito está bloqueada.';
+  const allowed=typeof dispersionPrepayAllowedDate==='function'?dispersionPrepayAllowedDate(p):'';
+  if(!allowed)return 'La reestructura no está disponible: el crédito aún no tiene fecha de dispersión registrada.';
+  if(String(date)<allowed){const months=Number(rules&&rules.prepayWaitMonths);return 'La reestructura todavía no está disponible. Se puede calcular a partir del '+carteraDmy(allowed)+(Number.isFinite(months)&&months>0?', cuando el crédito cumple '+months+' '+(months===1?'mes':'meses')+' desde la dispersión':'')+' (es la misma espera que el prepago).';}
+  const ledger=p&&p.payments||[];
+  if(ledger.some(m=>m.paymentType!=='reversal'&&!ledger.some(r=>r.reversalOf&&r.reversalOf===m.receiptId)&&String(m.effectiveDate||m.date||'')>String(date)))return 'La reestructura no se puede calcular hoy: hay un pago o movimiento registrado con fecha posterior. Revísalo o reviértelo antes.';
+ }catch(error){}
+ return 'El crédito o sus movimientos no permiten calcular la reestructura a este corte.';
+}
 function carteraAllocateOldestFirst(rows,amount,date,reference,method){
  const ordered=[...(rows||[])].sort((a,b)=>String(a.currentDueDate||a.dueDate||'').localeCompare(String(b.currentDueDate||b.dueDate||''))||Number(a.number||0)-Number(b.number||0));
  let remaining=roundToCents(amount);
@@ -135,8 +174,8 @@ dispersionBeginReceipt=function(p,amount,date,reference,method,options={}){
  const businessDate=dispersionBusinessDateMX();
  const retrospectiveReason=String(options.retrospectiveReason||'').trim();
  if(date>businessDate){notify('No es posible registrar pagos con fecha futura. Usa la fecha real de recepción en Ciudad de México.');return null;}
- if(date<businessDate&&!can('settings')){notify('El registro retroactivo requiere autorización de administrador.');return null;}
- if(date<businessDate&&!retrospectiveReason){notify('Captura el motivo del registro retroactivo.');return null;}
+ if(date<businessDate&&!can('settings')){notify('No se aplicó el pago: la fecha es anterior a hoy y solo un administrador puede registrar pagos con fecha pasada. Tu rol no tiene ese permiso.');return null;}
+ if(date<businessDate&&!retrospectiveReason){notify('No se aplicó el pago: la fecha es anterior a hoy. Escribe el motivo del registro con fecha pasada (por ejemplo, depósito conciliado tarde).');return null;}
  const ledger=p.payments||[];
  const laterReceipt=ledger.find(m=>m.paymentType!=='reversal'&&!ledger.some(r=>r.reversalOf&&r.reversalOf===m.receiptId)&&String(m.effectiveDate||m.date||'')>date);
  if(laterReceipt){notify('Existe una operación posterior ya registrada. No se puede insertar este pago sin reconstruir la secuencia: revisa o revierte las operaciones posteriores antes de capturarlo.');return null;}
@@ -204,9 +243,26 @@ function carteraProjectLocked(p){
  return carteraSortByDue(rows);
 }
 const carteraOriginalBuildSchedule=dispersionBuildSchedule;
+// v72.4.4 (PZ-032, F-3): crédito insoluto sin pagos, extensiones ni movimientos cuya tabla guardada se calculó con
+// otro IVA y cuya tasa vigente es la misma en todas sus cuotas (la versión aplica desde antes de la primera): la cuota
+// pareja se recalcula con el IVA vigente, igual que un crédito nuevo. Con pagos o con un cambio a medio crédito se
+// conserva la regla v71: solo cambia el IVA de las cuotas no pagadas y el capital de cada cuota queda igual.
+function carteraInsolutoIvaRelevel(p,rows){
+ if(!p||!Array.isArray(rows)||!rows.length||!Array.isArray(p.paymentSchedule)||!p.paymentSchedule.length)return rows;
+ if((p.payments||[]).length||carteraExtensionCount(p)||(p.offer&&p.offer.disbursementSchedulePolicyVersion===1))return rows;
+ let terms;try{terms=dispersionTerms(p);}catch(error){return rows;}
+ if(!terms||terms.interestCalculationBase!=='outstanding_balance')return rows;
+ if(rows.some(row=>!row||carteraRowBooked(row)||dispersionIsClosedPaymentStatus(row.status)||dispersionIsExtensionActiveRow(row)))return rows;
+ const factors=rows.map(row=>{const due=carteraDue(row);return carteraIvaInterestFactor(carteraRules(p,typeof configValidDate==='function'&&configValidDate(due)?due:today()));});
+ if(factors.some(f=>Math.abs(f-factors[0])>1e-12))return rows;
+ if(rows.every(row=>Math.abs(roundToCents(dispersionNumber(row.interest,0)*factors[0])-dispersionNumber(row.interestIva,0))<0.005))return rows;
+ let fresh;try{fresh=carteraOriginalBuildSchedule({...p,paymentSchedule:[]});}catch(error){return rows;}
+ if(!Array.isArray(fresh)||fresh.length!==rows.length||fresh.some((row,i)=>row.id!==rows[i].id||carteraDue(row)!==carteraDue(rows[i])))return rows;
+ return fresh;
+}
 dispersionBuildSchedule=function(p){
  if(p&&p.application&&p.application.carteraScheduleLock&&Array.isArray(p.paymentSchedule)&&p.paymentSchedule.length)return carteraProjectLocked(p);
- const rows=carteraOriginalBuildSchedule(p);
+ const rows=carteraInsolutoIvaRelevel(p,carteraOriginalBuildSchedule(p));
  carteraRepriceIva(p,rows);
  return carteraSortByDue(rows);
 };
@@ -236,7 +292,7 @@ function carteraHasMora(rows){
 function carteraScheduleRows(p){
  const rows=Array.isArray(p.paymentSchedule)&&p.paymentSchedule.length?p.paymentSchedule:dispersionBuildSchedule(p);
  // v71: los interruptores de IVA con vigencia aplican también a las cuotas guardadas aún no pagadas (no retroactivo).
- return carteraRepriceIva(p,rows.map(row=>({...row})));
+ return carteraRepriceIva(p,carteraInsolutoIvaRelevel(p,rows.map(row=>({...row}))));
 }
 function carteraExtensionCount(p){return Array.isArray(p&&p.application&&p.application.preventiveExtensions)?p.application.preventiveExtensions.length:0;}
 // Approved extension rule: remaining insoluto installments amortize the outstanding
@@ -245,13 +301,14 @@ function carteraExtensionInsolutoPlan(rows,source,principal,terms,rules){
  const targets=rows.filter(row=>row.id!==source.id&&carteraDue(row)>carteraDue(source)).sort((a,b)=>carteraDue(a).localeCompare(carteraDue(b)));
  if(!targets.length)return {ok:false,error:'No quedan cuotas dentro del plazo original para recalcular.'};
  if(targets.some(row=>dispersionNumber(row.paidAmount,0)>0||dispersionNumber(row.commission,0)>0||dispersionNumber(row.moratory,0)>0))return {ok:false,error:'Las cuotas siguientes tienen movimientos o cargos; requieren revisión antes de recalcular.'};
- const annual=Number(terms.ordinaryAnnualRate)||0,factor=carteraIvaInterestFactor(rules);
+ // v72.4.5 (PZ-034): interés por días reales según el tipo de tasa del crédito (nominal: /360; equivalente: compuesta /360 desde v72.4.7).
+ const annual=Number(terms.ordinaryAnnualRate)||0,factor=carteraIvaInterestFactor(rules),dr=d=>carteraDaysRate(annual,d,terms);
  let previous=carteraDue(source),product=1,discount=0;
  const periods=targets.map(row=>{const days=Math.round((Date.parse(carteraDue(row)+'T12:00:00Z')-Date.parse(previous+'T12:00:00Z'))/86400000);previous=carteraDue(row);return {id:row.id,days};});
  if(periods.some(item=>!(item.days>0)))return {ok:false,error:'Las fechas no permiten un plan de cuotas válido.'};
- periods.forEach(item=>{product*=1+annual/360*item.days*(1+factor);discount+=1/product;});
+ periods.forEach(item=>{product*=1+dr(item.days)*(1+factor);discount+=1/product;});
  const regularPayment=roundToCents(principal/discount);let balance=principal;
- const plan=periods.map((item,index)=>{const start=balance,interest=roundToCents(start*annual/360*item.days),interestIva=roundToCents(interest*factor),capital=index===periods.length-1?balance:roundToCents(regularPayment-interest-interestIva);balance=roundToCents(balance-capital);return {...item,capital,interest,interestIva,payment:roundToCents(capital+interest+interestIva),balanceStart:start,balanceEnd:balance};});
+ const plan=periods.map((item,index)=>{const start=balance,interest=roundToCents(start*dr(item.days)),interestIva=roundToCents(interest*factor),capital=index===periods.length-1?balance:roundToCents(regularPayment-interest-interestIva);balance=roundToCents(balance-capital);return {...item,capital,interest,interestIva,payment:roundToCents(capital+interest+interestIva),balanceStart:start,balanceEnd:balance};});
  if(plan.some(row=>row.capital<0||row.balanceEnd<0))return {ok:false,error:'La cuota no conserva el capital; requiere revisión.'};
  return {ok:true,rows:plan,regularPayment,finalPayment:plan.at(-1).payment};
 }
@@ -316,9 +373,9 @@ function carteraQuoteExtension(p,input={}){
  const interestPending=roundToCents(carteraPending(row,'interest','interestPaid','interestPending'));
  const ivaPending=roundToCents(carteraPending(row,'interestIva','ivaInteresPaid','ivaInteresPending'));
  const extraDays=Math.max(0,Math.round((Date.parse(requested+'T12:00:00Z')-Date.parse(originalDue+'T12:00:00Z'))/86400000));
- const annual=Number(terms.ordinaryAnnualRate)||0;
+ const annual=Number(terms.ordinaryAnnualRate)||0,dr=d=>carteraDaysRate(annual,d,terms);
  const capitalDeferred=roundToCents(carteraCapitalPending(row));
- const extraInterest=insoluto?0:roundToCents(capitalDeferred*annual/360*extraDays);
+ const extraInterest=insoluto?0:roundToCents(capitalDeferred*dr(extraDays));
  const extraIva=roundToCents(extraInterest*factor);
  const insolutoCorta=insoluto&&!lastCuota&&modality==='CORTA';
  const interestPaid=insoluto?(insolutoCorta?interestPending:0):roundToCents(interestPending+extraInterest);
@@ -329,7 +386,7 @@ function carteraQuoteExtension(p,input={}){
  if(modality==='CORTA'&&later){
   if(insolutoCorta){
    const days=Math.max(0,Math.round((Date.parse(carteraDue(later)+'T12:00:00Z')-Date.parse(originalDue+'T12:00:00Z'))/86400000));
-   nextInterestNew=roundToCents(outstanding*annual/360*days);nextIvaNew=roundToCents(nextInterestNew*factor);
+   nextInterestNew=roundToCents(outstanding*dr(days));nextIvaNew=roundToCents(nextInterestNew*factor);
    nextExtraInterest=roundToCents(nextInterestNew-dispersionNumber(later.interest,0));nextExtraIva=roundToCents(nextIvaNew-dispersionNumber(later.interestIva,0));
    if(nextExtraInterest<0||nextExtraIva<0)return {ok:false,error:'No se pudo calcular el interés de la cuota siguiente; requiere revisión.'};
   }
@@ -345,7 +402,7 @@ function carteraQuoteExtension(p,input={}){
  // Insolutos: interés del capital diferido por días reales/360 + IVA, en la cuota nueva.
  let newCuota=null;
  if(lastCuota){
-  const newInterest=insoluto?roundToCents(capitalDeferred*annual/360*extraDays):0,newIva=roundToCents(newInterest*factor);
+  const newInterest=insoluto?roundToCents(capitalDeferred*dr(extraDays)):0,newIva=roundToCents(newInterest*factor);
   const maxNumber=rows.reduce((m,item)=>Math.max(m,Number(item.number)||0),0);
   newCuota={dueDate:requested,number:maxNumber+1,capital:capitalDeferred,interest:newInterest,interestIva:newIva,payment:roundToCents(capitalDeferred+newInterest+newIva),days:extraDays,contractEndBefore:originalDue,contractEndAfter:requested};
  }
@@ -518,6 +575,8 @@ function carteraPreviewPrepay(p,input={}){
  if(!p||dispersionIsCreditLiquidated(p))return {ok:false,error:'Este crédito ya está liquidado; no admite otro prepago ni liquidación.'};
  const modality=input.modality||'reduce_plazo';
  const date=input.date||dispersionBusinessDateMX();
+ const amountError=carteraAmountInputError(input.amount);if(amountError)return {ok:false,code:'AMOUNT_INVALID',error:amountError};
+ const dateError=carteraDateInputError(date);if(dateError)return {ok:false,code:'DATE_INVALID',error:dateError};
  const amount=roundToCents(dispersionNumber(input.amount,0));
  const rows=carteraScheduleRows(p);
  const balanceBefore=carteraBalance(rows),periodsBefore=carteraPeriods(rows);
@@ -559,7 +618,7 @@ function carteraPreviewPrepay(p,input={}){
 function carteraInsolutoReduceCuota(p,rows,targets,applied,date){
  const terms=dispersionTerms(p);
  if(terms.interestCalculationBase!=='outstanding_balance'||!targets.length)return false;
- const annual=Number(terms.ordinaryAnnualRate)||0;
+ const annual=Number(terms.ordinaryAnnualRate)||0,dr=d=>carteraDaysRate(annual,d,terms);
  const list=targets.slice().sort((a,b)=>carteraDue(a).localeCompare(carteraDue(b)));
  const firstDue=carteraDue(list[0]),lastDue=carteraDue(list[list.length-1]);
  const others=(rows||[]).filter(r=>r&&r.type!=='Pago inicial requerido'&&!list.includes(r)&&carteraDue(r));
@@ -577,8 +636,8 @@ function carteraInsolutoReduceCuota(p,rows,targets,applied,date){
  const interestFor=(i,balance)=>{
   if(booked[i])return roundToCents(dispersionNumber(list[i].interest,0));
   const from=i===0?start:carteraDue(list[i-1]),to=carteraDue(list[i]);
-  if(i===0&&day>start&&day<to)return roundToCents((before*days(start,day)+balance*days(day,to))*annual/360);
-  return roundToCents(balance*annual/360*days(from,to));
+  if(i===0&&day>start&&day<to)return roundToCents(before*dr(days(start,day))+balance*dr(days(day,to)));
+  return roundToCents(balance*dr(days(from,to)));
  };
  const ivaFor=(i,interest)=>booked[i]?roundToCents(dispersionNumber(list[i].interestIva,0)):roundToCents(interest*factors[i]);
  const simulate=payment=>{let balance=after;for(let i=0;i<list.length;i++){const it=interestFor(i,balance),iv=ivaFor(i,it);const cap=Math.min(Math.max(roundToCents(payment-it-iv),0),balance);balance=roundToCents(balance-cap);}return balance;};
@@ -684,9 +743,12 @@ function carteraComponents(rows,factor){
  const commissionIva=roundToCents(commission*factor);
  return {capital,interest,interestIva,moratory,moratoryIva,commission,commissionIva};
 }
+// v72.4.5 (PZ-034): tipo de tasa del crédito (nominal o equivalente) y tasa por días reales.
+function carteraRateType(terms){return typeof dispersionRateTypeOf==='function'?dispersionRateTypeOf(terms):'nominal';}
+function carteraDaysRate(annual,days,terms){return typeof dispersionDaysRate==='function'?dispersionDaysRate(annual,days,carteraRateType(terms)):(Number(annual)||0)*(Number(days)||0)/360;}
 function carteraRate(value){const n=Number(value);if(!Number.isFinite(n)||n<0)return null;return n>1?n/100:n;}
-function carteraBuildAmortization(balance,periods,annualRate,frequency,startDate,cuota,factor,includeMonthlyIva=false){
- const perYear=frequency==='weekly'?52:frequency==='biweekly'?24:12,rate=annualRate/perYear;
+function carteraBuildAmortization(balance,periods,annualRate,frequency,startDate,cuota,factor,includeMonthlyIva=false,rateType='nominal'){
+ const perYear=frequency==='weekly'?52:frequency==='biweekly'?24:12,rate=typeof dispersionPeriodRate==='function'?dispersionPeriodRate(annualRate,perYear,rateType):annualRate/perYear;
  const paymentRate=includeMonthlyIva?rate*(1+factor):rate;
  const payment=cuota>0?roundToCents(cuota):(paymentRate===0?roundToCents(balance/periods):roundToCents(balance*paymentRate/(1-Math.pow(1+paymentRate,-periods))));
  if(!(payment>0))return {ok:false,error:'La cuota no cubre el saldo.'};
@@ -729,7 +791,7 @@ function carteraPreviewRestructure(p,input={}){
  if(activePlan?.rule==='accrued-only-equal-iva-v1'&&activePlan.effectiveDate===date)return {ok:false,code:'RESTRUCTURE_ALREADY_APPLIED',error:'Este crédito ya fue reestructurado en este corte. No se registró otra operación.'};
  if(!Number.isInteger(periods)||periods<1||periods>120||annual==null)return {ok:false,error:'Indica un plazo entero de 1 a 120 periodos y una tasa válida.'};
  if(input.cuota&&Number(input.cuota)>0)return {ok:false,error:'La cuota se calcula con IVA incluido; no se permite sustituirla manualmente.'};
- if(!dispersionCanSimulateEarlySettlement(p,date))return {ok:false,error:'El crédito o sus movimientos no permiten calcular la reestructura a este corte.'};
+ if(!dispersionCanSimulateEarlySettlement(p,date))return {ok:false,code:'RESTRUCTURE_BLOCKED',error:carteraRestructureBlockedReason(p,date)};
  const sim=dispersionCalculateEarlySettlement(p,date),rules=carteraRules(p,date),factor=carteraIvaInterestFactor(rules),feeFactor=carteraIvaCommissionFactor(rules),option=String(input.option||'B').toUpperCase();
  if(!['A','B'].includes(option))return {ok:false,error:'Selecciona una opción de comisión configurada.'};
  if(!(sim.capitalPending>0)||![sim.capitalPending,sim.interestAccrued,sim.interestIvaAccrued].every(Number.isFinite))return {ok:false,error:'No hay principal pendiente válido para reestructurar.'};
@@ -742,7 +804,7 @@ function carteraPreviewRestructure(p,input={}){
  const accrualRows=dispersionBuildSchedule(p),accrualTerms=dispersionTerms(p);
  const currentRow=dispersionSettlementCurrentAccrualRow(accrualRows,date,sim.accrualStartDate)||dispersionSettlementCurrentFutureRow(accrualRows,date);
  const segments=Array.isArray(currentRow?.interestAccrualSegments)?currentRow.interestAccrualSegments:null;
- const gross=roundToCents(segments?segments.reduce((sum,segment)=>{const end=String(segment.endDate)<date?segment.endDate:date;return sum+(segment.startDate<end?segment.principal*segment.annualRate*dispersionDateDiffDays(segment.startDate,end)/360:0);},0):sim.interestBase*(accrualTerms.ordinaryAnnualRate||0)/360*sim.accruedDays);
+ const gross=roundToCents(segments?segments.reduce((sum,segment)=>{const end=String(segment.endDate)<date?segment.endDate:date;return sum+(segment.startDate<end?segment.principal*carteraDaysRate(segment.annualRate,dispersionDateDiffDays(segment.startDate,end),accrualTerms):0);},0):sim.interestBase*carteraDaysRate(accrualTerms.ordinaryAnnualRate||0,sim.accruedDays,accrualTerms));
  const priorPartialPaid=dispersionSettlementAlreadyPaidForCurrentPeriod(currentRow);
  const currentTax=roundToCents(Math.max(roundToCents(gross*factor)-priorPartialPaid.ivaPaid,0));
  const oldTax=sim.interestIvaAccrued;
@@ -765,7 +827,7 @@ function carteraApplyRestructure(p,input={}){
   if(!live.ok)return live;
   const terms=dispersionTerms(p);
   const cuota=input.cuota?roundToCents(Number(input.cuota)):0;
-  const built=carteraBuildAmortization(live.newBalance,live.termMonths,live.annualRate,terms.paymentFrequency,dispersionBusinessDateMX(),cuota,live.factor,true);
+  const built=carteraBuildAmortization(live.newBalance,live.termMonths,live.annualRate,terms.paymentFrequency,dispersionBusinessDateMX(),cuota,live.factor,true,carteraRateType(terms));
   if(!built.ok)return built;
   const schedule=built.rows;
   if(live.option==='B'&&live.separated&&(live.separated.moratory||live.separated.moratoryIva||live.separated.commission||live.separated.commissionIva)){
@@ -982,6 +1044,8 @@ function carteraRememberFile(input){
 }
 function carteraPreviewOrdinary(p,input){
  const date=input.date||dispersionBusinessDateMX();
+ const amountError=carteraAmountInputError(input.amount);if(amountError)return {ok:false,code:'AMOUNT_INVALID',error:amountError};
+ const dateError=carteraDateInputError(date);if(dateError)return {ok:false,code:'DATE_INVALID',error:dateError};
  const amount=roundToCents(Number(input.amount)||0);
  if(!(amount>0)||!Number.isSafeInteger(Math.round(amount*100)))return {ok:false,error:'Captura un monto válido que pueda representarse con precisión de centavos.'};
  // v67 (D-16): la vista previa explica la fecha futura (antes confirmaba y fallaba con «No se aplicó el pago.»). Misma regla que el registro.
@@ -1122,8 +1186,10 @@ function carteraApplyOrdinary(p,input){
  if(!preview.ok)return preview;
  if(!carteraAcceptDuplicate(p,input,preview.amount,preview.date))return {ok:false,error:'Registro cancelado; no se modificó el crédito.'};
  if(preview.split)return carteraApplyOverpay(p,input||{},preview);
- const ok=dispersionApplyPayment({creditId:p.id,amount:roundToCents(Number(input.amount)||0),type:'ordinary',date:input.date||dispersionBusinessDateMX(),reference:input.reference||('PAGO-'+Date.now()),method:input.method||'SPEI',target:'auto',cuenta:input.cuenta||'',origen:input.origen||'',comprobante:carteraUiState.comprobante||null},{quiet:true,confirmDuplicate:true,cuenta:input.cuenta||''});
- if(!ok)return {ok:false,error:'No se aplicó el pago.'};
+ let reason='';
+ const ok=dispersionApplyPayment({creditId:p.id,amount:roundToCents(Number(input.amount)||0),type:'ordinary',date:input.date||dispersionBusinessDateMX(),reference:input.reference||('PAGO-'+Date.now()),method:input.method||'SPEI',target:'auto',cuenta:input.cuenta||'',origen:input.origen||'',comprobante:carteraUiState.comprobante||null,...(input.retrospectiveReason!==undefined?{retrospectiveReason:input.retrospectiveReason}:{})},{quiet:true,confirmDuplicate:true,cuenta:input.cuenta||'',onError:message=>{if(!reason)reason=String(message||'');}});
+ // v72.4.3 (PZ-029 · F-10): decir el motivo real (fecha pasada sin motivo, rol sin permiso, etc.) en lugar de solo «No se aplicó el pago.».
+ if(!ok)return {ok:false,error:reason||'No se aplicó el pago. No se modificó el crédito.'};
  return {ok:true,preview,payment:p.payments&&p.payments.at?p.payments.at(-1):null,audit:{type:'pago',breakdown:preview.breakdown,balanceBefore:preview.balanceBefore,balanceAfter:preview.balanceAfter,amount:preview.applied}};
 }
 // v71 (aprobado 27/10/2026): «Pagar cuota por adelantado». Tipo de pago propio (no es prepago):
@@ -1136,6 +1202,8 @@ function carteraAdvanceTarget(p,date){
 function carteraPreviewAdvance(p,input={}){
  if(!p||dispersionIsCreditLiquidated(p))return {ok:false,error:'Este crédito ya está liquidado; no admite pagos.'};
  const date=String(input.date||dispersionBusinessDateMX());
+ const amountError=carteraAmountInputError(input.amount);if(amountError)return {ok:false,code:'AMOUNT_INVALID',error:amountError};
+ const dateError=carteraDateInputError(date);if(dateError)return {ok:false,code:'DATE_INVALID',error:dateError};
  const amount=roundToCents(Number(input.amount)||0);
  if(!(amount>0)||!Number.isSafeInteger(Math.round(amount*100)))return {ok:false,error:'Captura un monto válido que pueda representarse con precisión de centavos.'};
  if(date>dispersionBusinessDateMX())return {ok:false,code:'FUTURE_DATE',error:'No es posible registrar pagos con fecha futura. Usa la fecha real de recepción en Ciudad de México.'};
@@ -1352,7 +1420,7 @@ function carteraRunPreview(){
  if(action==='reestructura'){
   const field=carteraQuery('carteraCuota');if(field)field.value='';
   if(result?.ok){
-   const plan=carteraBuildAmortization(result.newBalance,result.termMonths,result.annualRate,dispersionTerms(p).paymentFrequency,result.calculationDate,0,result.factor,true);
+   const plan=carteraBuildAmortization(result.newBalance,result.termMonths,result.annualRate,dispersionTerms(p).paymentFrequency,result.calculationDate,0,result.factor,true,carteraRateType(dispersionTerms(p)));
    if(!plan.ok)result=plan;
    else {result={...result,regularPayment:plan.payment,finalPayment:plan.rows.at(-1).payment};if(field)field.value=fmtMoney(plan.payment);}
   }
@@ -1396,7 +1464,7 @@ function carteraConfirmCurrent(){
 function carteraInjectCss(){
  if(!document.getElementById||document.getElementById('carteraFase1Css')||!document.createElement)return;
  const style=document.createElement('style');style.id='carteraFase1Css';
- style.textContent=`.cartera-fase1,.cartera-receipt{margin:0 0 16px;padding:16px;border:1px solid rgba(7,20,47,.08);border-radius:16px;background:#fff;color:#07142F;font-family:Inter,sans-serif}.cartera-fase1 h4,.cartera-fase1-host h3,.cartera-profile-ops h3,.cartera-receipt h4{font-family:"Plus Jakarta Sans",Inter,sans-serif;margin:0 0 12px;color:#07142F}.cartera-choices{display:grid;gap:8px;margin:0 0 12px;align-items:stretch}.cartera-choices-ops{grid-template-columns:repeat(5,minmax(0,1fr))}.cartera-choices-sub{grid-template-columns:repeat(3,minmax(0,1fr))}.cartera-choice{appearance:none;width:100%;min-height:48px;text-align:left;border:1px solid rgba(7,20,47,.16);background:#fff;color:#07142F;border-radius:12px;padding:12px 14px;font-family:"Plus Jakarta Sans",Inter,sans-serif;font-weight:600;cursor:pointer}.cartera-choice[aria-pressed="true"]{border-color:#20C7D4;box-shadow:inset 0 0 0 1px #20C7D4;background:#f3fcfd}.cartera-form,.cartera-receipt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.cartera-fase1 pre,pre.cartera-fase1{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}.cartera-receipt-grid>div{min-width:0;overflow-wrap:anywhere}.cartera-form-stack{grid-template-columns:1fr}.cartera-form .field,.modal-body>.field{display:flex;flex-direction:column;gap:6px;margin:0;min-width:0}.cartera-form .field input,.cartera-form .field select,.cartera-form .field textarea,.modal-body>.field input,.modal-body>.field select,.modal-body>.field textarea{box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:48px}.modal.cartera-agreement-modal{width:min(720px,calc(100vw - 32px));max-height:calc(100vh - 32px);display:flex;flex-direction:column}.modal.cartera-agreement-modal .modal-body{overflow:auto}.cartera-actions,.cartera-fase1-host .portfolio-actions,.cartera-profile-credit .portfolio-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.cartera-preview{margin-top:12px;color:#07142F}.cartera-fase1-host{margin:0 0 16px}.cartera-profile-credit{display:block;margin:0 0 12px;padding:16px;border:1px solid rgba(7,20,47,.08);border-radius:16px;background:#fff}.cartera-profile-credit.is-active{box-shadow:inset 0 0 0 1px #20C7D4}.cartera-profile-credit-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-start}.cartera-profile-credit h4{margin:0;font-family:"Plus Jakarta Sans",Inter,sans-serif;color:#07142F}.cartera-profile-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0}.cartera-profile-meta span{display:block;color:#64748B;font-size:13px}.cartera-profile-meta strong{color:#07142F;font-family:"Plus Jakarta Sans",Inter,sans-serif}.cartera-profile-block{margin-top:16px}.cartera-profile-block h4{margin:0 0 8px}.cartera-profile-list{margin:0;padding:0;list-style:none}.cartera-profile-list li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid rgba(7,20,47,.08)}.cartera-amortization-wrap{overflow:auto}.cartera-amortization-wrap tr.is-selected td{background:#f3fcfd}.cartera-contact-block{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:8px;min-width:0}.cartera-contact{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;max-width:100%;color:#07142F;font-family:Inter,sans-serif;font-size:13px;line-height:1.3}.cartera-contact-label{color:#64748B;font-size:12px}.cartera-contact-value{font-variant-numeric:tabular-nums}.cartera-contact-actions{display:inline-flex;align-items:center;gap:4px}.cartera-contact-link{color:#07142F;font-weight:600;text-decoration:none;border-bottom:1px solid #20C7D4}.cartera-contact-link:hover{color:#0E7490}.cartera-contact-mail{font-weight:500;overflow-wrap:anywhere}.cartera-contact-icon{appearance:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:1px solid rgba(7,20,47,.16);border-radius:8px;background:#fff;color:#07142F;cursor:pointer;text-decoration:none;line-height:0}.cartera-contact-icon:hover{border-color:#20C7D4;color:#0E7490;background:#f3fcfd}.cartera-contact-empty{color:#64748B}.portfolio-table .cartera-contact-block{margin-top:6px}.cartera-profile-meta .cartera-contact{margin-top:4px}.cartera-receipt-table{width:100%;border-collapse:collapse}.cartera-receipt-table th,.cartera-receipt-table td{padding:8px 0;border-bottom:1px solid rgba(7,20,47,.08);text-align:left}.cartera-receipt-table td:last-child,.cartera-receipt-table th:last-child{text-align:right}.cartera-aging-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0}.cartera-aging-grid div{padding:12px;border:1px solid rgba(7,20,47,.08);border-radius:12px;background:#fff}.cartera-aging-grid dt{color:#64748B;font-size:13px}.cartera-aging-grid dd{margin:4px 0 0;font-family:"Plus Jakarta Sans",Inter,sans-serif;font-weight:700;color:#07142F}.cartera-mail-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-start;margin:0 0 12px}.cartera-mail-head h3,.cartera-mail-head h4,.cartera-mail-head p{margin:0}.cartera-mail-head p{margin-top:6px;color:#64748B}.cartera-mail-grid,.cartera-mail-switches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}.cartera-mail-switches{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 12px}.cartera-mail-grid>section{min-width:0;padding:12px;border:1px solid rgba(7,20,47,.08);border-radius:12px;background:#fff}.cartera-mail-grid h4{margin:0 0 8px;font-family:"Plus Jakarta Sans",Inter,sans-serif;color:#07142F}.cartera-mail-grid ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}.cartera-mail-grid li{display:grid;gap:4px;padding-top:8px;border-top:1px solid rgba(7,20,47,.08);min-width:0}.cartera-mail-grid li span,.cartera-form .field.is-wide{grid-column:1/-1}.cartera-mail-summary .cartera-actions{margin-top:0}@media(max-width:800px){.cartera-choices-ops,.cartera-choices-sub,.cartera-form,.cartera-receipt-grid,.cartera-aging-grid,.cartera-profile-meta,.cartera-mail-grid,.cartera-mail-switches{grid-template-columns:1fr}}`;
+ style.textContent=`.cartera-fase1,.cartera-receipt{margin:0 0 16px;padding:16px;border:1px solid rgba(7,20,47,.08);border-radius:16px;background:#fff;color:#07142F;font-family:Inter,sans-serif}.cartera-fase1 h4,.cartera-fase1-host h3,.cartera-profile-ops h3,.cartera-receipt h4{font-family:"Plus Jakarta Sans",Inter,sans-serif;margin:0 0 12px;color:#07142F}.cartera-choices{display:grid;gap:8px;margin:0 0 12px;align-items:stretch}.cartera-choices-ops{grid-template-columns:repeat(5,minmax(0,1fr))}.cartera-choices-sub{grid-template-columns:repeat(3,minmax(0,1fr))}.cartera-choice{appearance:none;width:100%;min-height:48px;text-align:left;border:1px solid rgba(7,20,47,.16);background:#fff;color:#07142F;border-radius:12px;padding:12px 14px;font-family:"Plus Jakarta Sans",Inter,sans-serif;font-weight:600;cursor:pointer}.cartera-choice[aria-pressed="true"]{border-color:#20C7D4;box-shadow:inset 0 0 0 1px #20C7D4;background:#f3fcfd}.cartera-form,.cartera-receipt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.cartera-fase1 pre,pre.cartera-fase1{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}.cartera-receipt-grid>div{min-width:0;overflow-wrap:anywhere}.cartera-form-stack{grid-template-columns:1fr}.cartera-form .field,.modal-body>.field{display:flex;flex-direction:column;gap:6px;margin:0;min-width:0}.cartera-form .field input,.cartera-form .field select,.cartera-form .field textarea,.modal-body>.field input,.modal-body>.field select,.modal-body>.field textarea{box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:48px}.modal.cartera-agreement-modal{width:min(720px,calc(100vw - 32px));max-height:calc(100vh - 32px);display:flex;flex-direction:column}.modal.cartera-agreement-modal .modal-body{overflow:auto}.cartera-actions,.cartera-fase1-host .portfolio-actions,.cartera-profile-credit .portfolio-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.cartera-preview{margin-top:12px;color:#07142F}.cartera-fase1-host{margin:0 0 16px}.cartera-profile-credit{display:block;margin:0 0 12px;padding:16px;border:1px solid rgba(7,20,47,.08);border-radius:16px;background:#fff}.cartera-profile-credit.is-active{box-shadow:inset 0 0 0 1px #20C7D4}.cartera-profile-credit-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-start}.cartera-profile-credit h4{margin:0;font-family:"Plus Jakarta Sans",Inter,sans-serif;color:#07142F}.cartera-profile-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0}.cartera-profile-meta span{display:block;color:#64748B;font-size:13px}.cartera-profile-meta strong{color:#07142F;font-family:"Plus Jakarta Sans",Inter,sans-serif}.cartera-profile-block{margin-top:16px}.cartera-profile-block h4{margin:0 0 8px}.cartera-profile-list{margin:0;padding:0;list-style:none}.cartera-profile-list li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid rgba(7,20,47,.08)}.cartera-amortization-wrap{overflow:auto}.cartera-amortization-wrap tr.is-selected td{background:#f3fcfd}.cartera-contact-block{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:8px;min-width:0}.cartera-contact{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;max-width:100%;color:#07142F;font-family:Inter,sans-serif;font-size:13px;line-height:1.3}.cartera-contact-label{color:#64748B;font-size:12px}.cartera-contact-value{font-variant-numeric:tabular-nums}.cartera-contact-actions{display:inline-flex;align-items:center;gap:4px}.cartera-contact-link{color:#07142F;font-weight:600;text-decoration:none;border-bottom:1px solid #20C7D4}.cartera-contact-link:hover{color:#0E7490}.cartera-contact-mail{font-weight:500;overflow-wrap:anywhere}.cartera-contact-icon{appearance:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:1px solid rgba(7,20,47,.16);border-radius:8px;background:#fff;color:#07142F;cursor:pointer;text-decoration:none;line-height:0}.cartera-contact-icon:hover{border-color:#20C7D4;color:#0E7490;background:#f3fcfd}.cartera-contact-empty{color:#64748B}.portfolio-table .cartera-contact-block{margin-top:6px}.cartera-profile-meta .cartera-contact{margin-top:4px}.cartera-receipt-table{width:100%;border-collapse:collapse}.cartera-receipt-table th,.cartera-receipt-table td{padding:8px 0;border-bottom:1px solid rgba(7,20,47,.08);text-align:left}.cartera-receipt-table td:last-child,.cartera-receipt-table th:last-child{text-align:right}.cartera-aging-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0}.cartera-aging-grid div{padding:12px;border:1px solid rgba(7,20,47,.08);border-radius:12px;background:#fff}.cartera-aging-grid dt{color:#64748B;font-size:13px}.cartera-aging-grid dd{margin:4px 0 0;font-family:"Plus Jakarta Sans",Inter,sans-serif;font-weight:600;color:#07142F}.cartera-mail-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-start;margin:0 0 12px}.cartera-mail-head h3,.cartera-mail-head h4,.cartera-mail-head p{margin:0}.cartera-mail-head p{margin-top:6px;color:#64748B}.cartera-mail-grid,.cartera-mail-switches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}.cartera-mail-switches{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 12px}.cartera-mail-grid>section{min-width:0;padding:12px;border:1px solid rgba(7,20,47,.08);border-radius:12px;background:#fff}.cartera-mail-grid h4{margin:0 0 8px;font-family:"Plus Jakarta Sans",Inter,sans-serif;color:#07142F}.cartera-mail-grid ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}.cartera-mail-grid li{display:grid;gap:4px;padding-top:8px;border-top:1px solid rgba(7,20,47,.08);min-width:0}.cartera-mail-grid li span,.cartera-form .field.is-wide{grid-column:1/-1}.cartera-mail-summary .cartera-actions{margin-top:0}@media(max-width:800px){.cartera-choices-ops,.cartera-choices-sub,.cartera-form,.cartera-receipt-grid,.cartera-aging-grid,.cartera-profile-meta,.cartera-mail-grid,.cartera-mail-switches{grid-template-columns:1fr}}`;
  (document.head||document.body).appendChild(style);
 }
 if(typeof portfolioActionCell==='function'){
@@ -1468,9 +1536,9 @@ function carteraDemoSettleRow(row){
  row.paidAmount=roundToCents(dispersionConceptDefs().reduce((sum,def)=>sum+dispersionNumber(row[def.paid],0),0));
  row.pendingAmount=0;row.status='Pagado';row.dpd=0;
 }
-function carteraDemoRecognizeMora(row){
+function carteraDemoRecognizeMora(row,p){
  row.moratory=roundToCents(Math.max(dispersionNumber(row.capital,0),0)*0.03);
- row.moratoryIva=roundToCents(row.moratory*0.16);
+ row.moratoryIva=roundToCents(row.moratory*carteraIvaMoratoryFactor(carteraRules(p||null,dispersionBusinessDateMX())));
  dispersionHydrateConcepts(row,{});
  row.status='Vencido';
  row.dpd=dispersionDaysPastDue(row.currentDueDate||row.dueDate);
@@ -1493,7 +1561,7 @@ function carteraBuildDemoCredit(spec){
   const due=String(row.currentDueDate||row.dueDate||'');
   if(!(due&&due<todayMx))return;
   if(spec.payPast){const before=roundToCents(dispersionNumber(row.pendingAmount,0));carteraDemoSettleRow(row);settled=roundToCents(settled+(before||row.paidAmount));}
-  else if(spec.mora)carteraDemoRecognizeMora(row);
+  else if(spec.mora)carteraDemoRecognizeMora(row,p);
  });
  if(spec.payPast&&settled>0)p.payments.push({receiptId:'CARTERA-SEED-'+spec.id,date:todayMx,amount:settled,amountReceived:settled,totalApplied:settled,unappliedAmount:0,paymentType:'ordinary',method:'SPEI',reference:'DEMO-'+spec.id,actor:'demo.cartera@pulzzo.mx',carteraFase1:true,createdAt:todayMx+'T12:00:00.000Z'});
  p.paymentSchedule=rows;
@@ -1532,6 +1600,8 @@ Object.assign(globalThis,{carteraPlazoExtendido,carteraLastCuotaPreviewHtml,cart
 Object.assign(globalThis,{carteraExtensionLastCuotaInfo,carteraPanelHtml});
 Object.assign(globalThis,{carteraExtensionUiModality,carteraLastExtensionWasCorta,carteraCortaLabel});
 Object.assign(globalThis,{carteraCanRegisterPayments,carteraPayButtonHtml});
+// v72.4.5 (PZ-034): expuestas para revisar el tipo de tasa (nominal/equivalente) en reestructura y por días.
+Object.assign(globalThis,{carteraBuildAmortization,carteraRateType,carteraDaysRate});
 // v65: la cuota cuyo capital pasó a la cuota nueva queda 'Extendida' (cerrada, sin saldo) y nunca 'Pagado'.
 if(typeof dispersionIsClosedPaymentStatus==='function'&&!dispersionIsClosedPaymentStatus.carteraV65){const base=dispersionIsClosedPaymentStatus;dispersionIsClosedPaymentStatus=function(status){return String(status||'')==='Extendida'||base.apply(this,arguments);};dispersionIsClosedPaymentStatus.carteraV65=true;}
 if(typeof dispersionExtensionIsClosedRow==='function'&&!dispersionExtensionIsClosedRow.carteraV65){const base=dispersionExtensionIsClosedRow;dispersionExtensionIsClosedRow=function(row){return String(row&&row.status||'')==='Extendida'||base.apply(this,arguments);};dispersionExtensionIsClosedRow.carteraV65=true;}

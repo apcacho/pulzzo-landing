@@ -85,7 +85,7 @@
   if(!casoBuildFn)casoBuildFn=(0,eval)('('+carteraBuildDemoCredit.toString().replace('ordinaryAnnualRate:0.36,annualInterestRate:36,termMonths:8','ordinaryAnnualRate:spec.rate??0.36,annualInterestRate:spec.ratePct??36,termMonths:spec.term??8')+')');
   return casoBuildFn(spec);
  }
- function casoBase(id,base,extra){const p=casoBuild(Object.assign({id,name:id,state:'Caso de prueba',base,frequency:'monthly',offset:0,payPast:false,amount:25000,rate:0.6,ratePct:60,term:12,procedure:'Procedimiento ficticio de prueba',doctor:'Dra. Ficticia Prueba',phone:'55 0000 0000',curp:'XEXX010101HNEXXXA4',rfc:'XEXX010101000',email:'prueba@example.test'},extra||{}));db.patients.push(p);selectedPatientId=p.id;carteraResave();return p;}
+ function casoBase(id,base,extra){const p=casoBuild(Object.assign({id,name:id,state:'Caso de prueba',base,frequency:'monthly',offset:0,payPast:false,amount:25000,rate:0.6,ratePct:60,term:12,procedure:'Procedimiento ficticio de prueba',doctor:'Dra. Ficticia Prueba',phone:'55 0000 0000',curp:'XEXX010101HNEXXXA5',rfc:'XEXX010101000',email:'prueba@example.test'},extra||{}));db.patients.push(p);selectedPatientId=p.id;carteraResave();return p;}
  function casoMust(res,what){if(!res||res.ok===false)throw Error(what+': '+(res&&res.error||'sin resultado'));return res;}
  function casoExtension(id,base,extra,reference,what){const p=casoBase(id,base,extra);casoMust(carteraApplyExtension(p,{reference,confirmDuplicate:true}),what);return p;}
  // Reestructura aprobada (tests/approved-figures-v63.cjs): mismo expediente base, mismo calendario de 12 cuotas
@@ -115,7 +115,7 @@
   'APP-PRUEBA-INS-2':[{month:0,run:id=>casoExtension(id,'outstanding_balance',null,'PRUEBA-EXT-INS','extensión')}],
   'APP-PRUEBA-RES-1':[{month:-1,run:(id,shift)=>casoRestructure(id,shift)}],
   'APP-PRUEBA-RES-2':[{month:-1,run:(id,shift)=>casoRestructure(id,shift)},{month:0,run:(id,shift)=>{const p=db.patients.find(x=>x.id===id);let err='';const ok=dispersionApplyPayment({creditId:p.id,type:'ordinary',amount:22798.78,date:casosShiftIsoDate('2026-10-25',shift),reference:'PRUEBA-PAGO-RES',method:'SPEI',target:'auto',cuenta:'001'},{quiet:true,onError:m=>{err=m;}});if(!ok)throw Error('pago: '+err);return p;}}],
-  'APP-PRUEBA-SOB-1':[{month:0,run:id=>{const p=carteraBuildStageCredit({id,name:id,state:'Caso de prueba',dueOffset:-1,phone:'55 0000 0000',email:'prueba@example.test',curp:'XEXX010101HNEXXXA4',rfc:'XEXX010101000'});db.patients.push(p);carteraResave();return p;}}],
+  'APP-PRUEBA-SOB-1':[{month:0,run:id=>{const p=carteraBuildStageCredit({id,name:id,state:'Caso de prueba',dueOffset:-1,phone:'55 0000 0000',email:'prueba@example.test',curp:'XEXX010101HNEXXXA5',rfc:'XEXX010101000'});db.patients.push(p);carteraResave();return p;}}],
   'APP-PRUEBA-ULT-G1':[{month:0,run:id=>casoBase(id,'global',{offset:-334,payPast:true})}],
   'APP-PRUEBA-ULT-G2':[{month:0,run:id=>casoExtension(id,'global',{offset:-334,payPast:true},'PRUEBA-EXT-ULT-G','extensión última cuota')}],
   'APP-PRUEBA-ULT-I1':[{month:0,run:id=>casoBase(id,'outstanding_balance',{offset:-334,payPast:true})}],
@@ -123,14 +123,22 @@
  };
  function slug(s){return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\.|\.$/g,'');}
  // Construye UN caso con el motor real. Deja el registro en db.patients (quien llama decide si lo conserva).
+ // v72.4.3 (PZ-027): CURP de prueba siempre con dígito verificador inválido, para que ningún validador real la acepte.
+ // Si la CURP armada resulta válida, se cambia la penúltima letra (X→Z, W, …) hasta que deje de serlo; así no choca con otro caso.
+ function casosCurpFicticia(curp){const dic='0123456789ABCDEFGHIJKLMNÑOPQRSTUVWXYZ';const valid=c=>{let s=0;for(let i=0;i<17;i++)s+=dic.indexOf(c[i])*(18-i);return String((10-s%10)%10)===c[17];};if(!valid(curp))return curp;for(const k of 'ZWVTSRQ'){const t=curp.slice(0,15)+k+curp.slice(16);if(!valid(t))return t;}return curp;}
  function carteraCasoPruebaBuild(id,shift=0,regeneratedOn=''){
   const index=SPECS.findIndex(s=>s.id===id);if(index<0)throw Error('Caso de prueba desconocido: '+id);
   const spec=SPECS[index];
-  for(const step of STEPS[id])casosWithClock(casosClock(shift,step.month),()=>step.run(id,shift));
+  // v72.4.5 (PZ-034): los casos reproducen las cifras aprobadas con tasa NOMINAL; se arman y se guardan con ese tipo explícito,
+ // aunque se regeneren con fechas posteriores al 29/11/2026 (cuando el default para créditos nuevos es la tasa equivalente).
+ const previousRateType=globalThis.__pulzzoCasosRateType;globalThis.__pulzzoCasosRateType='nominal';
+ try{for(const step of STEPS[id])casosWithClock(casosClock(shift,step.month),()=>step.run(id,shift));}
+ finally{if(previousRateType===undefined)delete globalThis.__pulzzoCasosRateType;else globalThis.__pulzzoCasosRateType=previousRateType;}
+ {const live=db.patients.find(x=>x.id===id);for(const t of [live&&live.application,live&&live.offer])if(t&&!t.interestRateType)t.interestRateType='nominal';}
   let record=JSON.parse(JSON.stringify(db.patients.find(x=>x.id===id)));
   // Datos claramente ficticios y marcados como prueba. No se copia nada de otros expedientes salvo condiciones financieras.
   const n=String(index+1).padStart(2,'0'),mail='prueba.'+slug(id.replace('APP-PRUEBA-',''))+'@example.test';
-  record.patient={patientId:'PAC-'+id,fullName:spec.name,email:mail,phone:'55 0000 06'+n,curp:'XEXX010101HNEXXX'+n,rfc:'XEXX0101010'+n,address:'Calle Ficticia 68, Ciudad de Prueba',housingStatus:'Propia',incomeMonthly:80000,incomeType:'Nómina'};
+  record.patient={patientId:'PAC-'+id,fullName:spec.name,email:mail,phone:'55 0000 06'+n,curp:casosCurpFicticia('XEXX010101HNEXXX'+n),rfc:'XEXX0101010'+n,address:'Calle Ficticia 68, Ciudad de Prueba',housingStatus:'Propia',incomeMonthly:80000,incomeType:'Nómina'};
   record.name=spec.name;
   record.application.procedure='Procedimiento ficticio de prueba';record.application.doctorName='Dra. Ficticia Prueba';
   const info={version:'v68',group:spec.group,summary:casosShiftText(spec.summary,shift),tryText:casosShiftText(spec.tryText,shift),validity:casosShiftText(spec.validity,shift)};

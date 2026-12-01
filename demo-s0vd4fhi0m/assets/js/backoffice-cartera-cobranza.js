@@ -1086,7 +1086,7 @@ function carteraBuildStageCredit(spec){
  credit.paymentSchedule=dispersionBuildSchedule(credit);
  if(spec.dueOffset<0){
   const open=credit.paymentSchedule.find(row=>dispersionNumber(row.pendingAmount,0)>0);
-  if(open){open.moratory=roundToCents(Math.max(dispersionNumber(open.capital,0),100)*0.02);open.moratoryIva=roundToCents(open.moratory*0.16);if(typeof dispersionHydrateConcepts==='function')dispersionHydrateConcepts(open,{});open.status='Vencido';}
+  if(open){open.moratory=roundToCents(Math.max(dispersionNumber(open.capital,0),100)*0.02);open.moratoryIva=roundToCents(open.moratory*(typeof dispersionMoratoryIvaRate==='function'?dispersionMoratoryIvaRate('',credit):.16));if(typeof dispersionHydrateConcepts==='function')dispersionHydrateConcepts(open,{});open.status='Vencido';}
  }
  if(spec.agreement){
   const open=credit.paymentSchedule.find(row=>dispersionNumber(row.pendingAmount,0)>0)||{};
@@ -1101,7 +1101,7 @@ function carteraSeedStageCredits(){
   {id:'APP-CARTERA-1102',name:'Jorge Beltrán Osorio',state:'Vence hoy',dueOffset:0,phone:'55 5100 1102',email:'jorge.beltran.demo@pulzzo.mx',curp:'BEOJ880202HDFSLR02',rfc:'BEOJ880202BB2'},
   {id:'APP-CARTERA-1103',name:'Karla Méndez Prieto',state:'Cobranza día 1',dueOffset:-1,phone:'55 5100 1103',email:'karla.mendez.demo@pulzzo.mx',curp:'MEPK910303MDFNRL03',rfc:'MEPK910303CC3'},
   {id:'APP-CARTERA-1104',name:'Luis Ortega Salas',state:'Cobranza día 3',dueOffset:-3,phone:'55 5100 1104',email:'luis.ortega.demo@pulzzo.mx',curp:'ORSL870404HDFRGS04',rfc:'ORSL870404DD4'},
-  {id:'APP-CARTERA-1105',name:'Marina Solís Paredes',state:'Seguimiento 5 a 30',dueOffset:-12,phone:'55 5100 1105',email:'marina.solis.demo@pulzzo.mx',curp:'SOPM920505MDFLLR05',rfc:'SOPM920505EE5'},
+  {id:'APP-CARTERA-1105',name:'Marina Solís Paredes',state:'Seguimiento 5 a 30',dueOffset:-12,phone:'55 5100 1105',email:'marina.solis.demo@pulzzo.mx',curp:'SOPM920505MDFLLR06',rfc:'SOPM920505EE5'},
   {id:'APP-CARTERA-1106',name:'Nicolás Aguilar Rivas',state:'Mora temprana 31 a 60',dueOffset:-45,phone:'55 5100 1106',email:'nicolas.aguilar.demo@pulzzo.mx',curp:'AURN860606HDFGLC06',rfc:'AURN860606FF6'},
   {id:'APP-CARTERA-1107',name:'Olivia Castro Núñez',state:'Candidato a reestructura',dueOffset:-75,phone:'55 5100 1107',email:'olivia.castro.demo@pulzzo.mx',curp:'CANO940707MDFSTL07',rfc:'CANO940707GG7'},
   {id:'APP-CARTERA-1108',name:'Pablo Herrera Campos',state:'Candidato a cobranza externa',dueOffset:-120,phone:'55 5100 1108',email:'pablo.herrera.demo@pulzzo.mx',curp:'HECP850808HDFRMB08',rfc:'HECP850808HH8'},

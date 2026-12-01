@@ -11,6 +11,6 @@
 .crm-office-panel fieldset label{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid #dce6ee;border-radius:8px;background:#fff;font-size:13px}
 .crm-office-panel input[type="checkbox"]{appearance:none;-webkit-appearance:none;display:inline-grid;place-content:center;flex:0 0 18px;width:18px;height:18px;margin:0;border:1.5px solid #62718a;border-radius:4px;background:#fff;cursor:pointer}
 .crm-office-panel input[type="checkbox"]:checked{background:#07142f;border-color:#07142f}
-.crm-office-panel input[type="checkbox"]:checked::after{content:'✓';font-size:14px;font-weight:700;line-height:1;color:#fff}
+.crm-office-panel input[type="checkbox"]:checked::after{content:'✓';font-size:14px;font-weight:600;line-height:1;color:#fff}
 .crm-office-panel input[type="checkbox"]:focus-visible{outline:2px solid #07142f;outline-offset:3px}
 .crm-office-panel .crm-office-actions a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}

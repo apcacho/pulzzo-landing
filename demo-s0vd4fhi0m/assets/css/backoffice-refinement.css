@@ -99,8 +99,8 @@ body.backoffice-typography{
  --bo-weight-control:500;
  --bo-weight-label:500;
  --bo-weight-entity:600;
- --bo-weight-heading:650;
- --bo-weight-page:700;
+ --bo-weight-heading:600;
+ --bo-weight-page:600;
  --bo-weight-number:560;
  --bo-weight-metric:520;
  font-family:var(--bo-font);

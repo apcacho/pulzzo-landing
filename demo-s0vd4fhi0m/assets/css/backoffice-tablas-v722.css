@@ -76,3 +76,5 @@ body.backoffice-typography :is(#patients .patient-request-list-head h2,#patientP
  .pz-dt .pz-dt-row,.pz-dt--requests .pz-dt-row,.pz-dt--patients .pz-dt-row,.pz-dt--providers .pz-dt-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
  .pz-dt-main,.pz-dt-action{grid-column:1/-1}
 }
+/* v72.4.3 (PZ-002): tope de peso 600 en el backoffice. Solo reemplaza la negrita por defecto del navegador (700) en b, strong, títulos y encabezados de tabla; :where() no gana a ninguna regla de clase. */
+:where(b,strong,h1,h2,h3,h4,h5,h6,th,legend,optgroup){font-weight:600}
