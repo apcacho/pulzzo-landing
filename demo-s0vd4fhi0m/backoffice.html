@@ -3994,6 +3994,9 @@
     <div class="field"><label>Correo interno Pulzzo</label><input id="loginEmail" value="admin@pulzzo.mx" autocomplete="off"></div>
     <div class="field"><label>Contraseña</label><input id="loginPass" type="password" value="pulzzo-demo"></div>
     <button class="btn btn-primary btn-full" id="loginBtn">Iniciar sesión</button>
+    <p id="loginMessage" role="status" aria-live="polite"></p>
+    <button type="button" class="btn btn-secondary btn-full" id="recoverAccessBtn">Recuperar acceso</button>
+    <p id="recoverAccessHelp" class="crm-entry-note" hidden>Esta pantalla no envía correos ni restablece una contraseña real. Si olvidaste el acceso de prueba, pide al Admin una nueva invitación. Tus datos se conservan; no se borra nada.</p>
     <div class="demo-users" id="demoUsers"></div>
   </section>
 </div>
@@ -4248,7 +4251,7 @@ var staffLoginEpoch=0;
 function staffLogout(){staffLoginEpoch++;try{staffAccess?.logout(session);}finally{session=null;setSidebarOpen(false);staffShowLoggedOut();}}
 var staffPermissionSurfaceSignature='';
 function staffSynchronizeSession(){
- if(session&&!staffCurrentSession()){staffPermissionSurfaceSignature='';toast('Tu acceso cambió. Inicia sesión nuevamente.');return false;}
+ if(session&&!staffCurrentSession()){staffPermissionSurfaceSignature='';const why=(typeof staffAccess.explainSession==='function'&&staffAccess.explainSession(session))||{message:'Tu acceso cambió. Vuelve a iniciar sesión. Tus datos se conservan.'};staffShowLoginMessage(why.message);return false;}
  if(!session)return false;
  const signature=JSON.stringify(staffAccess.describePermissions(session));
  if(signature!==staffPermissionSurfaceSignature){
@@ -4424,15 +4427,27 @@ function docStatusPill(s){const cls=operationalStatusPillClass(s,'documents');re
 function labelStatus(s){return formatOperationalStatus(s,'application')}
 function setView(id,options={}){if(!staffCanView(id)){staffSynchronizeSession();toast('Sin acceso. Tu cuenta no tiene permiso para esta sección.');return false;}if(typeof operationalReturnContext!=='undefined'&&!options.fromCorrection)operationalReturnContext=null;if(!options.fromCorrection)correctionReturnContext=null;if(id==='providers'||id==='providerRequests'){providerFilters=providerViewFilters[id];if(options.providerDetail)providerMode='detail';else if(currentView!==id)providerMode='list';}if(id==='patients'&&currentView!==id)patientRequestMode='list';if(id==='patientProfiles'&&currentView!==id)patientProfileMode='list';currentView=id;$$('.view').forEach(v=>v.classList.toggle('active',v.id===id));$$('.nav-btn').forEach(b=>{const active=b.dataset.id===(id==='corrections'?'documents':id==='offers'?'patients':id);b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false');});const titles={dashboard:['Resumen Pulzzo','Resumen ejecutivo operativo de Pulzzo.'],patients:['Solicitudes de pacientes','Revisa, prioriza y resuelve solicitudes de pacientes.'],patientProfiles:['Pacientes','Consulta el historial y las solicitudes asociadas a cada paciente.'],providerRequests:['Solicitudes de doctores y clínicas','Revisa altas, correcciones y solicitudes rechazadas.'],providers:['Doctores y clínicas','Expedientes permanentes de doctores y clínicas aprobados.'],documents:['Revisión documental','Revisa archivos y da seguimiento a las correcciones de cada expediente.'],corrections:['Revisión documental','Revisa archivos y da seguimiento a las correcciones de cada expediente.'],offers:['Solicitudes de pacientes','Consulta las ofertas y prepara las solicitudes aprobadas.'],history:['Historial operativo','Registro local demo de acciones internas.'],portfolio:['Cartera','Créditos, pagos y seguimiento de cobranza.'],settings:['Configuración','Usuarios y grupos, CRM, correo, productos y cartera.']};$('#pageTitle').textContent=titles[id][0];$('#pageSub').textContent=titles[id][1];render(); if(innerWidth<821)setSidebarOpen(false,true)}
 function bootLogin(){
-  const box=$('#demoUsers');box.innerHTML=staffDemoUsers().map(u=>`<button type="button" class="demo-user" data-email="${escapeAttr(u.email)}"><div><strong>${escapeHtml(u.email)}</strong><small>${escapeHtml(u.label||u.name)}</small></div><span class="pill pill-aqua">usar demo</span></button>`).join('');
+  const box=$('#demoUsers');box.innerHTML=staffDemoUsers().map(u=>`<button type="button" class="demo-user" data-email="${escapeAttr(u.email)}"><div><strong>${escapeHtml(u.email)}</strong><small>${escapeHtml(u.label||u.name)}</small></div><span class="pill pill-aqua">usar esta cuenta</span></button>`).join('');
   box.onclick=e=>{const d=e.target.closest('.demo-user');if(d){$('#loginEmail').value=d.dataset.email;$('#loginPass').value='pulzzo-demo';}};
-  $('#loginBtn').onclick=login;$('#loginPass').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
+  $('#loginBtn').onclick=login;$('#loginPass').addEventListener('keydown',e=>{if(e.key==='Enter')login()});if($('#recoverAccessBtn'))$('#recoverAccessBtn').onclick=staffRecoverAccess;
+}
+function staffShowLoginMessage(text){
+  const node=$('#loginMessage');
+  if(node)node.textContent=text||'';
+  if(text&&typeof toast==='function')toast(text);
+}
+function staffRecoverAccess(){
+  const help=$('#recoverAccessHelp');
+  if(help)help.hidden=false;
+  staffShowLoginMessage('Esta pantalla no envía correos ni restablece una contraseña real. Pide al Admin una nueva invitación. Tus datos se conservan.');
+  return false;
 }
 async function login(){
   const button=$('#loginBtn');if(button.disabled)return false;
   const email=$('#loginEmail').value.trim().toLowerCase(),password=$('#loginPass').value,epoch=++staffLoginEpoch;button.disabled=true;
+  staffShowLoginMessage('');
   try{const issued=await staffAccess.login(email,password,{isCurrent:()=>epoch===staffLoginEpoch});if(epoch!==staffLoginEpoch){staffAccess.logout(issued);return false;}session=issued;$('#loginPass').value='';$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden');initApp();return true;}
-  catch(error){toast(error.message||'No se pudo iniciar la sesión demo.');return false;}finally{button.disabled=false;}
+  catch(error){staffShowLoginMessage(error.message||'No se pudo iniciar sesión. Tus datos se conservan.');return false;}finally{button.disabled=false;}
 }
 function setSidebarOpen(open, returnFocus=false){
   $('#sidebar').classList.toggle('open',open);
@@ -11310,13 +11325,13 @@ function dispersionApplyPayment(input=null,options={}){
     if(!(a.dispersionDate||a.disbursedAt||a.dispersedAt||a.amortizationStatus==='active')){notify('El pago anticipado solo está disponible cuando la tabla esté activa.');return;}
     if(target==='auto')candidates=rows.filter(r=>dispersionIsAdvancePayableRow(r,date)&&r.type!=='Pago inicial requerido');
     else candidates=rows.filter(r=>r.id===target&&dispersionIsAdvancePayableRow(r,date)&&r.type!=='Pago inicial requerido');
-    if(!candidates.length){notify('No hay mensualidades futuras programadas disponibles para pago anticipado.');return;}
+    if(!candidates.length){notify('No hay cuotas futuras programadas disponibles para pago anticipado.');return;}
   }else{
     if(target==='auto'){
       candidates=rows.filter(r=>dispersionIsOrdinaryPayableRow(r,date));
     }else{
       const selected=rows.find(r=>r.id===target);
-      if(selected&&dispersionIsAdvancePayableRow(selected,date)){notify('Para cubrir mensualidades futuras selecciona Pago anticipado de mensualidad.');return;}
+      if(selected&&dispersionIsAdvancePayableRow(selected,date)){notify('Para cubrir cuotas futuras selecciona Pago anticipado de mensualidad.');return;}
       if(selected&&selected.status==='Ajustada por prepago'&&!dispersionIsAdjustedPrepayPayable(selected,date)){notify('Esta mensualidad fue ajustada por prepago, pero aún no es exigible. Para cubrirla antes de su fecha, selecciona Pago anticipado de mensualidad.');return;}
       if(selected&&!dispersionIsOrdinaryPayableRow(selected,date)){notify('Esta amortización no puede recibir pago ordinario.');return;}
       candidates=selected?[selected]:[];
@@ -11848,7 +11863,7 @@ function renderDispersionTab(p){
         </div>
       </div>
 
-      ${(()=>{const prepaySummary=dispersionPrepaymentSummary(p);return prepaySummary?`<div class="dispersion-card prepay-summary-card"><div><h5>${escapeHtml(prepaySummary.movementLabel||dispersionPrepayMovementLabel(prepaySummary))}</h5><p>${escapeHtml(prepaySummary.movementCopy||dispersionPrepayMovementCopy(prepaySummary))}</p></div><div class="provider-financial-summary"><div class="provider-financial-item"><small>Monto recibido</small><strong>${fmtMoney(prepaySummary.amount||0)}</strong></div><div class="provider-financial-item"><small>Aplicado a adeudos</small><strong>${fmtMoney(prepaySummary.appliedToDues||0)}</strong></div><div class="provider-financial-item"><small>Aplicado a capital</small><strong>${fmtMoney(prepaySummary.appliedToCapital||0)}</strong></div><div class="provider-financial-item"><small>Saldo capital antes de aplicar excedente a capital</small><strong>${fmtMoney(prepaySummary.capitalBalanceBeforePrepayment||0)}</strong></div><div class="provider-financial-item"><small>Saldo capital después</small><strong>${fmtMoney(prepaySummary.capitalBalanceAfterPrepayment||0)}</strong></div><div class="provider-financial-item"><small>Mensualidades reducidas</small><strong>${prepaySummary.reducedRows||0}</strong></div><div class="provider-financial-item"><small>Última ajustada</small><strong>${prepaySummary.adjustedRows?'Sí':'No'}</strong></div><div class="provider-financial-item"><small>Efecto</small><strong>Reducir plazo</strong></div></div></div>`:''})()}
+      ${(()=>{const prepaySummary=dispersionPrepaymentSummary(p);return prepaySummary?`<div class="dispersion-card prepay-summary-card"><div><h5>${escapeHtml(prepaySummary.movementLabel||dispersionPrepayMovementLabel(prepaySummary))}</h5><p>${escapeHtml(prepaySummary.movementCopy||dispersionPrepayMovementCopy(prepaySummary))}</p></div><div class="provider-financial-summary"><div class="provider-financial-item"><small>Monto recibido</small><strong>${fmtMoney(prepaySummary.amount||0)}</strong></div><div class="provider-financial-item"><small>Aplicado a adeudos</small><strong>${fmtMoney(prepaySummary.appliedToDues||0)}</strong></div><div class="provider-financial-item"><small>Aplicado a capital</small><strong>${fmtMoney(prepaySummary.appliedToCapital||0)}</strong></div><div class="provider-financial-item"><small>Saldo capital antes de aplicar excedente a capital</small><strong>${fmtMoney(prepaySummary.capitalBalanceBeforePrepayment||0)}</strong></div><div class="provider-financial-item"><small>Saldo capital después</small><strong>${fmtMoney(prepaySummary.capitalBalanceAfterPrepayment||0)}</strong></div><div class="provider-financial-item"><small>Cuotas reducidas</small><strong>${prepaySummary.reducedRows||0}</strong></div><div class="provider-financial-item"><small>Última ajustada</small><strong>${prepaySummary.adjustedRows?'Sí':'No'}</strong></div><div class="provider-financial-item"><small>Efecto</small><strong>Reducir plazo</strong></div></div></div>`:''})()}
       ${dispersionEarlySettlementSummaryHtml(p)}
       <div class="dispersion-card amortization-card">
         <div class="amortization-card-head"><div><h5>Tabla de amortización</h5><p>Incluye saldo inicial, interés, IVA, capital, pago total y saldo final.</p><div class="amortization-head-meta"><span class="amortization-base-chip">Tipo de amortización: ${escapeHtml(baseLabel)}</span><span class="amortization-base-copy">${terms.interestCalculationBase==='outstanding_balance'?'El interés ordinario se calcula sobre el saldo de capital vigente en cada periodo.':'El interés ordinario se calcula sobre el monto total del crédito durante todo el plazo.'}</span></div></div><span class="dispersion-chip ${chipTone(tableStatus)}">${escapeHtml(tableStatus)}</span></div>
@@ -13190,7 +13205,7 @@ function servicingOfficeProvider(id){
 function servicingOfficeAccount(kind,id){
   id=servicingOfficeId(id);
   const registry=JSON.parse(localStorage.getItem('pulzzo_demo_accounts_v1')||'{}');
-  if(!id||!registry||typeof registry!=='object'||!registry[kind]||!Object.prototype.hasOwnProperty.call(registry[kind],id)||!registry[kind][id]||typeof registry[kind][id]!=='object')throw Error('Selecciona una cuenta demo registrada mediante su ID.');
+  if(!id||!registry||typeof registry!=='object'||!registry[kind]||!Object.prototype.hasOwnProperty.call(registry[kind],id)||!registry[kind][id]||typeof registry[kind][id]!=='object')throw Error('Selecciona una cuenta de prueba registrada mediante su ID.');
   return id;
 }
 function servicingPatientAccountId(p){
@@ -13339,7 +13354,7 @@ function servicingReconcilePayoutIdentity(recordId,payoutId,procedureId,provider
 function servicingDoctorProjection(providerId){
   servicingOfficeRequire('providerActions');servicingOfficeAssertCurrent();
   const provider=servicingOfficeProvider(providerId),doctorAccountId=servicingOfficeId(provider.doctorAccountId);
-  if(!doctorAccountId)throw Error('Vincula primero la cuenta demo del proveedor mediante su ID.');
+  if(!doctorAccountId)throw Error('Vincula primero la cuenta de prueba del proveedor mediante su ID.');
   if((db.providers||[]).filter(p=>servicingOfficeId(p.doctorAccountId)===doctorAccountId).length!==1)throw Error('La cuenta tiene vínculos de proveedor ambiguos.');
   const rows=[];
   for(const record of db.patients||[]){
@@ -13415,5 +13430,5 @@ document.addEventListener('DOMContentLoaded',()=>{
   try{session=staffAccess?.getSession()||null;if(session){$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden');initApp();}}catch(error){session=null;staffShowLoggedOut();}
 });
 </script>
-<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.3</aside></body>
+<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.4</aside></body>
 </html>

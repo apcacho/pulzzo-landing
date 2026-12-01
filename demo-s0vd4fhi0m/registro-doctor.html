@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="assets/css/flat-design-tokens.css">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Registra tu consultorio, clínica u hospital en Pulzzo y ofrece financiamiento médico a tus pacientes.">
+<meta name="description" content="Registra tu consultorio, clínica u hospital en Pulzzo y ofrece crédito médico a tus pacientes.">
 <meta name="theme-color" content="#07142F">
 <link rel="icon" type="image/png" href="assets/favicon/favicon-v1337.png">
 <link rel="apple-touch-icon" href="assets/favicon/apple-touch-icon-v1337.png">
@@ -1148,7 +1148,7 @@ body.profile-mode #doctorProfilePanel .profile-attention-card .profile-section-c
     <!-- Columna izquierda: copy -->
     <div class="auth-copy">
       <div class="auth-pill">Acceso médico</div>
-      <h1 class="auth-title">Ofrece financiamiento médico a tus <span>pacientes.</span></h1>
+      <h1 class="auth-title">Ofrece crédito médico a tus <span>pacientes.</span></h1>
       <p class="auth-subtitle">Registra tu perfil para que Pulzzo valide tu información y active tu cuenta médica.</p>
       <div class="auth-points" aria-label="Beneficios de registro médico">
         <div class="auth-point"><span class="auth-point-icon">✓</span><span><strong>Alta digital de tu cuenta médica.</strong> Completa tu información principal para iniciar la validación.</span></div>
@@ -1335,7 +1335,7 @@ body.profile-mode #doctorProfilePanel .profile-attention-card .profile-section-c
       <span class="profile-hero-status-badge">EN REVISIÓN</span>
       <span class="profile-hero-status-text">Tu perfil médico está en revisión</span>
     </div>
-    <p class="profile-hero-copy">Gestiona tu perfil y cirugías, conecta y financia en un solo lugar.</p>
+    <p class="profile-hero-copy">Gestiona tu perfil y cirugías, conecta y ofrece crédito en un solo lugar.</p>
   </section>
   <section id="doctor-publication-holder" class="doctor-publication-holder" aria-label="Tu ficha pública del directorio"></section>
   <nav class="profile-tabs" id="doctorProfileTabs" aria-label="Secciones del perfil médico"></nav>
@@ -2913,12 +2913,19 @@ window.PulzzoSharedDoctorOnboarding?.prepareBasic(function(state){
   }
   function doctorPayoutSummary(row){
     if(!row.payouts.length)return 'Sin pago registrado';
-    return row.payouts.map(pay=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(pay.amount)+' · '+pay.status+(pay.paidAt?' · '+profileFormatDate(pay.paidAt):'')).join(' / ');
+    return row.payouts.map(pay=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(pay.amount)+' · '+doctorVisibleStatus(pay.status)+(pay.paidAt?' · '+profileFormatDate(pay.paidAt):'')).join(' / ');
+  }
+  function doctorVisibleStatus(text){
+    const raw=String(text||'').trim();
+    const key=raw.toLowerCase().replace(/[\s-]+/g,'_');
+    const map={pending:'Pendiente',approved:'Aprobado',rejected:'Rechazado',under_review:'En revisión',in_review:'En revisión',review:'En revisión',correction_required:'Corrección requerida',submitted:'Enviada',completed:'Completado',cancelled:'Cancelado',canceled:'Cancelado',paid:'Pagado',pagado:'Pagado',contracted:'Contratado',scheduled:'Programado',programado:'Programado',in_progress:'En curso',accepted:'Aceptada',offer_accepted:'Oferta aceptada',contract_signed:'Contrato firmado',signed:'Firmado',ready:'Lista',funded:'Dispersado',aprobado:'Aprobado',aprobada:'Aprobada',rechazado:'Rechazado',cancelado:'Cancelado',completado:'Completado'};
+    return map[key]||raw;
   }
   function profileDemoStatus(text){
-    const t=String(text||'').toLowerCase();
-    const cls=t.includes('cancel')?' profile-demo-status-red':t.includes('aprob')||t.includes('pagado')||t.includes('final')?' profile-demo-status-green':t.includes('evalu')?' profile-demo-status-blue':'';
-    return `<span class="profile-demo-status${cls}">${htmlSafeProfile(text)}</span>`;
+    const label=doctorVisibleStatus(text);
+    const t=String(label||'').toLowerCase();
+    const cls=t.includes('cancel')?' profile-demo-status-red':t.includes('aprob')||t.includes('pagado')||t.includes('final')||t.includes('dispersado')||t.includes('firmado')?' profile-demo-status-green':t.includes('evalu')||t.includes('revisión')||t.includes('pendiente')?' profile-demo-status-blue':'';
+    return `<span class="profile-demo-status${cls}">${htmlSafeProfile(label)}</span>`;
   }
   function profileDemoAction(label,index){return `<button class="profile-demo-action ui-action-secondary" type="button" data-profile-request-index="${htmlSafeProfile(index)}">${htmlSafeProfile(label||'Ver detalle')}</button>`;}
   function profileRequestDetailValue(label,value){return `<div class="profile-request-detail"><span>${htmlSafeProfile(label)}</span><strong>${htmlSafeProfile(value||'Pendiente')}</strong></div>`;}
@@ -2958,7 +2965,7 @@ window.PulzzoSharedDoctorOnboarding?.prepareBasic(function(state){
       <div class="profile-request-head"><span>Solicitud del paciente</span><h2 id="profileRequestTitle">${htmlSafeProfile(item.patientName)}</h2><p>Proyección recibida manualmente para el proveedor vinculado. Demo local.</p></div>
       <div class="profile-request-grid">
         <section><h3>Paciente</h3>${profileRequestDetailValue('Nombre',item.patientName)}${profileRequestDetailValue('Solicitud',item.applicationId)}</section>
-        <section><h3>Solicitud</h3>${profileRequestDetailValue('Procedimiento',item.procedureName)}${profileRequestDetailValue('ID de procedimiento',item.procedureId)}${profileRequestDetailValue('Proveedor vinculado',item.providerId)}${profileRequestDetailValue('Fecha de procedimiento',profileFormatDate(item.procedureDate))}${profileRequestDetailValue('Estado',item.status)}${profileRequestDetailValue('Pagos al proveedor',doctorPayoutSummary(item))}</section>
+        <section><h3>Solicitud</h3>${profileRequestDetailValue('Procedimiento',item.procedureName)}${profileRequestDetailValue('ID de procedimiento',item.procedureId)}${profileRequestDetailValue('Proveedor vinculado',item.providerId)}${profileRequestDetailValue('Fecha de procedimiento',profileFormatDate(item.procedureDate))}${profileRequestDetailValue('Estado',doctorVisibleStatus(item.status))}${profileRequestDetailValue('Pagos al proveedor',doctorPayoutSummary(item))}</section>
       </div>
       <div class="profile-request-actions"><button class="profile-btn profile-btn-neutral ui-action-secondary" type="button" data-profile-request-close>Cerrar</button></div>
     </div>`;

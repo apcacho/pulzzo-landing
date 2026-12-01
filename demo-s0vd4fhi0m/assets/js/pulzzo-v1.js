@@ -291,6 +291,68 @@
       return matches.length === 1 && isId(matches[0].assignedKam) ? matches[0].assignedKam : null;
     } catch (ignore) { return null; }
   }
+
+  const REFERRAL_SETTINGS_KEY = 'pulzzo.doctorReferral.v1';
+  const REFERRAL_DEFAULTS = {ttlDays:90, requireApproved:true};
+  function doctorReferralSettings(storage) {
+    storage = storageOf(storage);
+    const out = {ttlDays:REFERRAL_DEFAULTS.ttlDays, requireApproved:true, history:[]};
+    if (!storage) return out;
+    try {
+      const raw = storage.getItem(REFERRAL_SETTINGS_KEY);
+      if (!raw) return out;
+      const s = JSON.parse(raw);
+      if (!s || typeof s !== 'object') return out;
+      const days = Number(s.ttlDays);
+      if (Number.isInteger(days) && days >= 1 && days <= 3650) out.ttlDays = days;
+      if (s.requireApproved === false) out.requireApproved = false;
+      if (Array.isArray(s.history)) out.history = s.history.slice(-40);
+    } catch (ignore) {}
+    return out;
+  }
+  function saveDoctorReferralSettings(storage, patch, actor) {
+    storage = storageOf(storage);
+    if (!storage) throw new Error('No se pudo guardar la regla de referidos.');
+    const current = doctorReferralSettings(storage);
+    const next = {ttlDays:current.ttlDays, requireApproved:current.requireApproved, history:current.history.slice()};
+    if (patch && patch.ttlDays != null) {
+      const days = Number(patch.ttlDays);
+      if (!Number.isInteger(days) || days < 1 || days > 3650) throw new Error('Los días de vigencia deben ser un entero entre 1 y 3,650.');
+      next.ttlDays = days;
+    }
+    if (patch && patch.requireApproved != null) next.requireApproved = patch.requireApproved !== false;
+    if (next.ttlDays !== current.ttlDays || next.requireApproved !== current.requireApproved) {
+      next.history.push({at:new Date().toISOString(), actor:actor || 'Administrador', previous:{ttlDays:current.ttlDays, requireApproved:current.requireApproved}, next:{ttlDays:next.ttlDays, requireApproved:next.requireApproved}});
+    }
+    storage.setItem(REFERRAL_SETTINGS_KEY, JSON.stringify(next));
+    return doctorReferralSettings(storage);
+  }
+  function providerApprovedForReferral(storage, doctorId) {
+    const office = readOffice(storage);
+    const id = String(doctorId || '');
+    if (!office || !Array.isArray(office.providers)) return true;
+    const p = office.providers.find(row => row && String(row.id) === id);
+    if (!p) return false;
+    const onboarding = p.onboarding || {};
+    if (onboarding.approved !== true) return false;
+    const blob = [p.status, onboarding.status, onboarding.state, p.active, p.deactivatedAt].map(v => String(v || '').toLowerCase()).join(' ');
+    if (/rechaz|suspend|desactiv|inactiv|correction|correccion|corrección/.test(blob)) return false;
+    if (p.active === false || p.deactivatedAt) return false;
+    return true;
+  }
+  function referralValidity(row, storage, at) {
+    const settings = doctorReferralSettings(storage);
+    const when = at instanceof Date ? at : (at ? new Date(at) : new Date());
+    const created = row && row.createdAt ? new Date(row.createdAt) : null;
+    let expired = false;
+    if (created && !Number.isNaN(created.getTime()) && settings.ttlDays >= 1) {
+      const end = new Date(created.getTime() + settings.ttlDays * 24 * 60 * 60 * 1000);
+      expired = when.getTime() > end.getTime();
+    }
+    const approved = !settings.requireApproved || providerApprovedForReferral(storage, row && row.doctorId);
+    return {ok: !expired && approved, expired, approved, ttlDays:settings.ttlDays, requireApproved:settings.requireApproved};
+  }
+
   function ensureDoctorReferral(storage, doctor) {
     storage = storageOf(storage);
     doctor = doctor || {};
@@ -310,13 +372,67 @@
     }
     return Object.assign({}, row, {url:referralUrl(row.token), path:referralPath(row.token)});
   }
-  function resolveDoctorReferral(token, storage) {
+  function resolveDoctorReferral(token, storage, at) {
     const book = readRefs(storage);
     const row = book.byToken && book.byToken[String(token || '')];
     if (!row || !row.doctorId) return null;
+    const validity = referralValidity(row, storage, at);
+    if (!validity.ok) return null;
     const kamId = isId(row.kamId) ? row.kamId : lookupKam(storage, row.doctorId, row.doctorName);
-    return {token:row.token, doctorId:row.doctorId, doctorName:row.doctorName || '', kamId:isId(kamId) ? kamId : null, demo:true};
+    return {token:row.token, doctorId:row.doctorId, doctorName:row.doctorName || '', kamId:isId(kamId) ? kamId : null, valid:true};
   }
+  function inspectDoctorReferral(token, storage, at) {
+    const book = readRefs(storage);
+    const row = book.byToken && book.byToken[String(token || '')];
+    if (!row || !row.doctorId) return {ok:false, reason:'missing', message:'Este enlace de referido no es válido.'};
+    const validity = referralValidity(row, storage, at);
+    if (validity.expired) return {ok:false, reason:'expired', message:'Este enlace de referido venció. Pide al doctor uno nuevo.', ttlDays:validity.ttlDays, doctorId:row.doctorId};
+    if (!validity.approved) return {ok:false, reason:'not_approved', message:'Este enlace no está disponible porque el perfil del doctor no está aprobado.', doctorId:row.doctorId};
+    const resolved = resolveDoctorReferral(token, storage, at);
+    return {ok:true, referral:resolved, ttlDays:validity.ttlDays};
+  }
+
+  function doctorReferralSettingsCard() {
+    const settings = doctorReferralSettings(typeof localStorage !== 'undefined' ? localStorage : null);
+    const canEdit = typeof can === 'function' && can('settings');
+    const prev = (settings.history || []).slice().reverse().slice(0, 5).map(function(row){
+      const when = row.at ? String(row.at).slice(0,10).split('-').reverse().join('/') : '';
+      const before = row.previous ? (row.previous.ttlDays + ' días · ' + (row.previous.requireApproved !== false ? 'solo aprobado' : 'sin exigir aprobado')) : '';
+      return '<li>' + (when || 'Sin fecha') + ' · valor anterior: ' + before + (row.actor ? ' · ' + String(row.actor) : '') + '</li>';
+    }).join('');
+    const hist = prev ? '<details><summary>Historial reciente</summary><ul>' + prev + '</ul></details>' : '<p class="cfg-helper">Aún no hay cambios en esta regla.</p>';
+    if (!canEdit) {
+      return '<section class="cfg-policy cfg-rules-card" data-doctor-referral-card><div class="cfg-rules-head"><div><h3>Enlace de referido del doctor</h3><p class="cfg-helper">Solo Administración puede cambiar esta regla. Los pacientes que ya se registraron conservan su vínculo con el doctor.</p></div></div><dl class="cfg-current"><div><dt>Vigencia</dt><dd>' + settings.ttlDays + ' días</dd></div><div><dt>Requiere perfil aprobado</dt><dd>' + (settings.requireApproved !== false ? 'Sí' : 'No') + '</dd></div></dl>' + hist + '</section>';
+    }
+    return '<section class="cfg-policy cfg-rules-card" data-doctor-referral-card><div class="cfg-rules-head"><div><h3>Enlace de referido del doctor</h3><p class="cfg-helper">El enlace deja de funcionar si el perfil no está Aprobado (rechazado, suspendido, desactivado o con corrección requerida) y caduca a los días indicados. No se altera el vínculo de pacientes ya referidos. Solo Administración guarda; el cambio queda en el historial.</p></div></div><div class="cartera-form"><label class="field" for="cfg-docref-ttl"><span>Días de vigencia</span><input id="cfg-docref-ttl" type="number" min="1" max="3650" step="1" value="' + settings.ttlDays + '"></label><label class="field" for="cfg-docref-approved"><span>Exigir perfil aprobado</span><select id="cfg-docref-approved"><option value="true"' + (settings.requireApproved !== false ? ' selected' : '') + '>Sí, solo si está Aprobado</option><option value="false"' + (settings.requireApproved === false ? ' selected' : '') + '>No exigir (no recomendado)</option></select></label><button type="button" class="btn btn-primary btn-sm" onclick="PulzzoV1.saveDoctorReferralSettingsFromForm()">Guardar regla de referido</button><p id="cfg-docref-status" role="status" aria-live="polite"></p></div>' + hist + '</section>';
+  }
+  function saveDoctorReferralSettingsFromForm() {
+    if (typeof can === 'function' && !can('settings')) { if (typeof toast === 'function') toast('Solo el administrador puede editar configuración.'); return {ok:false}; }
+    const ttlNode = typeof document !== 'undefined' ? document.getElementById('cfg-docref-ttl') : null;
+    const reqNode = typeof document !== 'undefined' ? document.getElementById('cfg-docref-approved') : null;
+    const status = typeof document !== 'undefined' ? document.getElementById('cfg-docref-status') : null;
+    try {
+      let ttl;
+      if (typeof configParseNumber === 'function') ttl = configParseNumber(ttlNode && ttlNode.value, {label:'los días de vigencia del enlace',integer:true,min:1,max:3650});
+      else {
+        ttl = Number(ttlNode && ttlNode.value);
+        if (!Number.isInteger(ttl) || ttl < 1 || ttl > 3650 || /[eE]/.test(String(ttlNode && ttlNode.value || ''))) throw new Error('Los días de vigencia deben ser un entero entre 1 y 3,650, sin notación científica.');
+      }
+      const actor = (typeof session !== 'undefined' && session && (session.email || session.name)) || 'Administrador';
+      const saved = saveDoctorReferralSettings(typeof localStorage !== 'undefined' ? localStorage : null, {ttlDays:ttl, requireApproved:!(reqNode && reqNode.value === 'false')}, actor);
+      if (typeof addAudit === 'function') addAudit('Regla de referido de doctor actualizada', 'Configuración', 'Valor anterior anotado en el historial de la regla. Vigencia: ' + saved.ttlDays + ' días.');
+      const text = 'Regla guardada: el enlace caduca a los ' + saved.ttlDays + ' días' + (saved.requireApproved !== false ? ' y solo funciona si el doctor está Aprobado.' : '.');
+      if (status) status.textContent = text;
+      if (typeof toast === 'function') toast(text);
+      if (typeof renderSettings === 'function') try { renderSettings(); } catch (ignore) {}
+      return {ok:true, settings:saved};
+    } catch (error) {
+      if (status) status.textContent = error.message;
+      if (typeof toast === 'function') toast(error.message);
+      return {ok:false, error:error.message};
+    }
+  }
+
   function downloadSvg(filename, svg) {
     const doc = root && root.document;
     if (!doc || typeof doc.createElement !== 'function' || typeof Blob === 'undefined') return svg;
@@ -779,7 +895,7 @@
     const amount = Math.round(book.phases.reduce((acc, phase) => acc + Number(phase.amount || 0), 0) * 100) / 100;
     const off = Math.abs(sum - 100) > 0.001;
     const footer = locked ? '' : '<div class="action-bar v1-phase-footer"><button type="button" class="btn btn-secondary btn-sm" onclick="PulzzoV1.addPhaseRow(this)"' + (!phaseActor() ? ' disabled' : '') + '>Agregar fase</button><button type="button" class="btn btn-primary btn-sm" data-v1-save-phases onclick="PulzzoV1.savePhasesFromDom(this)"' + (off || !phaseActor() ? ' disabled' : '') + '>Guardar porcentajes</button></div>';
-    return '<section class="dispersion-block v1-phases" data-v1-allocation="' + esc(allocation && allocation.allocationId || '') + '" data-v1-patient="' + esc(patient && patient.id) + '" data-v1-total="' + esc(total) + '"><div class="dispersion-block-head"><div class="v1-phase-heading"><div class="v1-phase-title"><h4>Dispersión por fases</h4><span class="v1-legal-chip">' + esc(LEGAL_NOTE) + '</span></div><p>Simulación. Cada fase se libera aparte. La tabla del cliente sigue siendo una sola, sobre el total.</p>' + (allocation ? '<p>' + esc(allocation.provider + ' · ' + allocation.concept + ' · ' + allocation.providerId + ' / ' + allocation.procedureId) + '</p><label>Fecha de dispersión <input type="date" data-v1-phase-date' + (!phaseActor() ? ' disabled' : '') + '></label>' : '') + '</div></div><div class="v1-phase-table-wrap"><table class="v1-phase-table"><colgroup><col class="c-name"><col class="c-pct"><col class="c-money"><col class="c-state"><col class="c-evidence"><col class="c-kam"><col class="c-action"></colgroup><thead><tr><th>Fase</th><th>%</th><th>Monto</th><th>Estado</th><th>Evidencia del doctor (demo)</th><th>Validación KAM</th><th>Acción</th></tr></thead><tbody class="v1-phase-list">' + rows + '</tbody><tfoot><tr class="v1-phase-total"><td>Total</td><td data-v1-phase-total>' + esc(formatPhasePercent(sum)) + '</td><td class="v1-phase-money" data-v1-phase-amount-total>' + esc(money(amount)) + '</td><td colspan="4"><span class="v1-phase-warn" data-v1-phase-warn' + (off ? '' : ' hidden') + '>Los porcentajes deben sumar 100%.</span></td></tr></tfoot></table></div>' + footer + '<p class="v1-phase-msg" role="status"></p></section>';
+    return '<section class="dispersion-block v1-phases" data-v1-allocation="' + esc(allocation && allocation.allocationId || '') + '" data-v1-patient="' + esc(patient && patient.id) + '" data-v1-total="' + esc(total) + '"><div class="dispersion-block-head"><div class="v1-phase-heading"><div class="v1-phase-title"><h4>Dispersión por fases</h4><span class="v1-legal-chip">' + esc(LEGAL_NOTE) + '</span></div><p>Simulación. Cada fase se libera aparte. La tabla del cliente sigue siendo una sola, sobre el total.</p>' + (allocation ? '<p>' + esc(allocation.provider + ' · ' + allocation.concept + ' · ' + allocation.providerId + ' / ' + allocation.procedureId) + '</p><label>Fecha de dispersión <input type="date" data-v1-phase-date' + (!phaseActor() ? ' disabled' : '') + '></label>' : '') + '</div></div><div class="v1-phase-table-wrap"><table class="v1-phase-table"><colgroup><col class="c-name"><col class="c-pct"><col class="c-money"><col class="c-state"><col class="c-evidence"><col class="c-kam"><col class="c-action"></colgroup><thead><tr><th>Fase</th><th>%</th><th>Monto</th><th>Estado</th><th>Evidencia del doctor</th><th>Validación KAM</th><th>Acción</th></tr></thead><tbody class="v1-phase-list">' + rows + '</tbody><tfoot><tr class="v1-phase-total"><td>Total</td><td data-v1-phase-total>' + esc(formatPhasePercent(sum)) + '</td><td class="v1-phase-money" data-v1-phase-amount-total>' + esc(money(amount)) + '</td><td colspan="4"><span class="v1-phase-warn" data-v1-phase-warn' + (off ? '' : ' hidden') + '>Los porcentajes deben sumar 100%.</span></td></tr></tfoot></table></div>' + footer + '<p class="v1-phase-msg" role="status"></p></section>';
   }
   function syncPhasePanel(node) {
     const box = phaseRoot(node);
@@ -1155,7 +1271,7 @@
   const api = {
     OPS_KEY:OPS_KEY, REF_KEY:REF_KEY, NOTICE:NOTICE, UNAFFILIATED_MARK:UNAFFILIATED_MARK, LEGAL_NOTE:LEGAL_NOTE,
     esc:esc, qrMatrix:qrMatrix, qrSvg:qrSvg, formatBits:formatBits,
-    ensureDoctorReferral:ensureDoctorReferral, resolveDoctorReferral:resolveDoctorReferral, referralUrl:referralUrl, tokenFor:tokenFor,
+    ensureDoctorReferral:ensureDoctorReferral, resolveDoctorReferral:resolveDoctorReferral, inspectDoctorReferral:inspectDoctorReferral, referralUrl:referralUrl, tokenFor:tokenFor, doctorReferralSettings:doctorReferralSettings, saveDoctorReferralSettings:saveDoctorReferralSettings, providerApprovedForReferral:providerApprovedForReferral, referralValidity:referralValidity, doctorReferralSettingsCard:doctorReferralSettingsCard, saveDoctorReferralSettingsFromForm:saveDoctorReferralSettingsFromForm,
     unaffiliatedDoctors:unaffiliatedDoctors, searchDoctors:searchDoctors, affiliatedOptions:affiliatedOptions,
     affiliationPatientKey:affiliationPatientKey, queueAffiliation:queueAffiliation, flushAffiliationTasks:flushAffiliationTasks, affiliationTitle:affiliationTitle, ensureAffiliationContact:ensureAffiliationContact,
     saveLandingContact:saveLandingContact,

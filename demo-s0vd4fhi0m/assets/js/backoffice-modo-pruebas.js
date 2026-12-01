@@ -7,6 +7,8 @@
  const STORE='pulzzo.modoPruebas.v1';
  const STAFF_KEY='pulzzo.staff.directory.v1';
  const NOTE_KEY='pulzzo.backoffice.collectionNotes.v1';
+ const CRM_STORE_KEY='pulzzo_crm_assisted_demo_v1';
+ const CRM_MAPS=['contacts','expedients','invitations','referrals','tasks','activities','audit','events'];
  const SEED_PATIENT=/^APP-PUL-/;
  const SEED_PROVIDER=/^MED-00/;
  const PREFIX_PRUEBA=/^APP-PRUEBA-/;
@@ -182,8 +184,62 @@
   return {ok:true,enabled:on};
  }
 
+
+ function rowLinksTestIds(row,ids){
+  if(!row||typeof row!=='object')return false;
+  if(row.esPrueba===true||row[FLAG]===true)return true;
+  const keys=['id','creditId','applicationId','patientId','entity','entityId','contactId','expedientId','doctorId','providerId'];
+  for(const k of keys){if(ids.has(String(row[k]||'')))return true;}
+  try{
+   const blob=JSON.stringify(row);
+   for(const id of ids){if(id&&blob.includes(id))return true;}
+  }catch(e){}
+  return false;
+ }
+ function readCrmStore(){
+  try{const raw=localStorage.getItem(CRM_STORE_KEY);if(!raw)return null;const s=JSON.parse(raw);return s&&typeof s==='object'?s:null;}catch(e){return null;}
+ }
+ function countCrmLinked(ids){
+  const counts={tareas:0,actividades:0,contactos:0,promesas:0};
+  const store=readCrmStore();
+  if(store){
+   const tasks=store.tasks&&typeof store.tasks==='object'?store.tasks:{};
+   const acts=store.activities&&typeof store.activities==='object'?store.activities:{};
+   const contacts=store.contacts&&typeof store.contacts==='object'?store.contacts:{};
+   Object.values(tasks).forEach(row=>{if(rowLinksTestIds(row,ids))counts.tareas++;});
+   Object.values(acts).forEach(row=>{if(rowLinksTestIds(row,ids)){counts.actividades++;if(row.promiseAmount||row.promesa||row.promiseDate)counts.promesas++;}});
+   Object.values(contacts).forEach(row=>{if(rowLinksTestIds(row,ids))counts.contactos++;});
+  }
+  // Promesas y extras de bitácora guardados en el expediente de prueba (timeline).
+  if(typeof db!=='undefined'&&db&&Array.isArray(db.patients)){
+   db.patients.forEach(p=>{
+    if(!esRegistroPrueba(p))return;
+    const evs=[].concat(p.timeline||[],p.application&&p.application.insightsExtras||[],p.insightsActivity||[]);
+    evs.forEach(e=>{if(e&&(e.promiseAmount||e.promesa||e.promiseDate||e.nextStep))counts.promesas++;});
+   });
+  }
+  return counts;
+ }
+ function purgeCrmLinked(ids){
+  const removed={tareas:0,actividades:0,contactos:0,expedientes:0,eventosCrm:0};
+  const store=readCrmStore();
+  if(!store)return removed;
+  const drop=key=>{
+   const map=store[key];if(!map||typeof map!=='object'||Array.isArray(map))return 0;
+   let n=0;Object.keys(map).forEach(id=>{if(rowLinksTestIds(map[id],ids)){delete map[id];n++;}});return n;
+  };
+  removed.contactos=drop('contacts');
+  removed.expedientes=drop('expedients');
+  removed.tareas=drop('tasks');
+  removed.actividades=drop('activities');
+  drop('invitations');drop('referrals');
+  removed.eventosCrm=drop('audit')+drop('events');
+  try{localStorage.setItem(CRM_STORE_KEY,JSON.stringify(store));}catch(e){}
+  return removed;
+ }
+
  function countTargets(){
-  const counts={solicitudes:0,doctores:0,correcciones:0,usuarios:0,kams:0,pagos:0,notas:0,eventos:0,staff:0};
+  const counts={solicitudes:0,doctores:0,correcciones:0,usuarios:0,kams:0,pagos:0,notas:0,eventos:0,staff:0,tareasCrm:0,bitacoraCrm:0,promesas:0,contactosCrm:0};
   allOfficeRecords().forEach(({kind,rec})=>{
    if(!esRegistroPrueba(rec))return;
    if(counts[kind]===undefined)counts[kind]=0;
@@ -207,6 +263,12 @@
     counts.notas+=notes.filter(n=>n&&ids.has(String(n.creditId||n.id||''))).length;
    }
   }catch(e){}
+  const ids=new Set(allOfficeRecords().filter(({rec})=>esRegistroPrueba(rec)).map(({rec})=>String(rec.id)));
+  const crm=countCrmLinked(ids);
+  counts.tareasCrm=crm.tareas;
+  counts.bitacoraCrm=crm.actividades;
+  counts.promesas=crm.promesas;
+  counts.contactosCrm=crm.contactos;
   return counts;
  }
 
@@ -224,9 +286,13 @@
    row('correcciones',counts.correcciones),
    row('usuarios del directorio',counts.staff||counts.usuarios),
    row('KAMs',counts.kams),
-   row('pagos ligados a esas pruebas',counts.pagos),
-   row('notas de gestión',counts.notas),
-   row('eventos de su historial',counts.eventos)
+   row('pagos, conciliaciones, condonaciones, extensiones o reestructuras ligados a esas pruebas',counts.pagos),
+   row('notas de cobranza o gestión',counts.notas),
+   row('eventos de su historial',counts.eventos),
+   row('contactos de CRM de prueba',counts.contactosCrm),
+   row('tareas o agenda de CRM',counts.tareasCrm),
+   row('entradas de bitácora CRM',counts.bitacoraCrm),
+   row('promesas de pago de prueba',counts.promesas)
   ].filter(Boolean).join('')||'<li>No hay registros marcados como prueba.</li>';
   modal(`<div class="modal-head"><div><h3>¿Borrar las pruebas?</h3><p>Modo pruebas · solo Admin</p></div><button class="x" onclick="closeModal()" aria-label="Cerrar">×</button></div><div class="modal-body"><p>Se borrarán solo los registros creados con el modo pruebas prendido:</p><ul>${list}</ul><p class="cfg-helper">No se tocan los datos iniciales ni los casos de ejemplo APP-PRUEBA. El borrado queda en el historial.</p></div><div class="modal-actions"><button type="button" class="btn btn-secondary" onclick="closeModal()">Cancelar</button><button type="button" class="btn btn-danger" id="modoPruebasBorrarConfirm" onclick="modoPruebasBorrar({confirmed:true})" ${total?'':'disabled'}>Borrar pruebas</button></div>`);
   return {ok:true,counts,total};
@@ -269,6 +335,7 @@
     localStorage.setItem(NOTE_KEY,JSON.stringify(kept));
   }
   }catch(e){}
+  const crmRemoved=purgeCrmLinked(ids);
   writeStaffUsers(state=>{
    let n=0;
    Object.keys(state.users).forEach(id=>{
@@ -282,7 +349,8 @@
    }
    return n;
   });
-  const comment=`Se borraron ${removed.solicitudes.length} solicitudes o créditos, ${removed.doctores.length} doctores o clínicas, ${removed.correcciones.length} correcciones, ${removed.staff.length} usuarios, ${removed.eventos} eventos de historial y ${removed.notas} notas. No se tocó ningún dato inicial ni casos APP-PRUEBA.`;
+  removed.crm=crmRemoved;
+  const comment=`Se borraron ${removed.solicitudes.length} solicitudes o créditos, ${removed.doctores.length} doctores o clínicas, ${removed.correcciones.length} correcciones, ${removed.staff.length} usuarios, ${removed.eventos} eventos de historial, ${removed.notas} notas, ${crmRemoved.tareas} tareas de CRM y ${crmRemoved.actividades} entradas de bitácora CRM. No se tocó ningún dato inicial ni casos APP-PRUEBA.`;
   logHistory('Pruebas de registro borradas',comment,before);
   if(typeof closeModal==='function')try{closeModal();}catch(e){}
   persistOffice();

@@ -1086,14 +1086,22 @@ function carteraSaveCobranzaSettings(){
  if(typeof can==='function'&&!can('settings')){if(typeof toast==='function')toast('Solo el administrador puede editar configuración.');return {ok:false,code:'PERMISSION',error:'Solo el administrador puede editar configuración.'};}
  const read=id=>{const node=document.getElementById(id);return node?node.value:'';};
  const days={};
- for(const key of Object.keys(CARTERA_DAY_DEFAULTS)){const value=Number(read('cobranza-'+key));if(!Number.isInteger(value)||value<0||value>365){if(typeof toast==='function')toast('Revisa los días de '+key+'.');return false;}days[key]=value;}
+ for(const key of Object.keys(CARTERA_DAY_DEFAULTS)){
+  try{
+   const value=typeof configParseNumber==='function'?configParseNumber(read('cobranza-'+key),{label:'los días de '+key,integer:true,min:0,max:365}):Number(read('cobranza-'+key));
+   if(typeof configParseNumber!=='function'&&(!Number.isInteger(value)||value<0||value>365))throw Error('Revisa los días de '+key+'.');
+   days[key]=value;
+  }catch(e){if(typeof toast==='function')toast(e.message||'Revisa los días de '+key+'.');return false;}
+ }
  if(!(days.precobranza>=1)||!(days.day3>days.day1)||!(days.dailyFrom>days.day3)||!(days.dailyTo>=days.dailyFrom)||!(days.earlyFrom>days.dailyTo)||!(days.earlyTo>=days.earlyFrom)||!(days.restructureFrom>days.earlyTo)||!(days.restructureTo>=days.restructureFrom)||!(days.externalFrom>days.restructureTo)){if(typeof toast==='function')toast('Las etapas deben ir en orden y sin empalmarse.');return false;}
  const beforeAging=typeof pulzzoAgingBreaks==='function'?pulzzoAgingBreaks():[7,30,60,90];
  const agingInputs=[1,2,3,4].map(i=>read('cobranza-aging-'+i));
  const agingPresent=agingInputs.some(v=>String(v||'').trim()!=='');
  let agingBreaks=beforeAging.slice();
  if(agingPresent){
-  agingBreaks=agingInputs.map(v=>Number(v));
+  try{
+   agingBreaks=agingInputs.map((v,i)=>typeof configParseNumber==='function'?configParseNumber(v,{label:'el '+(i+1)+'.º tramo de atraso',integer:true,min:1,max:365}):Number(v));
+  }catch(e){if(typeof toast==='function')toast(e.message||'Los tramos de atraso deben ser días enteros, en orden ascendente.');return false;}
   if(agingBreaks.some(n=>!Number.isInteger(n)||n<1||n>365)||agingBreaks.some((n,i)=>i&&n<=agingBreaks[i-1])){if(typeof toast==='function')toast('Los tramos de atraso deben ser días enteros, en orden ascendente.');return false;}
  }
  days.agingBreaks=agingBreaks;

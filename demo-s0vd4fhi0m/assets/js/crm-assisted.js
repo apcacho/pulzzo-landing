@@ -307,9 +307,9 @@
     function openEntryLink(token,input,revision){
       var proof,out=transact(revision,function(s,ctx){var exp=entryRecord(s,token),c=contactFor(s,exp);if(actor.role!=='holder')fail('HOLDER_REQUIRED','Solo el titular puede verificar este acceso.');
         if(email(input.email)!==email(c.email))fail('WRONG_IDENTITY','El correo no corresponde al titular.');proof=consumeProof(input.proofToken,input.email,'entry',token);
-        if(exp.holderIdentity){holder(exp);if(proof.mode!=='existing_login')fail('EXISTING_LOGIN_REQUIRED','Verifica la cuenta demo existente.');return exp;}
+        if(exp.holderIdentity){holder(exp);if(proof.mode!=='existing_login')fail('EXISTING_LOGIN_REQUIRED','Verifica la cuenta de prueba existente.');return exp;}
         var inv=s.invitations[exp.activeInvitationId];if(!inv||inv.entryVersion!==1||inv.token!==token||inv.status!=='pending')fail('ENTRY_REVOKED','La invitación inicial ya no está vigente.');
-        var existing=knownIdentity(s,c.email,exp.kind);if(existing&&(proof.mode!=='existing_login'||existing!==actor.id))fail('EXISTING_LOGIN_REQUIRED','Verifica la cuenta demo existente.');
+        var existing=knownIdentity(s,c.email,exp.kind);if(existing&&(proof.mode!=='existing_login'||existing!==actor.id))fail('EXISTING_LOGIN_REQUIRED','Verifica la cuenta de prueba existente.');
         inv.status='consumed';inv.consumedAt=ctx.now;inv.consumedBy=actor.id;inv.claimedBy=actor.id;exp.holderIdentity={id:actor.id,email:c.email,verifiedAt:proof.verifiedAt,demo:true};exp.status='claimed';exp.updatedAt=ctx.now;c.holderId=actor.id;c.accountId=actor.id;c.accountExists=true;c.updatedAt=ctx.now;holderPhone(c,input&&input.phone,ctx,exp);record(ctx,'holder_claimed',exp,{invitationId:inv.id,identityVerification:'local_demo'});return exp;
       });if(out.ok&&proof)proof.used=true;return out;
     }
@@ -352,7 +352,7 @@
           else{try{existing=knownIdentity(s,mail,kind);}catch(e){if(e.code==='IDENTITY_RECONCILIATION'){noteDuplicate(mail,'',kind);fail('IDENTITY_RECONCILIATION',DUPLICATE_MESSAGES.IDENTITY_RECONCILIATION);}throw e;}}
         } else existing=knownIdentity(s,mail,kind);
         if (existing && (input.mode!=='existing_login' || actor.id!==existing)) fail('EXISTING_LOGIN_REQUIRED','Ya tienes una cuenta con este correo. Inicia sesión para continuar.');
-        if (!existing && input.mode==='existing_login') fail('ACCOUNT_NOT_FOUND','No hay una cuenta demo existente con ese correo.');
+        if (!existing && input.mode==='existing_login') fail('ACCOUNT_NOT_FOUND','No hay una cuenta de prueba existente con ese correo.');
         var challengeId=randomId('challenge'),code=String(Math.floor(100000 + Math.random()*900000));
         challenges[challengeId]={actorId:actor.id,email:mail,purpose:purpose,token:input.entryToken || input.token || null,mode:existing?'existing_login':'new_account',code:code,expiresAt:new Date(Date.parse(now())+10*60000).toISOString(),attempts:0};
         var outChallenge={challengeId:challengeId,demoCode:code,expiresAt:challenges[challengeId].expiresAt,demo:true,notice:'Simulación local: no se envió correo y este código no acredita identidad real.'};if(typeof advisor!=='undefined'&&advisor){outChallenge.continuesKamContact=true;outChallenge.advisorName=advisor.kamName||null;outChallenge.advisorMessage=advisor.kamName?'Te está atendiendo '+advisor.kamName+', tu asesor(a) PULZZO':'Te está atendiendo tu asesor(a) PULZZO';}return outChallenge;
@@ -399,7 +399,7 @@
     });}
     function claim(token,input,revision) {
       var proof;
-      var out=transact(revision,function(s,ctx){if(actor.role!=='holder')fail('HOLDER_REQUIRED','La invitación solo puede abrirla el titular.');var inv=invitation(s,token),exp=expFor(s,inv.expedientId),c=contactFor(s,exp);if(email(input.email)!==inv.intendedEmail)fail('WRONG_IDENTITY','El correo no corresponde al destinatario.');proof=consumeProof(input.proofToken,input.email,'invite',token);var existing=knownIdentity(s,inv.intendedEmail,exp.kind);if(existing && (proof.mode!=='existing_login' || existing!==actor.id))fail('EXISTING_LOGIN_REQUIRED','Debes conectar la cuenta demo existente.');inv.status='consumed';inv.consumedAt=ctx.now;inv.consumedBy=actor.id;inv.claimedBy=actor.id;exp.holderIdentity={id:actor.id,email:inv.intendedEmail,verifiedAt:proof.verifiedAt,demo:true};exp.status='claimed';exp.updatedAt=ctx.now;c.holderId=actor.id;c.accountId=actor.id;c.accountExists=true;c.updatedAt=ctx.now;holderPhone(c,input&&input.phone,ctx,exp);record(ctx,'holder_claimed',exp,{invitationId:inv.id,identityVerification:'local_demo'});return exp;});
+      var out=transact(revision,function(s,ctx){if(actor.role!=='holder')fail('HOLDER_REQUIRED','La invitación solo puede abrirla el titular.');var inv=invitation(s,token),exp=expFor(s,inv.expedientId),c=contactFor(s,exp);if(email(input.email)!==inv.intendedEmail)fail('WRONG_IDENTITY','El correo no corresponde al destinatario.');proof=consumeProof(input.proofToken,input.email,'invite',token);var existing=knownIdentity(s,inv.intendedEmail,exp.kind);if(existing && (proof.mode!=='existing_login' || existing!==actor.id))fail('EXISTING_LOGIN_REQUIRED','Debes conectar la cuenta de prueba existente.');inv.status='consumed';inv.consumedAt=ctx.now;inv.consumedBy=actor.id;inv.claimedBy=actor.id;exp.holderIdentity={id:actor.id,email:inv.intendedEmail,verifiedAt:proof.verifiedAt,demo:true};exp.status='claimed';exp.updatedAt=ctx.now;c.holderId=actor.id;c.accountId=actor.id;c.accountExists=true;c.updatedAt=ctx.now;holderPhone(c,input&&input.phone,ctx,exp);record(ctx,'holder_claimed',exp,{invitationId:inv.id,identityVerification:'local_demo'});return exp;});
       if(out.ok && proof)proof.used=true;return out;
     }
     // v36: one follow-up task for the responsable of every new self-service registration (organic or referral).

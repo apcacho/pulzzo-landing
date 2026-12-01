@@ -200,6 +200,16 @@
       return { ...publicUser(state, user), sessionId: reference.sessionId, issuedAt: session.issuedAt, expiresAt: session.expiresAt };
     }
     function current(reference) { try { return resolve(load(), reference); } catch (_) { return null; } }
+    function explainSession(reference) {
+      const state = load();
+      if (reference === undefined) reference = savedSession();
+      if (!reference || typeof reference !== 'object' || typeof reference.sessionId !== 'string') return { code: 'SESSION_MISSING', message: 'Vuelve a iniciar sesión. Tus datos se conservan.' };
+      const session = lookup(state.sessions, reference.sessionId);
+      if (session && session.expiresAt <= milliseconds()) return { code: 'SESSION_EXPIRED', message: 'Tu sesión venció. Vuelve a iniciar sesión. Tus datos se conservan.' };
+      const user = session ? lookup(state.users, session.userId) : lookup(state.users, reference.userId);
+      if (user && (user.active !== true || user.deactivatedAt)) return { code: 'USER_INACTIVE', message: 'Esta cuenta está desactivada. Pide a Administración que la reactive. Tus datos se conservan.' };
+      return { code: 'SESSION_INVALID', message: 'Tu acceso cambió. Vuelve a iniciar sesión. Tus datos se conservan.' };
+    }
     function assertActor(state, reference, cap) {
       const actor = resolve(state, reference);
       if (!actor) throw failure('SESSION_INVALID', 'La sesión ya no es válida. Inicia sesión otra vez.');
@@ -253,8 +263,8 @@
       if (!active) throw failure('OPERATION_CANCELLED', 'La operación fue cancelada. No se guardaron cambios.');
     }
     async function passwordVerifier(password, salt) {
-      if (typeof password !== 'string' || password.length < 10 || password.length > 256) throw failure('INVALID_PASSWORD', 'Usa una contraseña exclusiva para esta demo, de 10 a 256 caracteres.');
-      if (!crypto || !crypto.subtle || typeof root.TextEncoder !== 'function') throw failure('CRYPTO_UNAVAILABLE', 'No se puede preparar la contraseña demo en este navegador.');
+      if (typeof password !== 'string' || password.length < 10 || password.length > 256) throw failure('INVALID_PASSWORD', 'Usa una contraseña exclusiva para esta prueba, de 10 a 256 caracteres.');
+      if (!crypto || !crypto.subtle || typeof root.TextEncoder !== 'function') throw failure('CRYPTO_UNAVAILABLE', 'No se puede preparar la contraseña de prueba en este navegador.');
       const key = await crypto.subtle.importKey('raw', new root.TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
       const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new root.TextEncoder().encode(salt), iterations: 210000 }, key, 256);
       return hex(new Uint8Array(bits));
@@ -311,21 +321,26 @@
       STORAGE_KEY, SESSION_KEY, SCHEMA_VERSION, normalizeEmail,
       getVersion: () => load().revision,
       capabilityCatalog: () => Object.entries(catalog).map(([id, pair]) => ({ id, label: pair[0], resource: pair[1], adminOnly: adminOnly.includes(id), mandatoryAdmin: adminOnly.includes(id), scopes: ownScoped(id) && !adminOnly.includes(id) ? ['none', 'own', 'all'] : ['none', 'all'] })),
-      resolveSession: current, getSession: () => current(),
+      resolveSession: current, getSession: () => current(), explainSession,
       loginDemo(email, password) {
         const state = load(), user = Object.values(state.users).find(entry => entry.email === normalizeEmail(email));
-        if (!user || !user.active || user.status !== 'active' || !user.demoSeed || user.authentication !== 'demo' || password !== 'pulzzo-demo') throw failure('INVALID_LOGIN', 'Usuario o contraseña demo inválidos.');
+        if (!user) throw failure('INVALID_LOGIN', 'Correo o contraseña no válidos.');
+        if (!user.active || user.deactivatedAt) throw failure('USER_INACTIVE', 'Esta cuenta está desactivada. Pide a Administración que la reactive. Tus datos se conservan.');
+        if (user.status !== 'active') throw failure('ACCOUNT_PENDING', 'Esta cuenta aún no está activa. Si recibiste una invitación, ábrela para establecer tu contraseña de prueba.');
+        if (!user.demoSeed || user.authentication !== 'demo' || password !== 'pulzzo-demo') throw failure('INVALID_LOGIN', 'Correo o contraseña no válidos.');
         const session = issue(state, user); commit(state); return persistSession(session);
       },
       async login(email, password, operation) {
         assertOperationCurrent(operation);
         const initial = load(), user = Object.values(initial.users).find(entry => entry.email === normalizeEmail(email));
-        if (!user || !user.active || user.status !== 'active') throw failure('INVALID_LOGIN', 'Usuario o contraseña demo inválidos.');
+        if (!user) throw failure('INVALID_LOGIN', 'Correo o contraseña no válidos.');
+        if (!user.active || user.deactivatedAt) throw failure('USER_INACTIVE', 'Esta cuenta está desactivada. Pide a Administración que la reactive. Tus datos se conservan.');
+        if (user.status !== 'active') throw failure('ACCOUNT_PENDING', 'Esta cuenta aún no está activa. Si recibiste una invitación, ábrela para establecer tu contraseña de prueba.');
         let valid = false;
         if (user.authentication === 'demo' && user.demoSeed) valid = password === 'pulzzo-demo';
         else if (user.authentication === 'password' && user.verifier) valid = await passwordVerifier(password, user.verifier.salt).then(value => value === user.verifier.hash, () => false);
         assertOperationCurrent(operation);
-        if (!valid) throw failure('INVALID_LOGIN', 'Usuario o contraseña demo inválidos.');
+        if (!valid) throw failure('INVALID_LOGIN', 'Correo o contraseña no válidos.');
         const state = load(), live = state.users[user.id];
         if (!live || !live.active || live.status !== 'active' || live.sessionVersion !== user.sessionVersion || live.authentication !== user.authentication || JSON.stringify(live.verifier) !== JSON.stringify(user.verifier)) throw failure('SESSION_INVALID', 'La cuenta cambió. Inicia sesión otra vez.');
         const session = issue(state, live); commit(state); return persistSession(session);

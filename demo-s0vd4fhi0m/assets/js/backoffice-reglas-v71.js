@@ -318,8 +318,14 @@ function v71ForgivenessCapCard(){
 }
 function v71SaveForgivenessCap(){
  const api=v71StaffApi(),input=document.getElementById('v71CapInput'),status=document.getElementById('v71CapEstado');
- const value=typeof carteraParseAmountInput==='function'?carteraParseAmountInput(input&&input.value):Number(input&&input.value);
- try{const next=api.setForgivenessLimits(session,{leader:Number(value)});const text='Tope guardado: '+v71Money(next.leader)+'. Queda en el historial.';if(status)status.textContent=text;const cur=document.getElementById('v71CapActual');if(cur)cur.textContent=v71Money(next.leader);if(typeof toast==='function')toast(text);return {ok:true,leader:next.leader};}
+ let value;
+ try{
+  if(typeof configParseNumber==='function')value=configParseNumber(input&&input.value,{label:'el tope de condonación',min:0,max:1e9});
+  else{
+   const parsed=typeof carteraParseAmountInput==='function'?carteraParseAmountInput(input&&input.value):Number(input&&input.value);
+   value=Number(parsed);if(!Number.isFinite(value)||parsed===''||String(input&&input.value||'').trim()===''||/[eE]/.test(String(input&&input.value||'')))throw Error('Escribe el tope de condonación con números, sin notación científica (por ejemplo, no uses 1e3).');
+  }
+  const next=api.setForgivenessLimits(session,{leader:Number(value)});const text='Tope guardado: '+v71Money(next.leader)+'. Queda en el historial.';if(status)status.textContent=text;const cur=document.getElementById('v71CapActual');if(cur)cur.textContent=v71Money(next.leader);if(typeof toast==='function')toast(text);return {ok:true,leader:next.leader};}
  catch(error){if(status)status.textContent=error.message;if(typeof toast==='function')toast(error.message);return {ok:false,error:error.message};}
 }
 

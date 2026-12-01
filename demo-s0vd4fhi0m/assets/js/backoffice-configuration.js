@@ -5,6 +5,29 @@ const CONFIG_BASE=Object.freeze({extension15Rate:.03,extension15Minimum:300,exte
 const CONFIG_PRODUCT_RULES_SINCE='2026-11-30';
 const CONFIG_LEGACY_DEFAULTS=Object.freeze({settlementWaitMonths:6,globalReduceCuotaRecalcInterest:false,globalFirstShortCuota:'periodo_completo',defaultExtensionModality:'CORTA',globalFirstLongCuota:'periodo_completo',globalSettlementInterestOnOutstanding:false});
 const CONFIG_PRODUCT_RULE_KEYS=Object.freeze(['globalReduceCuotaRecalcInterest','globalFirstShortCuota','globalFirstLongCuota','globalSettlementInterestOnOutstanding','defaultExtensionModality','settlementWaitMonths','restructureWaitMonths','gerenteCondonacionDesdeInicio','gerenteCondonacionTope','gerenteCondonacionTopeIncluyeIva','kamPuedeCondonar','moratoryRateMultiplier']);
+
+// v72.5.4 (PZ-075): un número de configuración se escribe en claro; se rechazan vacío, 1e3, 0x, Infinity, negativos no permitidos y porcentajes escritos como 0.28.
+function configParseNumber(raw,options){
+ const opts=options&&typeof options==='object'?options:{};
+ const label=opts.label||'este campo';
+ const text=String(raw??'').trim();
+ if(!text)throw Error('Completa '+label+'.');
+ if(/[eE]|0x|Infinity|NaN/i.test(text))throw Error('Escribe '+label+' con números, sin notación científica (por ejemplo, no uses 1e3).');
+ const compact=text.replace(/\s+/g,'').replace(/^\$/,'').replace(/,/g,'');
+ if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(compact))throw Error('Escribe un número válido en '+label+'.');
+ const n=Number(compact);
+ if(!Number.isFinite(n))throw Error('Escribe un número válido en '+label+'.');
+ if(opts.integer&&!Number.isInteger(n))throw Error(label.charAt(0).toUpperCase()+label.slice(1)+' debe ser un número entero.');
+ if(opts.min!=null&&n<opts.min)throw Error(label.charAt(0).toUpperCase()+label.slice(1)+' no puede ser menor que '+opts.min+'.');
+ if(opts.max!=null&&n>opts.max)throw Error(label.charAt(0).toUpperCase()+label.slice(1)+' no puede ser mayor que '+opts.max+'.');
+ if(opts.percent){
+  if(n<0||n>100)throw Error('Escribe '+label+' en porcentaje, de 0 a 100 (por ejemplo 28, no 0.28).');
+  // 0.28 se toma como typo (debía ser 28). Un porcentaje legítimo muy chico (0.00001) sí se admite.
+  if(n>0&&n<1&&!/\.\d{3,}/.test(compact))throw Error('Escribe '+label+' en porcentaje (por ejemplo 28), no como decimal (0.28).');
+ }
+ return n;
+}
+
 function configHasProductStamp(p){return !!(p&&(p.productRulesStamp||(p.application&&p.application.productRulesStamp)||(p.offer&&p.offer.productRulesStamp)));}
 function configUsesNewProductDefaults(p,date){
  if(configHasProductStamp(p))return true;
@@ -154,8 +177,12 @@ function configField(key,label,value,disabled,help=''){
 }
 function configReadForm(){
  const get=id=>document.getElementById(id),patch={},number=key=>{
-  const raw=get('cfg-'+key).value;if(!String(raw).trim())throw Error('Completa '+CONFIG_LABELS[key].toLowerCase()+'.');
-  return key.endsWith('Rate')?Number(configShiftDecimal(raw,-2)):Number(raw);
+  const raw=get('cfg-'+key).value,label=(CONFIG_LABELS[key]||key).toLowerCase();
+  const integer=['prepayWaitMonths','settlementWaitMonths','restructureWaitMonths','preventiveExtensionMax'].includes(key);
+  const percent=key.endsWith('Rate');
+  const n=configParseNumber(raw,{label,integer,percent,min:(integer||key==='gerenteCondonacionTope'||key==='moratoryRateMultiplier')?0:undefined,max:key==='preventiveExtensionMax'?12:key==='moratoryRateMultiplier'?10:(integer?120:undefined)});
+  if(percent)return Number(configShiftDecimal(String(raw).trim().replace(/\s+/g,'').replace(/^\$/,'').replace(/,/g,''),-2));
+  return n;
  };
  if(configTab==='extensions'){
   for(const key of ['extension15Rate','extension15Minimum','extension30Rate','extension30Minimum','preventiveExtensionMax','preventiveFeeInsolutoRate','preventiveFeeGlobalRate'])patch[key]=number(key);
@@ -289,7 +316,7 @@ function renderSettings(){
  const scopeLabel={newonly:'Solo créditos nuevos',existing_new:'Créditos existentes y nuevos',selected:'Créditos seleccionados'};
  const history=`<h3>Historial de versiones · ${state.revision}</h3><p class="cfg-helper">Historial acumulativo, sin editar ni borrar versiones. Las vigencias futuras se conservan hasta su fecha.</p><details class="cfg-policy"><summary>Consultar reglas base</summary>${configRuleList(CONFIG_BASE)}<p>Los selectores de cada crédito se conservan.</p></details>${state.versions.slice().reverse().map(v=>`<article class="info cfg-history-version"><h4>${configEscape(v.id)} · vigencia ${configEscape(configDisplayDate(v.effectiveDate))}</h4><p>Autor: ${configEscape(v.createdBy)} · ${configEscape(configDisplayDate(v.createdAt))}</p><p>Alcance: ${configEscape(scopeLabel[v.scope])}</p>${configRuleList(v.patch)}${v.previousValues?`<p>Valor anterior: ${Object.entries(v.previousValues).map(([key,value])=>configEscape(CONFIG_LABELS[key]||key)+' '+configEscape(configDisplayValue(key,value))).join(' · ')}</p>`:''}<details><summary>Consultar alcance y reglas anteriores</summary><p>Seleccionados: ${v.selectedIds.map(configEscape).join(', ')||'—'} · excluidos: ${v.excludedIds.map(configEscape).join(', ')||'—'}</p><p>Reglas previas preservadas: ${(v.beforeRules||[]).length} créditos · IDs al activar: ${(v.affectedIds||[]).map(configEscape).join(', ')||'Ninguno'}</p>${(v.beforeRules||[]).map(snapshot=>`<section><h4>${configEscape(snapshot.creditId)}</h4>${configRuleList(snapshot.rules)}</section>`).join('')}</details><p>Referencia de autorización: ${configEscape(v.authorizationReference)||'No aplica: solo nuevos'}</p></article>`).join('')||'<p>Sin versiones personalizadas.</p>'}`;
  const section=sections[configTab]||sections.product,editable=['product','tax','payments','extensions'].includes(configTab);
- const crmCard=configCrmPage();
+ const crmCard=configCrmPage()+(globalThis.PulzzoV1&&typeof PulzzoV1.doctorReferralSettingsCard==='function'?PulzzoV1.doctorReferralSettingsCard():'');
  const mailCard=`<section class="cfg-area-card"><h3>Correo CRM</h3><p class="cfg-helper">La conexión de Gmail del CRM se configura en una pantalla separada y permanece inactiva hasta configurar el servicio. Aquí no se envían correos.</p><a class="btn btn-secondary btn-sm" href="crm.html">Abrir Correo CRM</a></section>`;
  const pruebasHistory=(configTab==='history'&&typeof modoPruebasHistoryHtml==='function')?modoPruebasHistoryHtml():'';
  const content=configTab==='staff'?'<div id="staffAdministration"></div>':configTab==='crm'?crmCard:configTab==='mail'?mailCard:configTab==='history'?(pruebasHistory+history):configTab==='pruebas'?(typeof carteraModoPruebasCard==='function'?carteraModoPruebasCard():''):['product','tax'].includes(configTab)?configProductsPage(rules,sections):`<section class="cfg-policy cfg-rules-card"><div class="cfg-rules-head"><div><h3>Reglas vigentes · solo consulta</h3><p class="cfg-helper">${section.intro}</p></div>${editable&&can('settings')?`<button type="button" class="btn btn-primary btn-sm" id="cfg-new-version" aria-controls="cfg-version-panel" aria-expanded="${configVersionOpen}" onclick="configOpenVersion(true)">Crear una nueva versión</button>`:''}</div>${(CONFIG_TAB_KEYS[configTab]||[]).length?`<dl class="cfg-current">${CONFIG_TAB_KEYS[configTab].map(key=>`<div><dt>${configEscape(CONFIG_LABELS[key])}</dt><dd>${configEscape(configDisplayValue(key,rules[key]))}</dd></div>`).join('')}</dl>`:''}<ul>${section.fixed.map(text=>`<li>${text}</li>`).join('')}</ul></section>${editable?`<section class="cfg-version-panel" id="cfg-version-panel" data-open="${configVersionOpen||!can('settings')?'1':'0'}">${configEditor(rules)}${can('settings')?'<div class="cfg-version-close"><button type="button" class="btn btn-secondary btn-sm" onclick="configOpenVersion(false)">Cerrar sin guardar</button></div>':''}</section>`:'<p class="pill pill-gray">Solo consulta</p>'}${section.pending?`<section class="cfg-pending"><h3>Pendiente · no disponible por ahora</h3><ul>${section.pending.map(text=>`<li>${text}</li>`).join('')}</ul></section>`:''}`;

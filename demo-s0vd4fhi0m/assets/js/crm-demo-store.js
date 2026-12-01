@@ -324,11 +324,16 @@
       if (input.referralToken) { const ref = referralFor(draft, input.referralToken, type); originalSource = 'kam_referral'; referringKam = ref.kamId; }
       else if (input.doctorReferralToken) {
         try {
+          const inspector = options && options.inspectDoctorReferral || (root && root.PulzzoV1 && root.PulzzoV1.inspectDoctorReferral);
           const resolver = options && options.resolveDoctorReferral || (root && root.PulzzoV1 && root.PulzzoV1.resolveDoctorReferral);
-          doctorLink = typeof resolver === 'function' ? resolver(String(input.doctorReferralToken), storage) : null;
-        } catch (ignore) { doctorLink = null; }
-        if (doctorLink && doctorLink.doctorId) { originalSource = 'doctor_referral'; referringKam = null; }
-        else doctorLink = null;
+          const inspected = typeof inspector === 'function' ? inspector(String(input.doctorReferralToken), storage) : null;
+          doctorLink = inspected && inspected.ok && inspected.referral ? inspected.referral : (typeof resolver === 'function' ? resolver(String(input.doctorReferralToken), storage) : null);
+          if (!(doctorLink && doctorLink.doctorId)) fail('invalid_doctor_referral', (inspected && inspected.message) || 'Este enlace de referido no es válido o ya no está disponible.');
+          originalSource = 'doctor_referral'; referringKam = null;
+        } catch (error) {
+          if (error && error.code === 'invalid_doctor_referral') throw error;
+          fail('invalid_doctor_referral', (error && error.message) || 'Este enlace de referido no es válido o ya no está disponible.');
+        }
       }
       else if (['referral', 'kam_referral'].includes(originalSource) || input.referringKam) fail('invalid_referral', 'El origen referido requiere un token DEMO válido.');
       if (!SOURCES.includes(originalSource)) fail('invalid_source', 'El origen del contacto no es válido.');
