@@ -345,7 +345,7 @@ function v71PortalData(p){
  try{if(typeof carteraAdvanceTarget==='function'){const row=carteraAdvanceTarget(p,typeof dispersionBusinessDateMX==='function'?dispersionBusinessDateMX():v71AccrualDate());if(row)out.advance={number:Number(row.number)||0,dueDate:v71RowDue(row),pending:v71Round(Math.max(v71Num(row.pendingAmount),0))};}}catch(error){}
  const receipts=(p.application&&Array.isArray(p.application.carteraReceipts)?p.application.carteraReceipts:Array.isArray(p.carteraReceipts)?p.carteraReceipts:[]);
  const titles={extension:'Recibo de extensión',anticipo:'Recibo de cuota por adelantado',reestructura:'Comprobante de reestructura',prepago:'Recibo de prepago',liquidacion:'Recibo de liquidación',pago:'Recibo de pago'};
- out.receipts=receipts.slice(-8).reverse().map(r=>({folio:String(r.folio||r.id||''),date:v71Date(r.date||r.appliedAt||r.at),title:String(titles[r.action]||r.title||'Recibo'),detail:r.action==='extension'&&r.extensionDetail&&/corta-30-v1$/.test(String(r.extensionDetail.rule||''))?(typeof carteraCortaLabel==='function'?carteraCortaLabel(p):'Corta, 30 días'):'',amount:v71Round(v71Num(r.amount||r.total))})).filter(r=>r.folio||r.amount);
+ out.receipts=receipts.slice().reverse().map(r=>({folio:String(r.folio||r.id||''),date:v71Date(r.date||r.appliedAt||r.at),title:String(titles[r.action]||r.title||'Recibo'),detail:r.action==='extension'&&r.extensionDetail&&/corta-30-v1$/.test(String(r.extensionDetail.rule||''))?(typeof carteraCortaLabel==='function'?carteraCortaLabel(p):'Corta, 30 días'):'',amount:v71Round(v71Num(r.amount||r.total))})).filter(r=>r.folio||r.amount);
  return out;
 }
 function v71WrapProjection(){

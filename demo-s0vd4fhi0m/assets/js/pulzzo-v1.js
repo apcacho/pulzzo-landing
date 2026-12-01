@@ -570,6 +570,11 @@
     if (!Number.isFinite(n)) return '$0.00';
     return n.toLocaleString('es-MX', {style:'currency', currency:'MXN'});
   }
+  function formatDate(value) {
+    const s = String(value || '').trim();
+    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? (m[3] + '/' + m[2] + '/' + m[1]) : s;
+  }
   // Received cuts for the verified shared holder stay in memory, outside the locked capture.
   const sharedDoctorCuts = new Map();
   function sharedDoctorEligible(storage, doctor) {
@@ -968,7 +973,7 @@
     if (which === 'pagos') {
       const report = doctorPayouts(storage, doctor);
       if (!report.available) return '<section class="v1-payouts"><h3>Mis pagos</h3><p class="v1-note" role="status">Actualiza tus pagos para consultar la información disponible en esta demo.</p></section>';
-      const list = report.upcoming.map(row => '<div class="v1-payment-item"><div><strong>' + esc(row.patient) + '</strong><span>' + esc(row.date || 'Fecha por definir') + (row.label ? ' · ' + esc(row.label) : '') + '</span></div><strong>' + esc(money(row.amount)) + '</strong></div>').join('');
+      const list = report.upcoming.map(row => '<div class="v1-payment-item"><div><strong>' + esc(row.patient) + '</strong><span>' + esc(formatDate(row.date) || 'Fecha por definir') + (row.label ? ' · ' + esc(row.label) : '') + '</span></div><strong>' + esc(money(row.amount)) + '</strong></div>').join('');
       return '<section class="v1-payouts"><h3>Mis pagos</h3><p class="v1-note">Demo · Actualizado el ' + esc(new Date(report.calculatedAt).toLocaleString('es-MX', {timeZone:'America/Mexico_City',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})) + '</p><div class="v1-payment-summary"><article><span>Pendiente</span><strong>' + esc(money(report.pending)) + '</strong></article><article><span>Pagado</span><strong>' + esc(money(report.paid)) + '</strong></article></div><h4>Próximos pagos</h4>' + (list ? '<div class="v1-payment-list">' + list + '</div>' : '<div class="v1-payment-empty"><strong>Sin pagos próximos</strong><p>Los pagos programados aparecerán aquí.</p></div>') + '</section>';
 
     }

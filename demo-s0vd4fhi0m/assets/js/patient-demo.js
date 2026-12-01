@@ -11,9 +11,18 @@
   'use strict';
   const costFactorsFlat=Object.freeze({6:.18,12:.28,18:.38,24:.48});
   const money=value=>Number(value||0).toLocaleString('es-MX',{style:'currency',currency:'MXN',minimumFractionDigits:2,maximumFractionDigits:2});
+  function ivaPercentLabel(ivaAmount,baseAmount){
+    const base=Number(baseAmount),iva=Number(ivaAmount);
+    if(!(base>0)||!Number.isFinite(iva)||iva<0)return 'IVA';
+    const pct=Math.round(iva/base*10000)/100;
+    const text=Number.isInteger(pct)?String(pct):String(pct);
+    return 'IVA '+text+'%';
+  }
   function parseAmount(value){
     if(typeof value==='number') return Number.isFinite(value)?value:0;
-    const n=Number(String(value||'').replace(/\s+a\s+\d+\s+meses\s*\.?$/i,'').replace(/[^0-9.-]/g,''));
+    const raw=String(value||'').replace(/\s+a\s+\d+\s+meses\s*\.?$/i,'').trim();
+    if(/e/i.test(raw)||/^[+-]?0x/i.test(raw)||/infinity/i.test(raw))return 0;
+    const n=Number(raw.replace(/[^0-9.-]/g,''));
     return Number.isFinite(n)?n:0;
   }
   function quote(amount,term){
@@ -177,7 +186,7 @@
     for(const key of patientLockedKeys)if(JSON.stringify(expected[key])!==JSON.stringify(after[key]))throw Error('Los datos enviados están bloqueados. Solo puedes corregir los campos observados por backoffice.');
     if(before.applicationId!==after.applicationId||before.applicationSubmitted&&!after.applicationSubmitted)throw Error('La solicitud enviada no puede reiniciarse desde una corrección.');
   }
-  return {patientCorrectionFields,patientSnapshot,patientSubmitted,assertPatientDataUnchanged,costFactorsFlat,money,parseAmount,quote,readStorage,scrubSecrets,scrubKnownStorage,normalizeDocuments,offerExpiryStatus,offerAvailable,resumeView,clearPostApproval,paymentSchedule,newPatientAccountId,migratePatientAccount};
+  return {patientCorrectionFields,patientSnapshot,patientSubmitted,assertPatientDataUnchanged,costFactorsFlat,money,ivaPercentLabel,parseAmount,quote,readStorage,scrubSecrets,scrubKnownStorage,normalizeDocuments,offerExpiryStatus,offerAvailable,resumeView,clearPostApproval,paymentSchedule,newPatientAccountId,migratePatientAccount};
 });
 
 /* v70 · D-10: solicitud-paciente.html abierta sin sesión. El script de la página ya redirige a

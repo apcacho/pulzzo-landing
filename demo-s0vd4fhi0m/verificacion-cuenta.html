@@ -176,9 +176,9 @@ if(new URLSearchParams(location.search).get("native")==="1"){PulzzoNativeRegistr
     if (!identity || (currentIdentity && currentIdentity !== identity)) {
       code.disabled = true;
       button.disabled = true;
-      showMessage(identity ? 'El registro local cambió. Vuelve al acceso demo antes de continuar.' : 'Primero crea un registro demo en este navegador. No se ha verificado ninguna cuenta.');
+      showMessage(identity ? 'El registro local cambió. Vuelve al acceso antes de continuar.' : 'Primero crea un registro en este navegador. No se ha verificado ninguna cuenta.');
       nextLink.href = identity ? 'login-paciente.html' : 'registro-paciente.html';
-      nextLink.textContent = identity ? 'Volver al acceso demo' : 'Crear registro demo';
+      nextLink.textContent = identity ? 'Volver al acceso' : 'Crear registro';
       return false;
     }
     currentIdentity = identity;
@@ -186,9 +186,9 @@ if(new URLSearchParams(location.search).get("native")==="1"){PulzzoNativeRegistr
       code.disabled = true;
       button.disabled = true;
       finished = true;
-      showMessage('Este paso de la demo ya está completo. Puedes continuar tu avance guardado.', true);
+      showMessage('Este paso ya está completo. Puedes continuar tu avance guardado.', true);
       nextLink.href = destination();
-      nextLink.textContent = 'Continuar solicitud demo';
+      nextLink.textContent = 'Continuar solicitud';
       return false;
     }
     return true;
@@ -230,7 +230,7 @@ if(new URLSearchParams(location.search).get("native")==="1"){PulzzoNativeRegistr
       button.disabled = true;
       storage.setItem('pulzzo_verified', 'true');
       finished = true;
-      showMessage('Paso demo completo. Continuamos con tu solicitud de ejemplo.', true);
+      showMessage('Verificación completa. Continuamos con tu solicitud de ejemplo.', true);
       window.location.href = destination();
     } catch (error) {
       button.disabled = false;
@@ -238,7 +238,7 @@ if(new URLSearchParams(location.search).get("native")==="1"){PulzzoNativeRegistr
     }
   });
   document.getElementById('resend').addEventListener('click', function () {
-    if (!finished) showMessage('El código demo es 123456. No se envían correos, SMS ni mensajes de WhatsApp.', true);
+    if (!finished) showMessage('El código de ejemplo es 123456. No se envían correos, SMS ni mensajes de WhatsApp.', true);
   });
 })();
 

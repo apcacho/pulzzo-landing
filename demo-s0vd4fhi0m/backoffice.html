@@ -4300,7 +4300,7 @@ function staffOfferCandidateAllowed(original,candidate){
   if(!decision&&(candidate.application?.offerAccepted&&!original.application?.offerAccepted||candidate.application?.offerRejected&&!original.application?.offerRejected||financialOfferLocked(candidate)||['aceptada','aceptado','accepted','rechazada','rejected'].includes(String(candidate.offer?.status||'').toLowerCase())))return false;
   if(candidate.application?.applicationStatus!==original.application?.applicationStatus&&!['oferta_borrador','oferta_enviada',...(decision?['oferta_aceptada','offer_rejected_by_client']:[])].includes(candidate.application?.applicationStatus))return false;
   if(!staffChangesOnly(original,candidate,['offer','application','offerHistory']))return false;
-  const allowed=['amount','doctorId','doctorName','doctorWhatsApp','originalProcedureRequest','procedure','procedureCost','procedureCosts','procedureProviderAssignments','procedureProviderContacts','procedureProviderIds','procedureProviders','procedures','providerDispersions','providerId','requestedAmount','amountToDisperse','annualInterestRate','applicationStatus','approvedAmount','initialInstallments','initialPaymentRequired','initialPaymentsRequired','initialRequiredPeriods','interestCalculationBase','offerAccepted','offerReady','offerRejected','offerRejectedAt','openingFeeAmount','openingFeeMode','openingFeeRate','ordinaryAnnualRate','patientProcedureAmount','paymentAmountPerPeriod','monthlyPayment','paymentCalendarSignature','paymentCalendarType','paymentDayOption','paymentDays','paymentFrequency','procedureAmount','providerBaseAmount','providerExtraAmount','stage','termMonths','totalFinancedAmount','upfrontOpeningFeeDue','openingFeeBaseAmount','openingFeeIvaAmount','openingFeeTaxVersion','openingFeeTaxReviewPending','openingFeeUpfrontPaid','commercialSpread','pulzzoCommercialFee','contractReady','amortizationReady'];
+  const allowed=['amount','doctorId','doctorName','doctorWhatsApp','originalProcedureRequest','procedure','procedureCost','procedureCosts','procedureProviderAssignments','procedureProviderContacts','procedureProviderIds','procedureProviders','procedures','providerDispersions','providerId','requestedAmount','amountToDisperse','annualInterestRate','applicationStatus','approvedAmount','initialInstallments','initialPaymentRequired','initialPaymentsRequired','initialRequiredPeriods','interestCalculationBase','offerAccepted','offerReady','offerRejected','offerRejectedAt','openingFeeAmount','openingFeeMode','openingFeeRate','ordinaryAnnualRate','patientProcedureAmount','paymentAmountPerPeriod','monthlyPayment','paymentCalendarSignature','paymentCalendarType','paymentDayOption','paymentDays','paymentFrequency','procedureAmount','providerBaseAmount','providerExtraAmount','stage','termMonths','totalFinancedAmount','upfrontOpeningFeeDue','openingFeeBaseAmount','openingFeeIvaAmount','openingFeeTaxVersion','openingFeeTaxReviewPending','openingFeeUpfrontPaid','commercialSpread','pulzzoCommercialFee','contractReady','amortizationReady','productRulesStamp'];
   if(!staffChangesOnly(original.application||{},candidate.application||{},allowed))return false;
   if(candidate.application?.openingFeeUpfrontPaid===true&&original.application?.openingFeeUpfrontPaid!==true)return false;
   // Quoted payouts are only plans; an offer commit may never mark them released.
@@ -6138,7 +6138,7 @@ function saveProcedureEdit(patientId,rowCount){
   const proceduresText=($('#editProcProcedures')?.value||'').trim();
   const procedures=proceduresText?proceduresText.split(',').map(x=>x.trim()).filter(Boolean):[];
   const otherProcedure=($('#editProcOtherProcedure')?.value||'').trim();
-  const requestedAmount=Number(($('#editProcRequestedAmount')?.value||'0').replace(/[^0-9.]/g,''))||0;
+  const requestedAmount=dispersionNumber($('#editProcRequestedAmount')?.value,0);
 
   a.patientRecipient={isForApplicant,borrowerName,patientName,relationship,relationshipDetail,relationshipOther};
   a.isForApplicant=isForApplicant;
@@ -6178,7 +6178,7 @@ function saveProcedureEdit(patientId,rowCount){
     if(!proc)continue;
     const provider=($('#editProcProvider'+i)?.value||'').trim();
     const contact=($('#editProcContact'+i)?.value||'').trim();
-    const cost=Number(($('#editProcCost'+i)?.value||'0').replace(/[^0-9.]/g,''))||0;
+    const cost=dispersionNumber($('#editProcCost'+i)?.value,0);
     const useMainProvider=($('#editProcUseMain'+i)?.value||'false')==='true';
     editedProcedures.push(proc);
     const providerId=useMainProvider?a.doctorId:($('#editProcProviderId'+i)?.value||'').trim();
@@ -7309,8 +7309,10 @@ function renderOfferMetric(label,value){
   return `<div class="patient-offer-info"><small>${label}</small><strong>${value===undefined||value===null||value===''?'No especificado':String(value)}</strong></div>`;
 }
 function parseOfferNumber(value){
-  if(value===undefined||value===null)return 0;
-  const cleaned=String(value).replace(/[^0-9.-]/g,'');
+  if(value===undefined||value===null||value==='')return 0;
+  const raw=String(value).trim();
+  if(/e/i.test(raw)||/^[+-]?0x/i.test(raw)||/infinity/i.test(raw))return NaN;
+  const cleaned=raw.replace(/[^0-9.-]/g,'');
   const num=Number(cleaned);
   return Number.isFinite(num)?num:0;
 }
@@ -7680,7 +7682,8 @@ function refreshOfferCalculations(){
   });
   const totalEl=document.getElementById('offerProceduresTotal'); if(totalEl)totalEl.textContent=fmtMoney(total);
   const openingRate=normalizePercentRate(document.getElementById('offerOpeningFee')?.value,0.05,'percent');
-  const openingFeeAmount=openingFeeTaxBreakdown(db.patients.find(x=>x.id===selectedPatientId),roundToCents(total*openingRate)).openingFeeAmount;
+  const currentPatient=db.patients.find(x=>x.id===selectedPatientId)||{};
+  const openingFeeAmount=openingFeeTaxBreakdown(currentPatient,roundToCents(total*openingRate)).openingFeeAmount;
   const openingFeeMode=document.getElementById('offerOpeningFeeMode')?.value||'upfront';
   const totalFinanced=roundToCents(openingFeeMode==='financed'?total+openingFeeAmount:total);
   const payout=roundToCents(Math.min(total,Math.max(0,parseOfferNumber(document.getElementById('offerProviderBaseAmount')?.value))+Math.max(0,parseOfferNumber(document.getElementById('offerProviderExtraAmount')?.value))));
@@ -7696,7 +7699,6 @@ function refreshOfferCalculations(){
   if(manualNote)manualNote.style.display='none';
   calculateOfferMonthlyPayment(false);
   const monthly=parseOfferNumber(document.getElementById('offerMonthlyPayment')?.value);
-  const currentPatient=db.patients.find(x=>x.id===selectedPatientId)||{};
   const payCfg=dispersionNormalizePaymentConfig(currentPatient);
   const paymentFrequency=payCfg.paymentFrequency||'monthly';
   const paymentDayOption=normalizePaymentDayOption(payCfg.paymentDayOption,paymentFrequency);
@@ -7719,7 +7721,7 @@ function refreshOfferCalculations(){
   const set=(id,val)=>{const el=document.getElementById(id);if(el)el.textContent=val;};
   set('previewProcedureAmount',total?fmtMoney(total):'No especificado');
   set('previewOpeningFeeAmount',fmtMoney(openingFeeAmount));
-  const feeBase=roundToCents(total*openingRate);set('previewOpeningFeeTaxNotice',`Comisión base ${fmtMoney(feeBase)} + IVA 16% ${fmtMoney(roundToCents(feeBase*.16))} = ${fmtMoney(openingFeeAmount)}. El IVA no se aplica al capital del procedimiento.`);set('openingFeeTaxNotice',`Comisión base ${fmtMoney(feeBase)} + IVA 16% ${fmtMoney(roundToCents(feeBase*.16))} = ${fmtMoney(openingFeeAmount)}. El IVA no se aplica al capital del procedimiento.`);
+  const feeBase=roundToCents(total*openingRate);const feeTax=openingFeeTaxBreakdown(currentPatient,feeBase);const feeIvaLabel=openingFeeIvaPercentLabel(feeTax.openingFeeBaseAmount?roundToCents(feeTax.openingFeeIvaAmount/feeTax.openingFeeBaseAmount*100)/100:openingFeeIvaRate(currentPatient));const feeNotice=`Comisión base ${fmtMoney(feeBase)} + ${feeIvaLabel} ${fmtMoney(feeTax.openingFeeIvaAmount)} = ${fmtMoney(feeTax.openingFeeAmount)}. El IVA no se aplica al capital del procedimiento.`;set('previewOpeningFeeTaxNotice',feeNotice);set('openingFeeTaxNotice',feeNotice);
   set('previewOpeningFeeMode',openingFeeModeLabel(openingFeeMode));
   set('previewDisperseAmount',fmtMoney(payout));
   set('previewApprovedAmount',parseOfferNumber(approved?.value)?fmtMoney(parseOfferNumber(approved.value)):'No especificado');
@@ -8275,7 +8277,9 @@ function renderContractTab(p){
 function dispersionNumber(value,fallback=0){
   if(value===null||value===undefined||value==='')return fallback;
   if(typeof value==='number'&&Number.isFinite(value))return value;
-  const clean=String(value).replace(/[^0-9.-]/g,'');
+  const raw=String(value).trim();
+  if(/e/i.test(raw)||/^[+-]?0x/i.test(raw)||/infinity/i.test(raw))return fallback;
+  const clean=raw.replace(/[^0-9.-]/g,'');
   const n=Number(clean);
   return Number.isFinite(n)?n:fallback;
 }
@@ -8365,6 +8369,22 @@ function dispersionStoredMoney(...values){
   const valid=numeric&&Number.isFinite(Number(raw))&&Number(raw)>=0&&Math.abs(Number(raw)-roundToCents(Number(raw)))<0.0000001;
   return {present:true,value:valid?roundToCents(Number(raw)):null,invalid:!valid};
 }
+function openingFeeIvaRate(p,date){
+  try{
+    const rules=typeof configResolveRules==='function'?configResolveRules(p,date):(typeof dispersionIvaRules==='function'?dispersionIvaRules(p,date):null);
+    // Number(null) is 0; only a present ivaRate (including 0%) is used. Missing rules stay at 16%.
+    if(rules&&rules.ivaRate!=null&&rules.ivaRate!==''){
+      const rate=Number(rules.ivaRate);
+      if(Number.isFinite(rate)&&rate>=0)return rate;
+    }
+  }catch(error){}
+  return 0.16;
+}
+function openingFeeIvaPercentLabel(rate){
+  const pct=Math.round((Number(rate)||0)*10000)/100;
+  const text=Number.isInteger(pct)?String(pct):String(pct);
+  return 'IVA '+text+'%';
+}
 function openingFeeTaxBreakdown(p,baseAmount){
   const a=p?.application||{},o=p?.offer||{},historical=dispersionHasPostedFinancialTerms(p);
   const versions=[o.openingFeeTaxVersion,a.openingFeeTaxVersion].filter(value=>value!==undefined&&value!==null&&value!=='');
@@ -8384,13 +8404,14 @@ function openingFeeTaxBreakdown(p,baseAmount){
     const issue=total===null||base===null||vat===null||base<0||vat<0||Math.abs(roundToCents(base+vat)-total)>0.005||(recorded&&Math.abs(roundToCents(base*0.16)-vat)>0.005);
     return {openingFeeBaseAmount:base,openingFeeIvaAmount:vat,openingFeeAmount:total,openingFeeTaxVersion:recorded?1:0,openingFeeTaxReviewPending:!recorded,openingFeeAmountReviewPending:issue};
   }
-  const enabled=recorded||!historical,base=roundToCents(baseAmount),vat=enabled?roundToCents(base*0.16):0;
+  const enabled=recorded||!historical,base=roundToCents(baseAmount),ivaRate=openingFeeIvaRate(p),vat=enabled?roundToCents(base*ivaRate):0;
   return {openingFeeBaseAmount:base,openingFeeIvaAmount:vat,openingFeeAmount:roundToCents(base+vat),openingFeeTaxVersion:enabled?1:0,openingFeeTaxReviewPending:!enabled};
 }
 function openingFeeTaxNotice(p){
   const b=normalizeFinancialBreakdown(p);
   if(b.financialTermsReviewPending)return 'Revisión contable requerida: las condiciones registradas no concilian entre procedimiento, comisión, IVA y monto financiado. Se conservan los importes guardados y se bloquean nuevos cobros y dispersión hasta conciliarlos.';
-  return b.openingFeeTaxReviewPending?'Condiciones históricas conservadas: la comisión registrada no desglosa IVA. Requiere revisión fiscal y migración autorizada; no se recalcula automáticamente.':`Comisión base ${fmtMoney(b.openingFeeBaseAmount)} + IVA 16% ${fmtMoney(b.openingFeeIvaAmount)} = ${fmtMoney(b.openingFeeAmount)}. El IVA grava la comisión, no el capital del procedimiento. Si se financia, base e IVA se incorporan al monto financiado.`;
+  const ivaRate=b.openingFeeBaseAmount?roundToCents(b.openingFeeIvaAmount/b.openingFeeBaseAmount*100)/100:openingFeeIvaRate(p);
+  return b.openingFeeTaxReviewPending?'Condiciones históricas conservadas: la comisión registrada no desglosa IVA. Requiere revisión fiscal y migración autorizada; no se recalcula automáticamente.':`Comisión base ${fmtMoney(b.openingFeeBaseAmount)} + ${openingFeeIvaPercentLabel(ivaRate)} ${fmtMoney(b.openingFeeIvaAmount)} = ${fmtMoney(b.openingFeeAmount)}. El IVA grava la comisión, no el capital del procedimiento. Si la comisión se incluye en el crédito, base e IVA se incorporan al monto del crédito.`;
 }
 function normalizeFinancialBreakdown(p){
   const a=p?.application||{}, o=p?.offer||{};
@@ -10087,7 +10108,7 @@ function dispersionValidateContractedQuote(p,date){
   const error=dispersionContractedScheduleIssue(p,date);if(error)return {error};
   const candidate=JSON.parse(JSON.stringify(p));candidate.application={...candidate.application,dispersionDate:date,disbursedAt:date};candidate.contract={...candidate.contract,signedAt:p.offer.contractedSchedule.startDate};candidate.paymentSchedule=[];
   const rows=dispersionBuildSchedule(candidate),q=p.offer.contractedSchedule;
-  if(rows.length!==q.numberOfPeriods||rows.some((r,i)=>r.capital<=0||(i<rows.length-1&&Math.abs(r.payment-q.regularPayment)>0.005))||rows.at(-1).payment>q.regularPayment+0.011)return {error:'Revisión requerida: la cuota aceptada no amortiza el crédito en el calendario contratado. No se modificó cuota ni plazo.'};
+  if(rows.length!==q.numberOfPeriods||rows.some((r,i)=>r.capital<=0||(i<rows.length-1&&Math.abs(r.payment-q.regularPayment)>0.005))||rows.at(-1).payment>q.regularPayment+0.02)return {error:'Revisión requerida: la cuota aceptada no amortiza el crédito en el calendario contratado. No se modificó cuota ni plazo.'};
   return {rows};
 }
 
@@ -10874,7 +10895,8 @@ function dispersionEarlySettlementHtml(p){
 function dispersionSimulateEarlySettlement(){
   if(!staffCanSimulateSettlement()){toast('Tu rol no permite calcular esta simulación.');return false;}
   const p=contractSelectedPatient(); if(!p)return;
-  const date=document.getElementById('earlySettlementCalculationDate')?.value||dispersionBusinessDateMX();
+  const date=dispersionReadPaymentDate(null,'earlySettlementCalculationDate');
+  const dateError=dispersionInvalidDateMessage(date);if(dateError){toast(dateError);return false;}
   if(!dispersionCanSimulateEarlySettlement(p,date)){toast('La liquidación anticipada estará disponible a partir de la fecha habilitada por la configuración vigente.');return;}
   const originalScheduleSignature=JSON.stringify(p.paymentSchedule||[]);
   const simulation=dispersionCalculateEarlySettlement(p,date);
@@ -10923,7 +10945,7 @@ function dispersionSetPaymentTargetOptions(type){
   const target=document.getElementById('dispersionPaymentTarget');
   if(!target||!p)return;
   const rows=dispersionEnsureSchedule(p);
-  target.innerHTML=dispersionPaymentTargetOptions(rows,type,document.getElementById('dispersionPaymentDate')?.value||dispersionBusinessDateMX());
+  const targetDate=dispersionReadPaymentDate(null);target.innerHTML=dispersionPaymentTargetOptions(rows,type,/^\d{4}-\d{2}-\d{2}$/.test(targetDate)?targetDate:dispersionBusinessDateMX());
   target.disabled=target.disabled||type==='early_liquidation';
 }
 function dispersionSelectPaymentRow(rowId){
@@ -10961,7 +10983,9 @@ function dispersionUpdatePaymentTypeUI(){
   const applyLiquidationBtn=document.getElementById('earlySettlementApplyButton');
   const target=document.getElementById('dispersionPaymentTarget');
   const liquidated=dispersionIsCreditLiquidated(p);
-  const paymentDate=document.getElementById('dispersionPaymentDate')?.value||dispersionBusinessDateMX();
+  const paymentDateRaw=dispersionReadPaymentDate(null);
+  const paymentDateValid=!dispersionInvalidDateMessage(paymentDateRaw);
+  const paymentDate=paymentDateValid?paymentDateRaw:dispersionBusinessDateMX();
   if(copy)copy.textContent=liquidated?'Este crédito ya fue liquidado anticipadamente. No se pueden aplicar nuevos pagos.':dispersionPaymentTypeCopy(type,p);
   const prepayBox=document.getElementById('dispersionPrepayEffectBox');
   if(prepayBox)prepayBox.style.display=type==='capital_prepay'?'block':'none';
@@ -10978,7 +11002,7 @@ function dispersionUpdatePaymentTypeUI(){
   const retrospective=paymentDate<dispersionBusinessDateMX();
   const reasonField=document.getElementById('dispersionRetrospectiveReasonField');
   if(reasonField)reasonField.style.display=retrospective?'':'none';
-  const dateBlocked=paymentDate>dispersionBusinessDateMX()||(retrospective&&(!can('settings')||!String(document.getElementById('dispersionRetrospectiveReason')?.value||'').trim()));
+  const dateBlocked=!paymentDateValid||paymentDate>dispersionBusinessDateMX()||(retrospective&&(!can('settings')||!String(document.getElementById('dispersionRetrospectiveReason')?.value||'').trim()));
   const earlyValidation=type==='early_liquidation'?dispersionCanApplyEarlySettlement(p,amount,paymentDate):{ok:false};
   if(btn){
     const blocked=liquidated||dateBlocked||(type==='capital_prepay'&&!dispersionCanPrepayOrLiquidate(p,paymentDate))||(type==='early_liquidation'&&!earlyValidation.ok);
@@ -11219,6 +11243,23 @@ function dispersionApplyUpfrontOpeningFeePayment(p,amount,date,reference,method,
   return true;
 }
 
+function dispersionReadPaymentDate(input,fieldId){
+  const id=fieldId||'dispersionPaymentDate';
+  if(input){
+    if(Object.prototype.hasOwnProperty.call(input,'date'))return String(input.date==null?'':input.date).trim();
+    return dispersionBusinessDateMX();
+  }
+  return String(document.getElementById(id)?.value||'').trim();
+}
+function dispersionInvalidDateMessage(date){
+  if(typeof carteraDateInputError==='function'){
+    const err=carteraDateInputError(date);
+    if(err)return err;
+  }
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date||'')))return 'La fecha no es válida. Escríbela como DD/MM/AAAA, por ejemplo 15/11/2026.';
+  return '';
+}
+
 function dispersionApplyPayment(input=null,options={}){
   const notify=message=>{if(typeof options.onError==='function')options.onError(message);if(!options.preview&&!options.quiet)toast(message);};
   if(!requireCapability('registerPayments'))return false;
@@ -11228,13 +11269,17 @@ function dispersionApplyPayment(input=null,options={}){
   if(input?.settlementQuote)options={...options,settlementQuote:input.settlementQuote};
   options={...options,retrospectiveReason:input?.retrospectiveReason??options.retrospectiveReason??document.getElementById('dispersionRetrospectiveReason')?.value??''};
   if(dispersionIsCreditLiquidated(p)){notify('Este crédito ya fue liquidado anticipadamente. No se pueden aplicar nuevos pagos.');return;}
-  const amount=dispersionNumber(input?input.amount:document.getElementById('dispersionPaymentAmount')?.value,0);
+  const amountRaw=input?input.amount:document.getElementById('dispersionPaymentAmount')?.value;
+  const amountError=typeof carteraAmountInputError==='function'?carteraAmountInputError(amountRaw):'';
+  if(amountError){notify(amountError);return;}
+  const amount=dispersionNumber(amountRaw,0);
   if(!amount||amount<=0){notify('Captura un monto válido para aplicar el pago.');return;}
   const paymentType=((input?input.type:document.getElementById('dispersionPaymentType')?.value)||'ordinary').trim();
-  if(paymentType==='commission_upfront'){const date=(input?input.date:document.getElementById('dispersionPaymentDate')?.value)||dispersionBusinessDateMX(); const reference=(((input?input.reference:document.getElementById('dispersionPaymentReference')?.value)||'').trim()||''); const method=((input?input.method:document.getElementById('dispersionPaymentMethod')?.value)||'SPEI').trim(); return dispersionApplyUpfrontOpeningFeePayment(p,amount,date,reference,method,options);}
-  if(paymentType==='capital_prepay'){const date=(input?input.date:document.getElementById('dispersionPaymentDate')?.value)||dispersionBusinessDateMX(); const reference=(((input?input.reference:document.getElementById('dispersionPaymentReference')?.value)||'').trim()||''); const method=((input?input.method:document.getElementById('dispersionPaymentMethod')?.value)||'SPEI').trim(); return dispersionApplyCapitalPrepayment(p,amount,date,reference,method,options);}
-  if(paymentType==='early_liquidation'){const date=(input?input.date:document.getElementById('dispersionPaymentDate')?.value)||dispersionBusinessDateMX(); const reference=(((input?input.reference:document.getElementById('dispersionPaymentReference')?.value)||'').trim()||''); const method=((input?input.method:document.getElementById('dispersionPaymentMethod')?.value)||'SPEI').trim(); return dispersionApplyEarlySettlement(p,amount,date,reference,method,options);}
-  const date=(input?input.date:document.getElementById('dispersionPaymentDate')?.value)||dispersionBusinessDateMX();
+  const date=dispersionReadPaymentDate(input);
+  const dateError=dispersionInvalidDateMessage(date);if(dateError){notify(dateError);return;}
+  if(paymentType==='commission_upfront'){const reference=(((input?input.reference:document.getElementById('dispersionPaymentReference')?.value)||'').trim()||''); const method=((input?input.method:document.getElementById('dispersionPaymentMethod')?.value)||'SPEI').trim(); return dispersionApplyUpfrontOpeningFeePayment(p,amount,date,reference,method,options);}
+  if(paymentType==='capital_prepay'){const reference=(((input?input.reference:document.getElementById('dispersionPaymentReference')?.value)||'').trim()||''); const method=((input?input.method:document.getElementById('dispersionPaymentMethod')?.value)||'SPEI').trim(); return dispersionApplyCapitalPrepayment(p,amount,date,reference,method,options);}
+  if(paymentType==='early_liquidation'){const reference=(((input?input.reference:document.getElementById('dispersionPaymentReference')?.value)||'').trim()||''); const method=((input?input.method:document.getElementById('dispersionPaymentMethod')?.value)||'SPEI').trim(); return dispersionApplyEarlySettlement(p,amount,date,reference,method,options);}
   const reference=(((input?input.reference:document.getElementById('dispersionPaymentReference')?.value)||'').trim()||'');
   const method=((input?input.method:document.getElementById('dispersionPaymentMethod')?.value)||'SPEI').trim();
   const target=((input?input.target:document.getElementById('dispersionPaymentTarget')?.value)||'auto').trim();
@@ -11796,7 +11841,7 @@ function operationalEventTime(event){
 function renderHistoryTab(p){
   const events=entityHistoryEvents(p);
   if(!events.length)return `<div class="patient-procedure-ok">Sin historial operativo.</div>`;
-  return `<div class="activity-list">${events.map(e=>`<div class="activity-item"><b>${escapeHtml(e.action||e.title||e.type||'Evento')}</b><span>${escapeHtml(e.comment||e.text||e.description||'')}</span><small>${escapeHtml(formatMaybeDate(e.createdAt||e.at||e.date))}</small></div>`).join('')}</div>`;
+  return `<div class="activity-list">${events.map(e=>`<div class="activity-item"><b>${escapeHtml((typeof carteraMailDisplayLabel==='function'?carteraMailDisplayLabel(e.action||e.title||e.type||'Evento'):(e.action||e.title||e.type||'Evento')))}</b><span>${escapeHtml(e.comment||e.text||e.description||'')}</span><small>${escapeHtml(formatMaybeDate(e.createdAt||e.at||e.date))}</small></div>`).join('')}</div>`;
 }
 function patientProgressStatus(p,key){
   const a=p.application||{};
@@ -11896,7 +11941,7 @@ function info(k,v,full=false){return `<div class="info ${full?'info-full':''}"><
 function escapeHtml(s){return String(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
 function escapeAttr(s){return String(s||'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]))}
 function docHtml(kind,ownerId){return d=>`<div class="doc-card" data-queue-doc-id="${escapeAttr(d.id||'')}"><div><h4>${escapeHtml(d.type||'Documento')} ${docStatusPill(d.status)}</h4>${d.fileName?`<p>${escapeHtml(d.fileName)}</p>`:''}${d.uploadedBy?`<p>Cargado por ${escapeHtml(d.uploadedBy)} · ${escapeHtml(d.uploadedAt||'Fecha no disponible')}</p>`:''}${d.rejectionReason?`<div class="preview">Motivo: ${escapeHtml(d.rejectionReason)}</div>`:''}</div><div class="doc-actions"><button class="btn btn-sm btn-secondary" onclick="openDocumentReview('${kind}','${escapeProcedureValue(ownerId)}','${escapeProcedureValue(d.id)}')">Revisar</button></div></div>`}
-function eventHtml(e){return `<div class="event"><div></div><div class="event-card"><small>${pzEsc(e.at)} · ${pzEsc(e.user)} · ${pzEsc(e.role)}</small><br><strong>${pzEsc(e.action)}</strong><p>${pzEsc(e.entity||'')}${e.comment?' · '+pzEsc(e.comment):''}</p></div></div>`}
+function eventHtml(e){const label=v=>typeof carteraMailDisplayLabel==='function'?carteraMailDisplayLabel(v):v;return `<div class="event"><div></div><div class="event-card"><small>${pzEsc(e.at)} · ${pzEsc(e.user)} · ${pzEsc(e.role)}</small><br><strong>${pzEsc(label(e.action))}</strong><p>${pzEsc(e.entity||'')}${e.comment?' · '+pzEsc(label(e.comment)):''}</p></div></div>`}
 
 function patientImmutableIdentity(p){
   const pt=p?.patient||{},a=p?.application||{};
@@ -12568,7 +12613,7 @@ function renderHistoryBody(){
   const f=historyFilters,invalid=f.from&&f.to&&f.from>f.to,rows=invalid?[]:(db.audit||[]).filter(historyMatches),pages=Math.max(1,Math.ceil(rows.length/30));f.page=Math.min(Math.max(1,f.page),pages);
   const slice=rows.slice((f.page-1)*30,f.page*30);
   $('#historyCount').textContent=invalid?'La fecha Desde debe ser anterior o igual a Hasta.':`${rows.length} de ${(db.audit||[]).length} eventos. Las fechas no registradas no se incluyen al filtrar por fecha.`;
-  $('#historyRows').innerHTML=slice.map((e,i)=>`<article class="operational-history-card"><small>${escapeHtml(e.at||e.createdAt||'Sin fecha registrada')} · ${escapeHtml(e.user||'Usuario no registrado')} · ${escapeHtml(e.role||'')}</small><h3>${escapeHtml(e.action||'Acción no registrada')}</h3><p>${escapeHtml(e.entity||'Sin entidad')}${e.comment?' · '+escapeHtml(e.comment):''}</p>${Array.isArray(e.changes)&&e.changes.length?`<dl>${e.changes.filter(c=>operationalChangeLabels[c.field]).map(c=>`<dt>${escapeHtml(operationalChangeLabels[c.field])}</dt><dd>Antes: ${escapeHtml(operationalChangeValue(c.field,c.previous))}<br>Después: ${escapeHtml(operationalChangeValue(c.field,c.next))}</dd>`).join('')}</dl>`:'<p class="muted">Sin detalle anterior/posterior registrado.</p>'}<button class="btn btn-sm btn-secondary" data-history-index="${i}" ${!historyTarget(e)?'disabled':''}>${historyTarget(e)?'Ver expediente':'Expediente no disponible'}</button></article>`).join('')||'<div class="empty">Sin eventos con estos filtros.</div>';
+  $('#historyRows').innerHTML=slice.map((e,i)=>`<article class="operational-history-card"><small>${escapeHtml(e.at||e.createdAt||'Sin fecha registrada')} · ${escapeHtml(e.user||'Usuario no registrado')} · ${escapeHtml(e.role||'')}</small><h3>${escapeHtml((typeof carteraMailDisplayLabel==='function'?carteraMailDisplayLabel(e.action||'Acción no registrada'):(e.action||'Acción no registrada')))}</h3><p>${escapeHtml(e.entity||'Sin entidad')}${e.comment?' · '+escapeHtml(e.comment):''}</p>${Array.isArray(e.changes)&&e.changes.length?`<dl>${e.changes.filter(c=>operationalChangeLabels[c.field]).map(c=>`<dt>${escapeHtml(operationalChangeLabels[c.field])}</dt><dd>Antes: ${escapeHtml(operationalChangeValue(c.field,c.previous))}<br>Después: ${escapeHtml(operationalChangeValue(c.field,c.next))}</dd>`).join('')}</dl>`:'<p class="muted">Sin detalle anterior/posterior registrado.</p>'}<button class="btn btn-sm btn-secondary" data-history-index="${i}" ${!historyTarget(e)?'disabled':''}>${historyTarget(e)?'Ver expediente':'Expediente no disponible'}</button></article>`).join('')||'<div class="empty">Sin eventos con estos filtros.</div>';
   $('#historyPage').textContent=`Página ${f.page} de ${pages}`;$('#historyPrev').disabled=f.page<=1;$('#historyNext').disabled=f.page>=pages;
   $('#historyRows').onclick=e=>{const b=e.target.closest('button[data-history-index]');if(!b||b.disabled)return;const event=slice[Number(b.dataset.historyIndex)],target=event&&historyTarget(event);if(!target)return;
     if(target.kind==='patient'){setView('patients');selectedPatientId=target.ref;patientRequestMode='detail';patientTab='resumen';renderPatients();}else{selectedProviderId=target.ref;providerTab='resumen';providerOriginView=providerViewFor(target.record);setView(providerOriginView,{providerDetail:true});}
@@ -13306,5 +13351,5 @@ document.addEventListener('DOMContentLoaded',()=>{
   try{session=staffAccess?.getSession()||null;if(session){$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden');initApp();}}catch(error){session=null;staffShowLoggedOut();}
 });
 </script>
-<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.0</aside></body>
+<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.1</aside></body>
 </html>

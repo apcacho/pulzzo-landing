@@ -52,7 +52,7 @@ function readReviewStatus(ctx,storage,office){
  if(!office||typeof office.readSubmittedRecord!=='function')throw Error('No está disponible la consulta del estado del perfil.');
  const record=office.readSubmittedRecord(storage,exp);
  if(!record)return 'En revisión';
- return ({aprobado:'Aprobado',approved:'Aprobado',rechazado:'Rechazado',rejected:'Rechazado',correccion:'Corrección requerida',correction_required:'Corrección requerida'})[record.applicationStatus]||'En revisión';
+ return ({aprobado:'Aprobado',approved:'Aprobado',rechazado:'Rechazado',rejected:'Rechazado',correccion:'Corrección requerida',correccion_requerida:'Corrección requerida',correction_required:'Corrección requerida',perfil_en_revision:'Perfil en revisión',en_revision:'En revisión',fiscal_banco_pendiente:'Fiscal y banco pendiente',perfil_incompleto:'Perfil incompleto'})[String(record.applicationStatus||'').toLowerCase()]||'En revisión';
 }
 function reviewStatus(){
  if(!context||!context.isHolder)return 'En revisión';

@@ -19,7 +19,7 @@ function stage(kind,data){
 // v63: the static page hints say 123456, but this flow issues its own demo code. Keep every visible hint in sync.
 function syncDemoCodeHints(demoCode){
  const doc=root.document,hint=String(demoCode||'');if(!/^\d{6}$/.test(hint)||typeof doc.querySelectorAll!=='function')return;
- const label=doc.querySelector('label[for="code"]');if(label)label.textContent='Código demo: '+hint;
+ const label=doc.querySelector('label[for="code"]');if(label)label.textContent='Código de ejemplo: '+hint;
  const input=doc.getElementById('code');if(input&&'placeholder' in input)input.placeholder=hint;
  doc.querySelectorAll('.copy span, .copy li, .copy p, .copy small').forEach(node=>{if(node.children&&node.children.length)return;const text=String(node.textContent||'');if(/\b123456\b/.test(text))node.textContent=text.replace(/\b123456\b/g,hint);});
 }
@@ -42,7 +42,7 @@ function verify(){
  if(receipt&&receipt.expiresAt>Date.now()){
  registeredExp=take(api.getExpedient(receipt.expId)).expedient;
  if(actor.role!=='holder'||registeredExp.kind!==draft.kind||registeredExp.holderIdentity?.id!==actor.id||registeredExp.holderIdentity?.email!==draft.email)throw Error('Vuelve a abrir el acceso de tu expediente.');
- root.document.getElementById('verify-copy').textContent='El acceso demo ya fue verificado. Continúa para terminar de guardar tus datos iniciales.';code.disabled=true;button.disabled=false;button.textContent='Continuar registro';
+ root.document.getElementById('verify-copy').textContent='El acceso ya fue verificado. Continúa para terminar de guardar tus datos iniciales.';code.disabled=true;button.disabled=false;button.textContent='Continuar registro';
  }else{
  challenge=take(api.requestDemoVerification({email:draft.email,phone:draft.phone,kind:draft.kind,entryToken:draft.entry||undefined,token:draft.invite||undefined,mode:'new_account'}));
  root.document.getElementById('verify-copy').textContent='Simulación local para '+draft.email+'. Código de ejemplo: '+challenge.demoCode+'. No se envió correo; no acredita identidad real.';
@@ -51,7 +51,7 @@ function verify(){
  if(challenge.advisorMessage){const m=root.document.getElementById('message');if(m){m.className='toast ok';m.dataset.advisor='1';m.textContent=challenge.advisorMessage;}}
  code.disabled=false;button.disabled=false;
  }
- root.document.getElementById('resend').onclick=()=>{message.className='toast ok';message.textContent=challenge?'Código demo: '+challenge.demoCode:'Tu acceso demo ya está verificado.';};
+ root.document.getElementById('resend').onclick=()=>{message.className='toast ok';message.textContent=challenge?'Código de ejemplo: '+challenge.demoCode:'Tu acceso ya está verificado.';};
  }catch(e){fail(e);button.disabled=true;return;}
  form.addEventListener('submit',event=>{
  event.preventDefault();if(completed||!pageActive)return;

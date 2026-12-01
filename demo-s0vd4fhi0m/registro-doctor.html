@@ -2175,6 +2175,14 @@ document.querySelector('.form-grid').addEventListener('submit', function(e){
   if(!sharedFlow?.requested&&!validatePasswordFields())return;
   const tipo=document.getElementById('tipo').value || 'doctor';
   const celular=document.getElementById('celular_med')?.value || '';
+  const nombrePerfil=(document.getElementById('nombre_med')?.value || '').trim();
+  const correoPerfil=(document.getElementById('correo_med')?.value || '').trim();
+  if(!sharedFlow?.requested){
+    const notice=document.getElementById('doctor-registration-message');
+    if(!nombrePerfil){if(notice)notice.textContent='Indica el nombre del doctor, clínica u hospital.';return;}
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoPerfil)){if(notice)notice.textContent='Ingresa un correo profesional válido.';return;}
+    if(String(celular).replace(/\D/g,'').length!==10){if(notice)notice.textContent='Ingresa un celular de diez dígitos.';return;}
+  }
   const selectedProcedures=(typeof getSelectedProcs==='function'?getSelectedProcs():[]);
   const hasOtherProcedure=selectedProcedures.some(p=>norm(p).startsWith('otro'));
   const hasOtherSpecialty=espMultiValues.some(v=>{
@@ -2187,7 +2195,6 @@ document.querySelector('.form-grid').addEventListener('submit', function(e){
         return String(input.value||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=>specialty?`${specialty}: ${x}`:x);
       })
     : [];
-  const nombrePerfil=(document.getElementById('nombre_med')?.value || '').trim();
   const prefijoPerfil=tipo==='clinica'?'':(document.getElementById('nombre_prefijo')?.value || '').trim();
   const tipoEstablecimiento=(document.getElementById('tipo_establecimiento')?.value || '').trim();
   const estadoOperacion=(document.getElementById('estado_med')?.value || '').trim();
@@ -2196,7 +2203,7 @@ document.querySelector('.form-grid').addEventListener('submit', function(e){
   const initialOnboarding={
     doctorAccountId,
     currentStep:1,
-    profile:{name:nombrePerfil,email:(document.getElementById('correo_med')?.value || '').trim(),prefix:prefijoPerfil,accountType:tipo,establishmentType:tipo==='clinica'?tipoEstablecimiento:'',state:estadoOperacion,city:municipioOperacion},
+    profile:{name:nombrePerfil,email:correoPerfil,prefix:prefijoPerfil,accountType:tipo,establishmentType:tipo==='clinica'?tipoEstablecimiento:'',state:estadoOperacion,city:municipioOperacion},
     files:{official_id:[],license:[],csf:[],office_address:[],bank_cover:[],profile_photo:[]},
     errors:{},
     fiscal:{rfc:'',banco:'',clabe:'',titular:''},
@@ -2899,9 +2906,14 @@ window.PulzzoSharedDoctorOnboarding?.prepareBasic(function(state){
     if(['approved','aprobado','contracted','scheduled','programado','in_progress','accepted','offer_accepted','contract_signed','signed','ready','funded'].includes(state))return 'operate';
     return 'interested';
   }
+  function profileFormatDate(value){
+    const s=String(value||'').trim();
+    const m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m?`${m[3]}/${m[2]}/${m[1]}`:s;
+  }
   function doctorPayoutSummary(row){
     if(!row.payouts.length)return 'Sin pago registrado';
-    return row.payouts.map(pay=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(pay.amount)+' · '+pay.status).join(' / ');
+    return row.payouts.map(pay=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(pay.amount)+' · '+pay.status+(pay.paidAt?' · '+profileFormatDate(pay.paidAt):'')).join(' / ');
   }
   function profileDemoStatus(text){
     const t=String(text||'').toLowerCase();
@@ -2946,7 +2958,7 @@ window.PulzzoSharedDoctorOnboarding?.prepareBasic(function(state){
       <div class="profile-request-head"><span>Solicitud del paciente</span><h2 id="profileRequestTitle">${htmlSafeProfile(item.patientName)}</h2><p>Proyección recibida manualmente para el proveedor vinculado. Demo local.</p></div>
       <div class="profile-request-grid">
         <section><h3>Paciente</h3>${profileRequestDetailValue('Nombre',item.patientName)}${profileRequestDetailValue('Solicitud',item.applicationId)}</section>
-        <section><h3>Solicitud</h3>${profileRequestDetailValue('Procedimiento',item.procedureName)}${profileRequestDetailValue('ID de procedimiento',item.procedureId)}${profileRequestDetailValue('Proveedor vinculado',item.providerId)}${profileRequestDetailValue('Fecha de procedimiento',item.procedureDate)}${profileRequestDetailValue('Estado',item.status)}${profileRequestDetailValue('Pagos al proveedor',doctorPayoutSummary(item))}</section>
+        <section><h3>Solicitud</h3>${profileRequestDetailValue('Procedimiento',item.procedureName)}${profileRequestDetailValue('ID de procedimiento',item.procedureId)}${profileRequestDetailValue('Proveedor vinculado',item.providerId)}${profileRequestDetailValue('Fecha de procedimiento',profileFormatDate(item.procedureDate))}${profileRequestDetailValue('Estado',item.status)}${profileRequestDetailValue('Pagos al proveedor',doctorPayoutSummary(item))}</section>
       </div>
       <div class="profile-request-actions"><button class="profile-btn profile-btn-neutral ui-action-secondary" type="button" data-profile-request-close>Cerrar</button></div>
     </div>`;

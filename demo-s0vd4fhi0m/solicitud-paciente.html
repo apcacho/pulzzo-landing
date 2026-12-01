@@ -2349,7 +2349,7 @@ function showGeoGuide(message, allowDemo=false){
   const guide=document.getElementById('geoValidation');
   if(!guide) return;
   guide.classList.remove('hidden');
-  guide.innerHTML=`<span>${message}</span>${allowDemo ? '<button type="button" class="doc-action primary ui-action-primary" id="geoDemoBtn" style="margin-top:10px;width:100%">Continuar en modo demo</button>' : ''}`;
+  guide.innerHTML=`<span>${message}</span>${allowDemo ? '<button type="button" class="doc-action primary ui-action-primary" id="geoDemoBtn" style="margin-top:10px;width:100%">Continuar sin ubicación</button>' : ''}`;
   if(allowDemo){
     guide.querySelector('#geoDemoBtn')?.addEventListener('click',()=>{
       setDemoGeolocation('manual_demo');
@@ -2363,7 +2363,7 @@ function showGeoGuide(message, allowDemo=false){
 function canCapturePatientLocation(){return !isSharedPatientCapture()||getPatientPortalContext().isHolder;}
 function setDemoGeolocation(reason){
   if(!canCapturePatientLocation())return;
-  state.geoDone=false;state.geoError='Ubicación pendiente: continuar en demo no autoriza ni captura tu ubicación.';
+  state.geoDone=false;state.geoError='Ubicación pendiente: continuar sin ubicación no autoriza ni captura tu ubicación.';
   state.geolocation={consent:false,status:'pending',latitude:null,longitude:null,accuracy:null,capturedAt:backendNow(),source:'frontend_demo_mode',reason:reason||'manual_demo'};
 }
 function hasValidGeo(){const g=state.geolocation;return !!(state.geoDone&&g?.consent===true&&g.status==='authorized'&&g.source==='browser_geolocation'&&Number.isFinite(g.latitude)&&Math.abs(g.latitude)<=90&&Number.isFinite(g.longitude)&&Math.abs(g.longitude)<=180);}
@@ -2373,7 +2373,7 @@ function updateGeoUI(){
   status.classList.remove('ready','error');
   if(hasValidGeo()){
     status.classList.add('ready');
-    textEl.textContent=state.geolocation?.status==='authorized_demo' ? 'Ubicación autorizada en modo demo' : 'Ubicación autorizada';
+    textEl.textContent=state.geolocation?.status==='authorized_demo' ? 'Ubicación de ejemplo (no se capturó tu ubicación real)' : 'Ubicación autorizada';
     clearGeoGuide();
     if(chip){chip.textContent='Lista'; chip.className='chip ready';}
     if(btn) btn.textContent='Ubicación activada';
@@ -4484,7 +4484,7 @@ function getPostApprovalOffer(){
     totalFinancedAmount:offerState.totalFinancedAmount,
     upfrontOpeningFeeDue:offerState.upfrontOpeningFeeDue,
     openingFeeDisclosure:Number(offerState.openingFeeTaxVersion)===1
-      ? `Comisión base ${PulzzoPatientDemo.money(offerState.openingFeeBaseAmount)} + IVA 16% ${PulzzoPatientDemo.money(offerState.openingFeeIvaAmount)} = ${PulzzoPatientDemo.money(offerState.openingFeeAmount)}. ${offerState.openingFeeMode==='financed'?'Financiada en el crédito.':`Upfront: cobro separado previo a la dispersión ${PulzzoPatientDemo.money(offerState.upfrontOpeningFeeDue)}.`} Monto financiado ${PulzzoPatientDemo.money(offerState.totalFinancedAmount)}.`
+      ? `Comisión base ${PulzzoPatientDemo.money(offerState.openingFeeBaseAmount)} + ${PulzzoPatientDemo.ivaPercentLabel(offerState.openingFeeIvaAmount,offerState.openingFeeBaseAmount)} ${PulzzoPatientDemo.money(offerState.openingFeeIvaAmount)} = ${PulzzoPatientDemo.money(offerState.openingFeeAmount)}. ${offerState.openingFeeMode==='financed'?'Incluida en el crédito.':`Cobro separado previo a la dispersión ${PulzzoPatientDemo.money(offerState.upfrontOpeningFeeDue)}.`} Monto del crédito ${PulzzoPatientDemo.money(offerState.totalFinancedAmount)}.`
       : (state.offer?'Comisión histórica sin desglose de IVA. Condiciones registradas conservadas; revisión fiscal pendiente.':''),
     annualInterestRate:offerState.annualInterestRate??'Pendiente de oferta',
     commission:offerState.commission||'Según oferta final',
