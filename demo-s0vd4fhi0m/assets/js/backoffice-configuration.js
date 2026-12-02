@@ -385,7 +385,7 @@ function configProductsPage(rules,sections){
 <section class="cfg-policy cfg-rules-card cfg-prod-card"><div class="cfg-rules-head"><div><h3>Cómo arranca cada oferta</h3><p class="cfg-helper">Valores con los que se precarga una oferta nueva.</p></div>${btn('product')}</div>${dl('product')}<ul><li>La <strong>base de cálculo</strong> (global o saldos insolutos) se puede cambiar en cada oferta antes de aprobarla.</li><li>La <strong>frecuencia de pago</strong> se toma de la solicitud del paciente; si no la indica, se usa este valor. Hoy no se cambia desde la oferta.</li><li>Cambiar estos valores no modifica créditos existentes.</li></ul><p class="cfg-helper"><strong>Ejemplo:</strong> con «Global» y «Mensual», una oferta nueva abre así; quien la revisa puede cambiarla a «Saldos insolutos» para ese crédito.</p></section>${panel('product')}
 <section class="cfg-policy cfg-rules-card cfg-prod-card"><div class="cfg-rules-head"><div><h3>Límites <span class="pill pill-amber">Por definir</span></h3><p class="cfg-helper">Valores de ejemplo, pendientes de confirmar. Aún no son reglas.</p></div></div><dl class="cfg-current"><div><dt>Tasa anual</dt><dd>${L.minAnnualRate}% – ${L.maxAnnualRate}% <small>por definir</small></dd></div><div><dt>Plazos permitidos</dt><dd>${L.allowedTerms.join(', ')} meses <small>por definir</small></dd></div><div><dt>Monto a financiar</dt><dd>${money(L.minAmount)} – ${money(L.maxAmount)} <small>por definir</small></dd></div></dl><ul><li>La oferta no bloquea valores fuera de estos rangos: muestra el aviso «Fuera de límites: requiere Administración».</li></ul></section>
 <section class="cfg-policy cfg-rules-card cfg-prod-card"><div class="cfg-rules-head"><div><h3>Comisiones e IVA</h3><p class="cfg-helper">${tax.intro}</p></div>${btn('tax')}</div>${dl('tax')}<ul>${tax.fixed.map(t=>`<li>${t}</li>`).join('')}</ul>${tax.pending?`<p class="cfg-helper"><strong>Pendiente:</strong> ${tax.pending.join(' ')}</p>`:''}</section>${panel('tax')}
-<section class="cfg-policy cfg-rules-card cfg-prod-card is-disabled" aria-disabled="true"><div class="cfg-rules-head"><div><h3>Seguros <span class="pill pill-gray">Próximamente</span></h3><p class="cfg-helper">Aún no disponible. No tiene reglas ni cálculos por ahora.</p></div><button type="button" class="btn btn-secondary btn-sm" disabled>Configurar</button></div></section>
+<section class="cfg-policy cfg-rules-card cfg-prod-card is-disabled" aria-disabled="true"><div class="cfg-rules-head"><div><h3>Seguros <span class="pill pill-gray">Próximamente</span></h3><p class="cfg-helper">Aún no disponible. No tiene reglas ni cálculos por ahora.</p></div><button type="button" class="btn btn-secondary btn-sm" disabled>Configurar</button></div></section>${configSimSection(rules)}
 </div>`;
 }
 // Non-blocking limits warning inside the offer editor (does not change calculation or saving).
@@ -400,6 +400,244 @@ function configOfferLimitCheck(){
  if(!box){const anchor=document.getElementById('offerFormError');if(!anchor)return;box=document.createElement('div');box.id='offerLimitWarning';box.className='offer-limit-warning';box.setAttribute('role','status');anchor.insertAdjacentElement('afterend',box);}
  box.hidden=!issues.length;box.innerHTML=issues.length?`<strong>Fuera de límites: requiere Administración.</strong> ${issues.map(configEscape).join(' · ')}. Límites de ejemplo, por definir; no bloquea el guardado.`:'';
 }
+
+// v72.5.7 (PZ-095): simulador de tabla en Configuración. No guarda, no toca créditos ni historial.
+function configSimCanOpen(){return typeof can==='function'&&can('settings');}
+function configSimMoney(v){return typeof fmtMoney==='function'?fmtMoney(v):('$'+Number(v||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2}));}
+function configSimToday(){try{if(typeof dispersionBusinessDateMX==='function'){const d=dispersionBusinessDateMX();if(d)return d;}}catch(e){}try{if(typeof today==='function'){const d=today();if(d)return d;}}catch(e){}return new Date().toISOString().slice(0,10);}
+function configSimWeeklyAllowed(){
+ try{if(typeof PulzzoPaymentFrequency!=='undefined'&&PulzzoPaymentFrequency.readSettings){if(PulzzoPaymentFrequency.readSettings(typeof localStorage!=='undefined'?localStorage:null).weekly)return true;}}catch(e){}
+ try{if(typeof v711WeeklyEnabled==='function'&&v711WeeklyEnabled())return true;}catch(e){}
+ return false;
+}
+function configSimFrequencies(){
+ const out=[{id:'monthly',label:'Mensual'},{id:'biweekly',label:'Quincenal'}];
+ if(configSimWeeklyAllowed())out.push({id:'weekly',label:'Semanal'});
+ return out;
+}
+function configSimDayOptions(frequency){
+ if(frequency==='biweekly')return [
+  {id:'15_last_day',label:'Día 15 y último del mes'},
+  {id:'1_15',label:'Día 1 y 15'},
+  {id:'5_20',label:'Día 5 y 20'},
+  {id:'10_25',label:'Día 10 y 25'}
+ ];
+ if(frequency==='weekly'){
+  const PF=typeof PulzzoPaymentFrequency!=='undefined'?PulzzoPaymentFrequency:null;
+  const days=(PF&&PF.WEEKDAYS)||['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
+  return days.map((d,i)=>({id:'weekly_'+(i+1),label:'Cada '+d}));
+ }
+ return [
+  {id:'1',label:'Día 1'},
+  {id:'15',label:'Día 15'},
+  {id:'last_day',label:'Último día del mes'}
+ ];
+}
+function configSimDefaultDay(frequency){return frequency==='biweekly'?'15_last_day':frequency==='weekly'?'weekly_1':'1';}
+function configSimRules(){try{if(typeof configResolveRules==='function')return configResolveRules({id:'SIM-CONFIG'},configSimToday());}catch(e){}return typeof CONFIG_BASE!=='undefined'?Object.assign({},CONFIG_BASE):{};}
+function configSimPrefill(base){
+ const rules=configSimRules()||{};
+ const freq=rules.defaultPaymentFrequency==='biweekly'?'biweekly':'monthly';
+ const rate=base==='outstanding_balance'?Number(rules.defaultAnnualInsolutoRate||0.5):Number(rules.defaultAnnualGlobalRate||0.28);
+ return {
+  base:base==='outstanding_balance'?'outstanding_balance':'global',
+  amount:30000,
+  termMonths:12,
+  annualRate:rate,
+  frequency:freq,
+  paymentDayOption:configSimDefaultDay(freq),
+  startDate:configSimToday(),
+  openingFeeMode:rules.openingFeeMode||'upfront'
+ };
+}
+function configSimFee(amount,rules,hint){
+ const rate=Number(rules&&rules.openingFeeRate);
+ const base=typeof roundToCents==='function'?roundToCents((Number(amount)||0)*(Number.isFinite(rate)?rate:0.05)):Math.round((Number(amount)||0)*(Number.isFinite(rate)?rate:0.05)*100)/100;
+ const p=hint||{application:{openingFeeMode:(rules&&rules.openingFeeMode)||'upfront'}};
+ if(typeof openingFeeTaxBreakdown==='function'){
+  try{const br=openingFeeTaxBreakdown(p,base);if(br&&br.openingFeeAmount!=null)return br;}catch(e){}
+ }
+ const ivaRate=(rules&&rules.ivaEnabled===false)?0:Number(rules&&Number.isFinite(Number(rules.ivaRate))?rules.ivaRate:0.16);
+ const iva=typeof roundToCents==='function'?roundToCents(base*ivaRate):Math.round(base*ivaRate*100)/100;
+ const total=typeof roundToCents==='function'?roundToCents(base+iva):Math.round((base+iva)*100)/100;
+ return {openingFeeBaseAmount:base,openingFeeIvaAmount:iva,openingFeeAmount:total};
+}
+function configSimBuildPatient(spec){
+ const rules=configSimRules()||{};
+ const amount=Number(spec.amount);
+ const term=Math.max(1,Math.round(Number(spec.termMonths)||12));
+ const annual=Number(spec.annualRate);
+ const base=spec.base==='outstanding_balance'?'outstanding_balance':'global';
+ const frequency=spec.frequency==='biweekly'||spec.frequency==='weekly'?spec.frequency:'monthly';
+ const day=String(spec.paymentDayOption||configSimDefaultDay(frequency));
+ const start=String(spec.startDate||configSimToday()).slice(0,10);
+ const fee=configSimFee(amount,rules,{application:{openingFeeMode:rules.openingFeeMode||'upfront'},offer:{}});
+ const rateType=rules.interestRateType||'equivalente';
+ const mode=rules.openingFeeMode||'upfront';
+ return {
+  id:'SIM-CONFIG',
+  payments:[],receipts:[],timeline:[],preventiveExtensions:[],offerHistory:[],
+  paymentSchedule:[],
+  patient:{fullName:'Simulación'},
+  contract:{signed:true,signedAt:start},
+  application:{
+   applicationStatus:'contrato_firmado',stage:'Contrato firmado',
+   contractSigned:true,contractReady:true,offerAccepted:true,
+   procedureAmount:amount,requestedAmount:amount,patientProcedureAmount:amount,procedureCost:amount,providerBaseAmount:amount,
+   openingFeeRate:rules.openingFeeRate,openingFeeMode:mode,
+   openingFeeAmount:fee.openingFeeAmount,openingFeeBaseAmount:fee.openingFeeBaseAmount,openingFeeIvaAmount:fee.openingFeeIvaAmount,
+   interestCalculationBase:base,ordinaryAnnualRate:annual,annualInterestRate:annual*100,
+   interestRateType:rateType,termMonths:term,paymentFrequency:frequency,paymentDayOption:day,
+   initialInstallments:0,initialPaymentsRequired:0,disbursedAt:start,dispersionDate:start
+  },
+  offer:{
+   status:'aceptada',sent:true,accepted:true,
+   procedureAmount:amount,approvedAmount:amount,totalFinancedAmount:amount,providerBaseAmount:amount,
+   openingFeeRate:rules.openingFeeRate,openingFeeMode:mode,
+   openingFeeAmount:fee.openingFeeAmount,openingFeeBaseAmount:fee.openingFeeBaseAmount,openingFeeIvaAmount:fee.openingFeeIvaAmount,
+   interestCalculationBase:base,ordinaryAnnualRate:annual,interestRateType:rateType,
+   termMonths:term,paymentFrequency:frequency,paymentDayOption:day,
+   initialPaymentMonths:0,initialRequiredPeriods:0,disbursementSchedulePolicyVersion:0
+  }
+ };
+}
+function configSimCompute(spec){
+ if(!configSimCanOpen())return {ok:false,error:'Solo el administrador puede simular la tabla en Configuración.'};
+ const amount=Number(spec&&spec.amount);
+ const annual=Number(spec&&spec.annualRate);
+ const term=Number(spec&&spec.termMonths);
+ if(!(amount>0)||!Number.isFinite(amount))return {ok:false,error:'Indica un monto mayor que cero.'};
+ if(!(term>=1)||!Number.isFinite(term))return {ok:false,error:'Indica un plazo de al menos 1 mes.'};
+ if(!(annual>0)||!Number.isFinite(annual)||annual>1)return {ok:false,error:'Indica una tasa anual mayor que 0% y hasta 100%.'};
+ if(spec.startDate&&typeof configValidDate==='function'&&!configValidDate(String(spec.startDate).slice(0,10)))return {ok:false,error:'Indica una fecha de inicio válida.'};
+ const p=configSimBuildPatient(spec);
+ const terms=typeof dispersionTerms==='function'?dispersionTerms(p):{};
+ const rows=typeof dispersionBuildSchedule==='function'?dispersionBuildSchedule(p):[];
+ const fee=p.offer.openingFeeAmount;
+ const cuota=rows.map(x=>Number(x.totalPayment||x.payment||0));
+ const capital=rows.map(x=>Number(x.capital||0));
+ const interest=rows.map(x=>Number(x.interest||0));
+ const iva=rows.map(x=>Number(x.interestIva||0));
+ const commission=rows.map(x=>Number(x.commission||0));
+ const sum=arr=>arr.reduce((a,b)=>a+b,0);
+ return {
+  ok:true,rows,terms,patientId:p.id,inCatalog:false,
+  fee,feeBase:p.offer.openingFeeBaseAmount,feeIva:p.offer.openingFeeIvaAmount,
+  feeMode:p.offer.openingFeeMode,amount,annualRate:annual,termMonths:term,
+  frequency:p.offer.paymentFrequency,paymentDayOption:p.offer.paymentDayOption,
+  startDate:p.application.dispersionDate,base:p.offer.interestCalculationBase,
+  totals:{cuota:sum(cuota),capital:sum(capital),interest:sum(interest),iva:sum(iva),commission:sum(commission)}
+ };
+}
+function configSimSection(rules){
+ const E=typeof configEscape==='function'?configEscape:s=>String(s??'');
+ const g=configSimPrefill('global');
+ const i=configSimPrefill('outstanding_balance');
+ const pct=v=>((Number(v)||0)*100).toFixed(2).replace(/\.00$/,'')+'%';
+ return `<section class="cfg-policy cfg-rules-card cfg-prod-card" id="cfg-sim-section"><div class="cfg-rules-head"><div><h3>Tabla de amortización de prueba</h3><p class="cfg-helper">Prueba cómo queda la tabla con el motor de los créditos reales. No se guarda, no crea créditos y no queda en el historial. No es una oferta.</p></div></div><div class="info-grid">${configSimCanOpen()?`<article class="cfg-sim-card"><h4>Global</h4><p class="cfg-helper">Tasa vigente ${E(pct(g.annualRate))}.</p><button type="button" class="btn btn-secondary btn-sm" data-config-sim="global" onclick="configSimOpen('global')">Simular tabla</button></article><article class="cfg-sim-card"><h4>Saldos insolutos</h4><p class="cfg-helper">Tasa vigente ${E(pct(i.annualRate))}.</p><button type="button" class="btn btn-secondary btn-sm" data-config-sim="outstanding_balance" onclick="configSimOpen('outstanding_balance')">Simular tabla</button></article>`:'<p role="alert">Solo el administrador puede simular la tabla en Configuración.</p>'}</div><div id="cfg-sim-panel" hidden></div></section>`;
+}
+function configSimReadForm(){
+ const val=id=>(typeof document!=='undefined'&&document.getElementById(id)?document.getElementById(id).value:'');
+ const annualRaw=val('cfg-sim-rate');
+ const annual=Number(String(annualRaw).replace(',','.'));
+ return {
+  base:val('cfg-sim-base')||'global',
+  amount:Number(String(val('cfg-sim-amount')).replace(/[,$]/g,'')),
+  termMonths:Number(val('cfg-sim-term')),
+  annualRate:annual>1?annual/100:annual,
+  frequency:val('cfg-sim-frequency')||'monthly',
+  paymentDayOption:val('cfg-sim-day'),
+  startDate:val('cfg-sim-start')
+ };
+}
+function configSimFormHtml(spec){
+ const E=typeof configEscape==='function'?configEscape:s=>String(s??'');
+ const s=Object.assign({},configSimPrefill(spec.base||'global'),spec||{});
+ const freqs=configSimFrequencies();
+ const days=configSimDayOptions(s.frequency);
+ if(!days.some(d=>d.id===s.paymentDayOption))s.paymentDayOption=configSimDefaultDay(s.frequency);
+ const ratePct=((Number(s.annualRate)||0)*100).toFixed(2).replace(/\.00$/,'');
+ const opt=(list,cur)=>list.map(o=>`<option value="${E(o.id)}" ${o.id===cur?'selected':''}>${E(o.label)}</option>`).join('');
+ return `<form id="cfg-sim-form" class="cfg-sim-form" onsubmit="configSimShow();return false;"><input type="hidden" id="cfg-sim-base" value="${E(s.base)}"><div class="info-grid"><label class="field" for="cfg-sim-amount"><span>Monto</span><input id="cfg-sim-amount" type="number" min="1" step="0.01" value="${E(s.amount)}"></label><label class="field" for="cfg-sim-term"><span>Plazo (meses)</span><input id="cfg-sim-term" type="number" min="1" step="1" value="${E(s.termMonths)}"></label><label class="field" for="cfg-sim-rate"><span>Tasa anual (%)</span><input id="cfg-sim-rate" type="number" min="0.01" max="100" step="0.01" value="${E(ratePct)}"></label><label class="field" for="cfg-sim-frequency"><span>Frecuencia</span><select id="cfg-sim-frequency" onchange="configSimRefreshDays()">${opt(freqs,s.frequency)}</select></label><label class="field" for="cfg-sim-day"><span>Día de pago</span><select id="cfg-sim-day">${opt(days,s.paymentDayOption)}</select></label><label class="field" for="cfg-sim-start"><span>Fecha de inicio</span><input id="cfg-sim-start" type="date" value="${E(s.startDate)}"></label></div><p class="cfg-helper">La tabla usa el mismo cálculo que un crédito real con estos datos. Cambiar los campos no modifica la configuración ni ningún expediente.</p><div class="cfg-sim-actions"><button type="submit" class="btn btn-primary btn-sm">Ver tabla</button></div></form><div id="cfg-sim-result"></div>`;
+}
+function configSimTableHtml(result){
+ const E=typeof configEscape==='function'?configEscape:s=>String(s??'');
+ if(!result||!result.ok)return `<p role="alert">${E(result&&result.error||'No se pudo calcular la tabla.')}</p>`;
+ const rows=result.rows||[];
+ const body=rows.map((row,i)=>{
+  const fecha=row.currentDueDate||row.dueDate||'';
+  const fechaTxt=typeof formatMaybeDate==='function'?formatMaybeDate(fecha):fecha;
+  return `<tr><td>${i+1}</td><td>${E(fechaTxt)}</td><td>${E(configSimMoney(row.totalPayment||row.payment||0))}</td><td>${E(configSimMoney(row.capital||0))}</td><td>${E(configSimMoney(row.interest||0))}</td><td>${E(configSimMoney(row.interestIva||0))}</td><td>${E(configSimMoney(row.commission||0))}</td><td>${E(configSimMoney(row.balanceEnd||0))}</td></tr>`;
+ }).join('');
+ const t=result.totals||{};
+ const foot=`<tr><th scope="row" colspan="2">Totales</th><td>${E(configSimMoney(t.cuota||0))}</td><td>${E(configSimMoney(t.capital||0))}</td><td>${E(configSimMoney(t.interest||0))}</td><td>${E(configSimMoney(t.iva||0))}</td><td>${E(configSimMoney(t.commission||0))}</td><td></td></tr>`;
+ const baseLabel=result.base==='outstanding_balance'?'Saldos insolutos':'Global';
+ const freqLabel=(configSimFrequencies().find(f=>f.id===result.frequency)||{}).label||result.frequency;
+ return `<div class="cfg-sim-table-wrap"><p class="cfg-helper"><strong>${E(baseLabel)}</strong> · ${E(configSimMoney(result.amount))} · ${E(result.termMonths)} meses · ${(result.annualRate*100).toFixed(2).replace(/\.00$/,'')}% · ${E(freqLabel)}. Comisión de apertura: <strong>${E(configSimMoney(result.fee))}</strong>.</p><div class="table-wrap"><table class="portfolio-table" id="cfg-sim-table"><thead><tr><th>#</th><th>Fecha</th><th>Cuota</th><th>Capital</th><th>Interés</th><th>IVA</th><th>Comisión</th><th>Saldo</th></tr></thead><tbody>${body||'<tr><td colspan="8">Sin cuotas.</td></tr>'}</tbody><tfoot>${foot}</tfoot></table></div><p class="cfg-sim-legend">Simulación, no es oferta</p><button type="button" class="btn btn-secondary btn-sm" id="cfg-sim-pdf" onclick="configSimDownloadPdf()">Descargar PDF</button></div>`;
+}
+function configSimPanelHtml(spec,result){
+ const title=spec&&spec.base==='outstanding_balance'?'Simular tabla · Saldos insolutos':'Simular tabla · Global';
+ return `<div class="cfg-sim-panel-body"><div class="cfg-rules-head"><div><h3>${title}</h3></div><button type="button" class="btn btn-secondary btn-sm" onclick="configSimClose()">Cerrar</button></div>${configSimFormHtml(spec||{})}${result?configSimTableHtml(result):''}</div>`;
+}
+function configSimMount(html){
+ const box=typeof document!=='undefined'?document.getElementById('cfg-sim-panel'):null;
+ if(box){box.hidden=false;box.innerHTML=html;box.scrollIntoView?.({block:'start'});return true;}
+ if(typeof modal==='function'){modal(html);return true;}
+ return false;
+}
+function configSimOpen(base){
+ if(!configSimCanOpen())return false;
+ const spec=configSimPrefill(base);
+ configSimLast=spec;
+ configSimMount(configSimPanelHtml(spec));
+ return true;
+}
+function configSimClose(){
+ const box=typeof document!=='undefined'?document.getElementById('cfg-sim-panel'):null;
+ if(box){box.hidden=true;box.innerHTML='';}
+ if(typeof closeModal==='function')try{closeModal();}catch(e){}
+ return true;
+}
+function configSimRefreshDays(){
+ const freq=typeof document!=='undefined'&&document.getElementById('cfg-sim-frequency')?document.getElementById('cfg-sim-frequency').value:'monthly';
+ const day=document.getElementById('cfg-sim-day');
+ if(!day)return;
+ const cur=day.value;
+ const days=configSimDayOptions(freq);
+ const E=typeof configEscape==='function'?configEscape:s=>String(s??'');
+ const next=days.some(d=>d.id===cur)?cur:configSimDefaultDay(freq);
+ day.innerHTML=days.map(o=>`<option value="${E(o.id)}" ${o.id===next?'selected':''}>${E(o.label)}</option>`).join('');
+}
+function configSimShow(){
+ if(!configSimCanOpen())return false;
+ const spec=configSimReadForm();
+ const result=configSimCompute(spec);
+ configSimLast=Object.assign({},spec,{result});
+ const resultBox=typeof document!=='undefined'?document.getElementById('cfg-sim-result'):null;
+ const html=configSimTableHtml(result);
+ if(resultBox)resultBox.innerHTML=html;
+ else configSimMount(configSimPanelHtml(spec,result));
+ if(!result.ok&&typeof toast==='function')toast(result.error);
+ return result;
+}
+function configSimPdfHtml(result){
+ const E=typeof configEscape==='function'?configEscape:s=>String(s??'');
+ const table=configSimTableHtml(result);
+ const logo=(typeof location!=='undefined'&&location.href)?new URL('assets/images/logo-pulzzo.png',location.href).href:'assets/images/logo-pulzzo.png';
+ return `<!doctype html><html lang="es"><head><meta charset="UTF-8"><title>Simulación de tabla de amortización</title><style>body{font-family:Arial,sans-serif;color:#07142F;margin:24px;font-weight:400;}h1{font-size:20px;font-weight:600;margin:8px 0 4px;}img{height:36px;}p{margin:0 0 8px;font-size:12px;}.cfg-sim-legend{font-weight:600;margin:12px 0;}table{width:100%;border-collapse:collapse;font-size:10px;}th,td{border-bottom:1px solid #E8EEF6;padding:6px 5px;text-align:right;}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left;}th,tfoot th,tfoot td{font-weight:600;}@media print{body{margin:12mm;}button{display:none;}thead{display:table-header-group;}}</style></head><body><img src="${E(logo)}" alt="PULZZO"><h1>Tabla de amortización</h1><p class="cfg-sim-legend">Simulación, no es oferta</p>${table}<script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script></body></html>`;
+}
+function configSimDownloadPdf(){
+ if(!configSimCanOpen())return false;
+ const result=(configSimLast&&configSimLast.result)||configSimCompute(configSimReadForm());
+ if(!result||!result.ok){if(typeof toast==='function')toast(result&&result.error||'No hay tabla para descargar.');return false;}
+ if(typeof window==='undefined'||typeof window.open!=='function')return {ok:true,html:configSimPdfHtml(result),legend:'Simulación, no es oferta'};
+ const win=window.open('','_blank');
+ if(!win){if(typeof toast==='function')toast('Permite ventanas emergentes para descargar el PDF.');return false;}
+ win.document.open();win.document.write(configSimPdfHtml(result));win.document.close();
+ return true;
+}
+var configSimLast=null;
+
 if(typeof document!=='undefined'&&document.addEventListener){
  document.addEventListener('input',e=>{if(e.target&&/^offer(AnnualInterestRate|TermMonths|ApprovedAmount)$/.test(e.target.id||''))configOfferLimitCheck();},true);
  document.addEventListener('change',e=>{if(e.target&&/^offer/.test(e.target.id||''))configOfferLimitCheck();},true);
