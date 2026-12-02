@@ -13424,11 +13424,12 @@ window.openPatientProfileRequest=openPatientProfileRequest;
 <script src="assets/js/backoffice-crm-cobranza.js"></script>
 <script src="assets/js/backoffice-usuarios-v72.js"></script>
 <script src="assets/js/date-input-mx.js"></script>
+<script src="assets/js/pulzzo-backend-adapter.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
   if(window.PulzzoStaffAdminUI?.openInvitationFromLocation())return;
   try{session=staffAccess?.getSession()||null;if(session){$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden');initApp();}}catch(error){session=null;staffShowLoggedOut();}
 });
 </script>
-<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.7</aside></body>
+<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.8</aside></body>
 </html>
