@@ -272,8 +272,9 @@ function v71RejectForgiveness(id,requestId){
 var v71ForgivenessDraft={concept:'moratory'};
 function v71ChooseForgiveness(concept){v71ForgivenessDraft.concept=concept;document.querySelectorAll('[data-v71-forgive]').forEach(b=>b.setAttribute('aria-pressed',String(b.getAttribute('data-v71-forgive')===concept)));const input=document.getElementById('v71CondonacionMonto');if(input&&!input.value)input.placeholder='Hasta '+v71Money(v71ForgivenessPending((db.patients||[]).find(p=>p.id===v71ForgivenessDraft.id),concept));}
 function v71CapText(p){const roles=typeof session!=='undefined'&&session&&session.roles||[];if(roles.includes('admin'))return 'Administración: sin tope.';const rules=v71ProductForgivenessRules(p||(v71ForgivenessDraft&&v71ForgivenessDraft.id&&typeof db!=='undefined'?(db.patients||[]).find(x=>x.id===v71ForgivenessDraft.id):null));const cap=rules.cap,ivaTxt=rules.includesIva?' (incluye moratorio e IVA)':' (el IVA va por separado)';if(roles.includes('leader'))return 'Tu tope como gerente: '+v71Money(cap)+ivaTxt+'. Arriba del tope se envía a Administración.';if(roles.includes('kam')&&rules.kamCan)return 'Tu tope: '+v71Money(cap)+ivaTxt+'. Arriba del tope se envía a Administración.';return 'Tu rol no condona; la solicitud se envía a Administración.';}
+function v71CanForgive(){try{return typeof can==='function'&&can('forgiveMoratory');}catch(error){return false;}}
 function v71OpenForgiveness(id){
- if(typeof carteraCollectionsWriteDenied==='function'&&carteraCollectionsWriteDenied())return false;
+ if(!v71CanForgive()){if(typeof toast==='function')toast('Sin permiso para condonar moratorios.');return false;}
  const p=(db.patients||[]).find(item=>item.id===id);if(!p)return false;
  try{v71AccrueCredit(p);}catch(error){}
  v71ForgivenessDraft={concept:'moratory',id};
@@ -286,7 +287,7 @@ function v71OpenForgiveness(id){
  const box=document.getElementById&&document.getElementById('modal');
  // v71: un gerente con manageCollections pero sin otras capacidades de escritura es readonly() para la UI general;
  // la condonación valida sus propios permisos en v71ApplyForgiveness, así que el formulario se muestra sin la máscara de solo lectura.
- try{if(box&&typeof readonly==='function'&&readonly()&&typeof can==='function'&&can('manageCollections')){box.innerHTML=html;if(typeof modalSetupAccessibility==='function')modalSetupAccessibility();}}catch(error){}
+ try{if(box&&typeof readonly==='function'&&readonly()&&v71CanForgive()){box.innerHTML=html;if(typeof modalSetupAccessibility==='function')modalSetupAccessibility();}}catch(error){}
  if(box)box.className='modal cartera-agreement-modal v71-forgive-modal';
  return true;
 }
@@ -518,5 +519,5 @@ function v71Boot(){
  v71WrapRetroPayment();
 }
 v71Boot();
-Object.assign(globalThis,{V71_DOCTOR,v71MoraRate,v71MoraLabel,v71MoraQuote,v71AccrueCredit,v71AccrueAll,v71AccrualDate,v71MigrateDoctor,v711Migrate1001,v711Fix1001,v71RenameDoctorIn,v71ProductForgivenessRules,v71ForgivenessGate,v71ForgivenessPending,v71ApplyForgiveness,v71EscalateForgiveness,v71RejectForgiveness,v71OpenForgiveness,v71SubmitForgiveness,v71ChooseForgiveness,v71ApproveForgivenessUi,v71RejectForgivenessUi,v71ForgivenessCapCard,v71SaveForgivenessCap,v71ExtensionOptions,v71PortalData,v71WrapProjection,v71OpenExtension});
+Object.assign(globalThis,{V71_DOCTOR,v71MoraRate,v71MoraLabel,v71MoraQuote,v71AccrueCredit,v71AccrueAll,v71AccrualDate,v71MigrateDoctor,v711Migrate1001,v711Fix1001,v71RenameDoctorIn,v71ProductForgivenessRules,v71ForgivenessGate,v71ForgivenessPending,v71ApplyForgiveness,v71EscalateForgiveness,v71RejectForgiveness,v71CanForgive,v71OpenForgiveness,v71SubmitForgiveness,v71ChooseForgiveness,v71ApproveForgivenessUi,v71RejectForgivenessUi,v71ForgivenessCapCard,v71SaveForgivenessCap,v71ExtensionOptions,v71PortalData,v71WrapProjection,v71OpenExtension});
 }

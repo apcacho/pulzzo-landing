@@ -14,7 +14,7 @@
   var DEFAULT_KAMS = {kam_ana: 'Ana', kam_luis: 'Luis', admin_demo: 'Administración', leader_demo: 'Líder KAM'};
   var STAGES = {
     patient: {new: 'Nuevo prospecto', contacted: 'Contactado', interested: 'Interesado', application_started: 'Solicitud en captura', submitted: 'Enviado a revisión', no_response: 'Sin respuesta', not_interested: 'No interesado'},
-    doctor: {new: 'Nuevo prospecto', contacted_demo: 'Contactado / demo', meeting_scheduled: 'Reunión agendada', interested: 'Interesado', registration_started: 'Registro en captura', submitted: 'Enviado a revisión', no_response: 'Sin respuesta', not_interested: 'No interesado'}
+    doctor: {new: 'Nuevo prospecto', contacted_demo: 'Contactado', meeting_scheduled: 'Reunión agendada', interested: 'Interesado', registration_started: 'Registro en captura', submitted: 'Enviado a revisión', no_response: 'Sin respuesta', not_interested: 'No interesado'}
   };
   var SOURCES = {unknown:'Desconocido',direct:'Directo',organic:'Orgánico',campaign:'Campaña declarada',kam_referral:'Referido por KAM',doctor_referral:'Referido por médico',manual:'Captura manual',direct_unknown:'Directo / desconocido',referral:'Enlace de referido'};
   var OUTCOMES = {reached: 'Contacto logrado', no_response: 'Sin respuesta', not_interested: 'No interesado', follow_up: 'Requiere seguimiento', other: 'Otro resultado'};
@@ -756,17 +756,19 @@
       if(state.view==='tasks'){
         rows=tasks().filter(function(t){var c=getContact(t.contactId);return c&&c.type===state.type;});
         columns=[{label:'Tarea',value:function(t){return t.title;}},{label:'Estado',value:function(t){return t.status;}},{label:'Vence',value:function(t){return t.dueAt||'';}},{label:'Contacto',value:function(t){var c=getContact(t.contactId);return c?c.name:'';}}];
-        name='pulzzo-crm-tareas-demo.csv';
+        name='pulzzo-crm-tareas.csv';
       }else{
         var origin=el('originFilter')?el('originFilter').value:'';
         var filter={type:state.type,query:el('contactSearch')?el('contactSearch').value:'',stage:el('stageFilter')?el('stageFilter').value:'',assignedKam:el('ownerFilter')?el('ownerFilter').value:''};
         rows=state.view==='dashboard'?contacts({type:state.type}):contacts(filter);
         if(origin)rows=rows.filter(function(c){return c.originalSource===origin;});
         columns=[{label:'Nombre',key:'name'},{label:'Correo',key:'email'},{label:'Teléfono',key:'phone'},{label:'Origen',value:function(c){return SOURCES[c.originalSource]||c.originalSource||'';}},{label:'Etapa',value:function(c){return STAGES[c.type][c.stage]||c.stage;}},{label:'Responsable',value:function(c){return labelKam(c.assignedKam);}}];
-        name=state.view==='dashboard'?'pulzzo-crm-tablero-demo.csv':'pulzzo-crm-contactos-demo.csv';
+        name=state.view==='dashboard'?'pulzzo-crm-tablero.csv':'pulzzo-crm-contactos.csv';
       }
-      win.PulzzoV1.downloadCsv(name,win.PulzzoV1.toCsv(rows,columns));
-      notice('CSV de demostración preparado. No es un reporte oficial.');
+      var csv=win.PulzzoV1.toCsv(rows,columns).replace(/^# Demo local PULZZO\. No es un reporte oficial\.\n/,'');
+      win.PulzzoV1.downloadCsv(name,csv);
+      try{if(typeof addAudit==='function')addAudit('Exportación CRM','CRM','Archivo '+name+' · '+rows.length+' registros');}catch(e){}
+      notice('Exportación lista.');
     }
     function consumeRedistributePreset(){
       if(!win.sessionStorage||state.actor.role!=='admin'||state.busy||state.dialogHandler)return;

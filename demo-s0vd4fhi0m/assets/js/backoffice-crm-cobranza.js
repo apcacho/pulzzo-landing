@@ -1,4 +1,4 @@
-/* PULZZO v72.5.3 · Completa el CRM ya montado en el backoffice (no lo reconstruye).
+/* PULZZO v72.5.6 · Completa el CRM ya montado en el backoffice (no lo reconstruye).
  * Ficha en una sola línea de tiempo, agenda de seguimiento, tramos de atraso
  * configurables, bitácora con resultado y promesa de pago, tablero por KAM.
  * No envía correos ni WhatsApp. No cambia el dinero de créditos existentes.
@@ -119,7 +119,7 @@ function crmActivityFormFields(p){
     <label class="field"><span>Promesa de pago · monto</span><input id="insightsActivityPromiseAmount" inputmode="decimal" placeholder="$0.00"></label>
     <label class="field insights-activity-text"><span>Siguiente paso</span><input id="insightsActivityNextStep" maxlength="200" placeholder="Ej. Llamar para confirmar el pago"></label>
     <label class="field"><span>Fecha del siguiente paso</span><input id="insightsActivityNextDate" type="date" lang="es-MX" min="${today}"></label>
-    <p class="insights-muted">Solo registra el contacto; el sistema no envía correos ni WhatsApp. Una promesa aquí no pausa la cobranza ni cambia saldos; el acuerdo formal se registra en Cartera.</p>`;
+    <p class="insights-muted">Solo registra el contacto; el sistema no envía correos ni WhatsApp. Una promesa de pago crea o reutiliza el acuerdo de Cartera. Cumplida o incumplida se calcula solo con los pagos. No cambia saldos.</p>`;
 }
 
 /* ---------- agenda de seguimiento ---------- */
@@ -135,27 +135,22 @@ function crmAgendaSources(){
   });
   patients.forEach(p=>{
     const name=(p.patient&&p.patient.fullName)||p.name||p.id;
-    (Array.isArray((p.application||{}).carteraAgreements)?p.application.carteraAgreements:[]).forEach(ag=>{
-      if(!ag||ag.type==='status'||!ag.compromiseDate)return;
-      const live=typeof carteraDeriveAgreement==='function'?carteraDeriveAgreement(p,ag):ag;
-      if(live&&(live.status==='cumplido'))return;
-      items.push({date:crmIso(ag.compromiseDate),title:'Promesa / acuerdo de pago',text:live&&live.status?String(live.status):'',owner:ag.actor||'',patientId:p.id,client:name,amount:Number(ag.amount)||0,kind:'promesa',source:'Cartera'});
-    });
+    const live=typeof carteraDeriveAgreement==='function'?carteraDeriveAgreement(p,today):null;
+    if(live&&live.status!=='cumplido'&&live.compromiseDate){
+      const label=typeof carteraAgreementLabel==='function'?carteraAgreementLabel(live):(live.status||'');
+      items.push({date:crmIso(live.compromiseDate),title:'Promesa / acuerdo de pago',text:label,owner:live.actor||'',patientId:p.id,client:name,amount:Number(live.amount)||0,kind:'promesa',source:'Cartera'});
+    }
     (Array.isArray(p.timeline)?p.timeline:[]).forEach(ev=>{
-      if(!ev||!ev.nextDate)return;
-      items.push({date:crmIso(ev.nextDate),title:ev.nextStep||'Siguiente paso',text:ev.comment||ev.text||'',owner:ev.user||ev.actor||'',patientId:p.id,client:name,amount:Number(ev.promiseAmount)||0,kind:ev.promiseDate?'promesa':'siguiente',source:'Bitácora'});
+      const date=crmIso(ev&&ev.nextDate)||crmIso(ev&&ev.promiseDate);
+      if(!ev||!date)return;
+      if(ev.promiseDate&&items.some(it=>it.patientId===p.id&&it.kind==='promesa'&&it.date===crmIso(ev.promiseDate)))return;
+      items.push({date,title:ev.promiseDate?'Promesa de pago':(ev.nextStep||'Siguiente paso'),text:ev.comment||ev.text||ev.nextStep||'',owner:ev.user||ev.actor||'',patientId:p.id,client:name,amount:Number(ev.promiseAmount)||0,kind:ev.promiseDate?'promesa':'siguiente',source:'Bitácora'});
     });
   });
-  try{
-    const store=typeof window!=='undefined'&&window.PulzzoCRMStore;
-    if(store&&typeof store.listTasks==='function'){
-      const tasks=store.listTasks({status:'open'})||store.listTasks()||[];
-      (Array.isArray(tasks)?tasks:[]).forEach(t=>{
-        if(!t||t.status&&t.status!=='open'||!t.dueAt)return;
-        items.push({date:crmIso(t.dueAt),title:t.title||'Tarea CRM',text:'',owner:t.createdBy||t.owner||'',patientId:t.contactId||'',client:t.contactName||t.contactId||'CRM',amount:0,kind:'tarea',source:'CRM'});
-      });
-    }
-  }catch(e){}
+  crmListOpenTasks().forEach(t=>{
+    const patientId=crmPatientIdForContact(t.contactId)||t.patientId||'';
+    items.push({date:crmIso(t.dueAt),title:t.title||'Tarea CRM',text:'',owner:t.createdBy||t.owner||t.assignedTo||'',patientId,contactId:t.contactId||'',client:t.contactName||crmContactName(t.contactId)||t.contactId||'CRM',amount:0,kind:'tarea',source:'CRM'});
+  });
   return items.map(it=>Object.assign(it,{overdue:it.date&&it.date<today,upcoming:it.date&&it.date>=today})).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.client.localeCompare(b.client,'es'));
 }
 function crmAgendaItems(filter,owner){
@@ -163,11 +158,11 @@ function crmAgendaItems(filter,owner){
   let rows=crmAgendaSources();
   if(!crmCan('viewKamPerformance')&&crmCan('crmView')){
     const id=crmActorId(),name=crmActorName();
-    rows=rows.filter(it=>!it.owner||it.owner===id||it.owner===name||String(it.owner).indexOf(id)>=0);
+    rows=rows.filter(it=>crmOwnerMatches(it.owner,id,name));
   }
   if(filter==='vencidas')rows=rows.filter(it=>it.overdue);
   else if(filter==='proximas')rows=rows.filter(it=>it.upcoming);
-  if(owner&&owner!=='all')rows=rows.filter(it=>it.owner===owner);
+  if(owner&&owner!=='all')rows=rows.filter(it=>crmOwnerMatches(it.owner,owner,owner));
   return rows;
 }
 function crmAgendaOwners(items){
@@ -177,18 +172,87 @@ function crmAgendaOwners(items){
 }
 function crmAgendaHtml(){
   if(!(crmCan('notes')||crmCan('manageCollections')||crmCan('crmView')||crmCan('viewPortfolio')))return '';
-  const all=crmAgendaSources();
+  const scoped=crmAgendaItems('todas','all');
   const rows=crmAgendaItems();
-  const owners=crmAgendaOwners(all);
+  const owners=crmAgendaOwners(scoped);
   const filters=[['proximas','Próximas'],['vencidas','Vencidas'],['todas','Todas']];
   const empty=rows.length?'':`<p class="insights-muted crm-agenda-empty">${crmAgendaFilter==='vencidas'?'No hay acciones vencidas.':crmAgendaFilter==='proximas'?'No hay acciones próximas.':'No hay acciones de seguimiento.'}</p>`;
-  const body=rows.map(it=>`<tr class="${it.overdue?'is-overdue':''}"><td>${crmEsc(crmDMY(it.date)||'Sin fecha')}</td><td>${crmEsc(it.client)}</td><td>${crmEsc(it.title)}${it.text?`<small>${crmEsc(it.text)}</small>`:''}</td><td class="insights-num">${it.amount?crmMoney(it.amount):'—'}</td><td>${crmEsc(crmDisplayUser(it.owner)||'Sin responsable')}</td><td>${it.overdue?'Vencida':'Pendiente'}</td></tr>`).join('');
+  const body=rows.map(it=>`<tr class="${it.overdue?'is-overdue':''}"><td>${crmEsc(crmDMY(it.date)||'Sin fecha')}</td><td>${crmEsc(it.client)}</td><td>${crmEsc(it.title)}${it.text?`<small>${crmEsc(it.text)}</small>`:''}</td><td class="insights-num">${it.amount?crmMoney(it.amount):'—'}</td><td>${crmEsc(crmDisplayUser(it.owner)||'Sin responsable')}</td><td>${it.overdue?'Vencida':'Pendiente'}</td><td>${it.patientId?`<button type="button" class="btn btn-sm btn-secondary" onclick="crmAgendaOpen('${crmEsc(it.patientId)}')">Abrir expediente</button>`:'—'}</td></tr>`).join('');
   return `<section class="dashboard-block insights-block crm-agenda" id="crmAgenda" aria-labelledby="crmAgendaTitle">
-    <div class="dashboard-block-head"><div><h3 id="crmAgendaTitle">Agenda de seguimiento</h3><p>Próximas acciones, vencidas y por responsable. Fechas en DD/MM/AAAA (Ciudad de México). El sistema no envía recordatorios.</p></div>
+    <div class="dashboard-block-head"><div><h3 id="crmAgendaTitle">Agenda de seguimiento</h3><p>Próximas acciones, vencidas y por responsable. Un clic abre el expediente. Fechas en DD/MM/AAAA (Ciudad de México). El sistema no envía recordatorios.</p></div>
       <div class="insights-actions"><div class="period-tabs" role="tablist" aria-label="Filtro de agenda">${filters.map(([id,label])=>`<button type="button" role="tab" class="period-btn ${crmAgendaFilter===id?'active':''}" aria-selected="${crmAgendaFilter===id}" onclick="crmAgendaSetFilter('${id}')">${label}</button>`).join('')}</div>
       <label class="field crm-agenda-owner"><span>Responsable</span><select onchange="crmAgendaSetOwner(this.value)"><option value="all">Todos</option>${owners.map(o=>`<option value="${crmEsc(o)}" ${crmAgendaOwner===o?'selected':''}>${crmEsc(crmDisplayUser(o))}</option>`).join('')}</select></label></div></div>
-    <div class="table-wrap insights-table-wrap">${rows.length?`<table class="table insights-table"><thead><tr><th>Fecha</th><th>Cliente</th><th>Acción</th><th class="insights-num">Monto</th><th>Responsable</th><th>Estado</th></tr></thead><tbody>${body}</tbody></table>`:empty}</div>
+    <div class="table-wrap insights-table-wrap">${rows.length?`<table class="table insights-table"><thead><tr><th>Fecha</th><th>Cliente</th><th>Acción</th><th class="insights-num">Monto</th><th>Responsable</th><th>Estado</th><th>Expediente</th></tr></thead><tbody>${body}</tbody></table>`:empty}</div>
   </section>`;
+}
+function crmAgendaOpen(id){
+  id=String(id||'').trim();
+  if(!id)return false;
+  try{
+    if(typeof openPatientRequestDetail==='function'){openPatientRequestDetail(id);return true;}
+    if(typeof selectedPatientId!=='undefined')selectedPatientId=id;
+    if(typeof setView==='function')setView('patients');
+    if(typeof patientRequestMode!=='undefined')patientRequestMode='detail';
+    if(typeof patientTab!=='undefined')patientTab='resumen';
+    if(typeof renderPatients==='function')renderPatients();
+    return true;
+  }catch(e){if(typeof toast==='function')toast('No se pudo abrir el expediente.');return false;}
+}
+function crmOwnerMatches(owner,id,name){
+  const o=String(owner||'').trim();
+  if(!o)return false;
+  const a=String(id||'').trim(),b=String(name||'').trim();
+  return (!!a&&o===a)||(!!b&&o===b);
+}
+function crmPatientIdForContact(contactId){
+  if(!contactId)return '';
+  const patients=typeof db!=='undefined'&&db&&Array.isArray(db.patients)?db.patients:[];
+  const hit=patients.find(p=>p&&((p.crmIntake&&p.crmIntake.contactId===contactId)||p.crmContactId===contactId||p.contactId===contactId));
+  return hit?hit.id:'';
+}
+function crmContactName(contactId){
+  if(!contactId)return '';
+  try{
+    const tasks=crmListOpenTasks();
+    const hit=tasks.find(t=>t&&t.contactId===contactId&&t.contactName);
+    if(hit)return hit.contactName;
+  }catch(e){}
+  try{
+    const key=(typeof PulzzoCRMStore!=='undefined'&&PulzzoCRMStore.STORAGE_KEY)||'pulzzo_crm_assisted_demo_v1';
+    const raw=typeof localStorage!=='undefined'&&localStorage.getItem(key);
+    const state=raw?JSON.parse(raw):null;
+    const c=state&&state.contacts&&state.contacts[contactId];
+    if(c&&c.name)return c.name;
+  }catch(e){}
+  return '';
+}
+function crmListOpenTasks(){
+  const out=[];
+  const take=list=>{(Array.isArray(list)?list:[]).forEach(t=>{if(!t||(t.status&&t.status!=='open')||!t.dueAt)return;out.push(t);});};
+  try{
+    const app=typeof window!=='undefined'&&(window.crmDemoApp||(window.PulzzoCRMUI&&window.PulzzoCRMUI.app));
+    const store=app&&(app.store||(app.state&&app.state.store));
+    if(store&&typeof store.listTasks==='function'){take(store.listTasks({status:'open'})||store.listTasks()||[]);if(out.length)return out;}
+  }catch(e){}
+  try{
+    const api=typeof window!=='undefined'?window.PulzzoCRMStore:(typeof PulzzoCRMStore!=='undefined'?PulzzoCRMStore:null);
+    if(api&&typeof api.createStore==='function'&&typeof localStorage!=='undefined'){
+      const sess=crmSession()||{};
+      const roles=Array.isArray(sess.roles)?sess.roles:[];
+      const role=['admin','kam','leader'].includes(sess.role)?sess.role:(roles.includes('admin')?'admin':roles.includes('leader')?'leader':roles.includes('kam')?'kam':'admin');
+      const store=api.createStore({storage:localStorage,actor:{id:crmActorId()||'admin_demo',role},staffAccess:typeof window!=='undefined'?window.PulzzoStaffAccess:undefined,staffSession:sess,isCurrent:()=>true});
+      if(store&&typeof store.listTasks==='function')take(store.listTasks({status:'open'})||[]);
+      if(out.length)return out;
+    }
+  }catch(e){}
+  try{
+    const key=(typeof PulzzoCRMStore!=='undefined'&&PulzzoCRMStore.STORAGE_KEY)||'pulzzo_crm_assisted_demo_v1';
+    const raw=typeof localStorage!=='undefined'&&localStorage.getItem(key);
+    const state=raw?JSON.parse(raw):null;
+    const tasks=state&&state.tasks?Object.values(state.tasks):[];
+    take(tasks);
+  }catch(e){}
+  return out;
 }
 function crmAgendaSetFilter(id){crmAgendaFilter=id==='vencidas'?'vencidas':id==='todas'?'todas':'proximas';crmAgendaRefresh();}
 function crmAgendaSetOwner(id){crmAgendaOwner=id||'all';crmAgendaRefresh();}
@@ -253,21 +317,115 @@ function crmKamBoardHtml(patients,options){
   </section>`;
 }
 
+function crmScopePatients(patients){
+  patients=Array.isArray(patients)?patients:(typeof db!=='undefined'&&db&&Array.isArray(db.patients)?db.patients:[]);
+  if(!crmCan('viewKamPerformance')&&crmCan('crmView')){
+    const id=crmActorId(),name=crmActorName();
+    patients=patients.filter(p=>{
+      const facts=typeof crmKamFacts==='function'?crmKamFacts(p):{};
+      const owner=facts.id||(p.application&&(p.application.kamId||p.application.assignedKam))||p.assignedKam||'';
+      const label=facts.label||(p.application&&p.application.kamName)||'';
+      return crmOwnerMatches(owner,id,name)||crmOwnerMatches(label,id,name);
+    });
+  }
+  return patients;
+}
+function crmCobranzaIndicators(patients){
+  const today=crmToday();
+  patients=crmScopePatients(patients);
+  const tramos=pulzzoAgingSpec().map(s=>({id:s.id,label:s.label,min:s.min,max:s.max,count:0,amount:0}));
+  let promises=0,kept=0;
+  const gestiones=new Map();
+  patients.forEach(p=>{
+    const credit=typeof portfolioCredits==='function'?(portfolioCredits().find(c=>c.id===p.id)||null):null;
+    const facts=typeof carteraCreditFacts==='function'?carteraCreditFacts(credit||p,today):(typeof carteraFactsForPatient==='function'?carteraFactsForPatient(p,today):{dpd:0,amount:0});
+    const dpd=Number(facts.dpd)||0;
+    const amount=Number(facts.amount)||0;
+    const bucket=tramos.find(s=>dpd>=s.min&&dpd<=s.max);
+    if(bucket){bucket.count+=1;bucket.amount=typeof roundToCents==='function'?roundToCents(bucket.amount+amount):bucket.amount+amount;}
+    const ags=((p.application||{}).carteraAgreements||[]).filter(a=>a&&a.type==='created'&&a.compromiseDate);
+    ags.forEach(ag=>{
+      promises+=1;
+      if(typeof carteraAgreementCovered==='function'&&carteraAgreementCovered(p,ag))kept+=1;
+    });
+    const kam=typeof crmKamFacts==='function'?crmKamFacts(p):{};
+    const owner=kam.id||kam.label||(p.application&&(p.application.kamId||p.application.assignedKam))||'Sin KAM';
+    const label=kam.label||owner;
+    const acts=(p.timeline||[]).filter(ev=>ev&&(ev.kind==='activity'||ev.channel||ev.result||ev.promiseDate||/nota|llamada|actividad|promesa|acuerdo/i.test(String(ev.action||ev.title||''))));
+    const cur=gestiones.get(owner)||{id:owner,label,count:0};
+    cur.count+=acts.length;
+    gestiones.set(owner,cur);
+  });
+  return {tramos,promises,kept,rate:promises?Math.round(kept/promises*1000)/10:null,gestiones:[...gestiones.values()].sort((a,b)=>b.count-a.count||String(a.label).localeCompare(String(b.label),'es'))};
+}
+function crmCobranzaIndicatorsHtml(patients){
+  if(!(crmCan('notes')||crmCan('manageCollections')||crmCan('crmView')||crmCan('viewPortfolio')||crmCan('viewKamPerformance')))return '';
+  const data=crmCobranzaIndicators(patients);
+  const tramos=data.tramos.map(s=>`<tr><td>${crmEsc(s.label)}</td><td class="insights-num">${s.count}</td><td class="insights-num">${s.amount?crmMoney(s.amount):'—'}</td></tr>`).join('');
+  const rate=data.rate==null?'Sin promesas':data.rate.toLocaleString('es-MX',{maximumFractionDigits:1})+'%';
+  const gest=data.gestiones.length?data.gestiones.map(g=>`<tr><td>${crmEsc(crmDisplayUser(g.label)||g.label)}</td><td class="insights-num">${g.count}</td></tr>`).join(''):'<tr><td colspan="2" class="chart-empty">Sin gestiones en esta vista.</td></tr>';
+  const scope=crmCan('viewKamPerformance')?'Toda la cartera visible.':'Solo tu cartera asignada.';
+  return `<section class="dashboard-block insights-block crm-cobranza-indicators" id="crmCobranzaIndicators" aria-labelledby="crmCobranzaIndicatorsTitle">
+    <div class="dashboard-block-head"><div><h3 id="crmCobranzaIndicatorsTitle">Indicadores de cobranza</h3><p>Mora por tramo, promesas cumplidas (solo con pagos) y gestiones por KAM. ${crmEsc(scope)} No cambia saldos.</p></div></div>
+    <div class="insights-grid crm-indicator-grid">
+      <div class="table-wrap insights-table-wrap"><table class="table insights-table"><thead><tr><th>Tramo de atraso</th><th class="insights-num">Créditos</th><th class="insights-num">Monto en mora</th></tr></thead><tbody>${tramos}</tbody></table></div>
+      <div class="table-wrap insights-table-wrap"><table class="table insights-table"><thead><tr><th>Promesas cumplidas</th><th class="insights-num">Resultado</th></tr></thead><tbody><tr><td>Cumplidas / registradas</td><td class="insights-num">${data.kept} / ${data.promises}</td></tr><tr><td>Porcentaje cumplido</td><td class="insights-num">${crmEsc(rate)}</td></tr></tbody></table></div>
+      <div class="table-wrap insights-table-wrap"><table class="table insights-table"><thead><tr><th>KAM</th><th class="insights-num">Gestiones</th></tr></thead><tbody>${gest}</tbody></table></div>
+    </div>
+  </section>`;
+}
+
 /* ---------- montaje: envuelve lo que ya existe, no lo reemplaza ---------- */
-function crmAttachActivityExtras(patientId){
-  const p=(typeof db!=='undefined'&&db.patients||[]).find(x=>x.id===patientId);if(!p||!Array.isArray(p.timeline)||!p.timeline[0])return;
-  const ev=p.timeline[0];
+function crmReadActivityExtras(input){
+  input=input||{};
   const val=id=>{const n=typeof document!=='undefined'&&document.getElementById(id);return n?String(n.value||'').trim():'';};
-  const result=val('insightsActivityResult'),promiseDate=val('insightsActivityPromiseDate'),nextStep=val('insightsActivityNextStep'),nextDate=val('insightsActivityNextDate');
-  let promiseAmount=val('insightsActivityPromiseAmount');
-  if(promiseAmount){
-    const n=typeof insightsParseAmount==='function'?insightsParseAmount(promiseAmount):Number(String(promiseAmount).replace(/[$,\s]/g,''));
+  const rawAmount=input.promiseAmount!=null&&input.promiseAmount!==''?input.promiseAmount:val('insightsActivityPromiseAmount');
+  let promiseAmount=0;
+  if(rawAmount!==''&&rawAmount!=null){
+    const n=typeof insightsParseAmount==='function'?insightsParseAmount(rawAmount):Number(String(rawAmount).replace(/[$,\s]/g,''));
     promiseAmount=Number.isFinite(n)?n:0;
-  }else promiseAmount=0;
-  if(result)ev.result=result;
-  if(promiseDate&&/^\d{4}-\d{2}-\d{2}$/.test(promiseDate)){ev.promiseDate=promiseDate;ev.promiseAmount=promiseAmount;}
-  if(nextStep)ev.nextStep=nextStep;
-  if(nextDate&&/^\d{4}-\d{2}-\d{2}$/.test(nextDate))ev.nextDate=nextDate;
+  }
+  return {
+    result:input.result||val('insightsActivityResult')||'',
+    promiseDate:input.promiseDate||val('insightsActivityPromiseDate')||'',
+    promiseAmount,
+    nextStep:input.nextStep||val('insightsActivityNextStep')||'',
+    nextDate:input.nextDate||val('insightsActivityNextDate')||''
+  };
+}
+function crmUpsertPromiseAgreement(p,extras){
+  if(!p||!extras||!/^\d{4}-\d{2}-\d{2}$/.test(String(extras.promiseDate||'')))return null;
+  const today=crmToday();
+  const date=String(extras.promiseDate);
+  const live=typeof carteraDeriveAgreement==='function'?carteraDeriveAgreement(p,today):null;
+  const app=p.application||(p.application={});
+  const list=app.carteraAgreements||(app.carteraAgreements=[]);
+  const amount=Number(extras.promiseAmount)>0?Number(extras.promiseAmount):(live&&Number(live.amount)>0?Number(live.amount):0);
+  if(live&&live.status!=='cumplido'&&live.id){
+    const base=list.find(x=>x&&x.type==='created'&&x.id===live.id)||list.filter(x=>x&&x.type==='created').pop();
+    if(base){
+      base.compromiseDate=date;
+      if(amount>0)base.amount=typeof roundToCents==='function'?roundToCents(amount):amount;
+      return base;
+    }
+  }
+  if(!(amount>0))return null;
+  const entry={id:'ACU-'+Date.now().toString(36),type:'created',agreementDate:today,compromiseDate:date,amount:typeof roundToCents==='function'?roundToCents(amount):amount,forgiveness:'none',forgivenessAmount:0,installmentId:'',installmentNumber:'',originalDue:'',createdAt:new Date().toISOString(),actor:crmActorName()||crmActorId()||'',source:'bitacora'};
+  list.push(entry);
+  return entry;
+}
+function crmAttachActivityExtras(patientId,input){
+  const p=(typeof db!=='undefined'&&db.patients||[]).find(x=>x.id===patientId);if(!p||!Array.isArray(p.timeline)||!p.timeline[0])return false;
+  const ev=p.timeline[0];
+  const extras=crmReadActivityExtras(input);
+  if(extras.result)ev.result=extras.result;
+  if(extras.promiseDate&&/^\d{4}-\d{2}-\d{2}$/.test(extras.promiseDate)){ev.promiseDate=extras.promiseDate;ev.promiseAmount=extras.promiseAmount;}
+  if(extras.nextStep)ev.nextStep=extras.nextStep;
+  if(extras.nextDate&&/^\d{4}-\d{2}-\d{2}$/.test(extras.nextDate))ev.nextDate=extras.nextDate;
+  if(extras.promiseDate&&/^\d{4}-\d{2}-\d{2}$/.test(extras.promiseDate))crmUpsertPromiseAgreement(p,extras);
+  if(typeof persist==='function')persist();
+  else if(typeof carteraResave==='function')carteraResave();
+  return true;
 }
 function crmInstall(){
   if(typeof window!=='undefined'&&window.__pulzzoCrmCobranzaInstalled)return false;
@@ -330,29 +488,19 @@ function crmInstall(){
       return html;
     };
   }
-  if(typeof insightsSubmitActivity==='function'){
-    const original=insightsSubmitActivity;
-    insightsSubmitActivity=function(patientId){
-      const ok=original(patientId);
-      if(ok!==false)crmAttachActivityExtras(patientId);
-      return ok;
-    };
-  }
   if(typeof insightsRegisterActivity==='function'){
     const original=insightsRegisterActivity;
     insightsRegisterActivity=function(patientId,input){
+      const extras=crmReadActivityExtras(input);
       const ok=original(patientId,input);
-      if(ok!==false&&input){
-        const p=(typeof db!=='undefined'&&db.patients||[]).find(x=>x.id===patientId);
-        if(p&&p.timeline&&p.timeline[0]){
-          const ev=p.timeline[0];
-          if(input.result)ev.result=input.result;
-          if(input.promiseDate){ev.promiseDate=input.promiseDate;ev.promiseAmount=Number(input.promiseAmount)||0;}
-          if(input.nextStep)ev.nextStep=input.nextStep;
-          if(input.nextDate)ev.nextDate=input.nextDate;
-        }
-      }
+      if(ok!==false)crmAttachActivityExtras(patientId,Object.assign({},input||{},extras));
       return ok;
+    };
+  }
+  if(typeof insightsSubmitActivity==='function'){
+    const original=insightsSubmitActivity;
+    insightsSubmitActivity=function(patientId){
+      return original(patientId);
     };
   }
   if(typeof renderDashboard==='function'){
@@ -364,6 +512,7 @@ function crmInstall(){
         if(host&&result!==false){
           if(!host.querySelector('#crmAgenda'))host.insertAdjacentHTML('beforeend',crmAgendaHtml());
           const patients=typeof dashboardFilteredPatients==='function'?dashboardFilteredPatients():(typeof db!=='undefined'&&db.patients)||[];
+          if(!host.querySelector('#crmCobranzaIndicators'))host.insertAdjacentHTML('beforeend',crmCobranzaIndicatorsHtml(patients));
           if(!host.querySelector('#crmKamBoard')&&(crmCan('viewKamPerformance')||crmCan('crmView')))host.insertAdjacentHTML('beforeend',crmKamBoardHtml(patients));
         }
       }catch(e){if(typeof console!=='undefined')console.error(e);}
@@ -407,11 +556,11 @@ function crmInstall(){
 const PulzzoCrmCobranza=Object.freeze({
   agingBreaks:pulzzoAgingBreaks,agingSpec:pulzzoAgingSpec,agingId:pulzzoAgingId,agingOptions:pulzzoAgingOptions,
   timeline:crmFichaTimeline,lifecycle:crmLifecycleEvents,
-  agenda:crmAgendaItems,agendaHtml:crmAgendaHtml,agendaSources:crmAgendaSources,
+  agenda:crmAgendaItems,agendaHtml:crmAgendaHtml,agendaSources:crmAgendaSources,agendaOpen:crmAgendaOpen,indicators:crmCobranzaIndicators,
   kamBoard:crmKamBoardRows,kamBoardHtml:crmKamBoardHtml,kamFacts:crmKamFacts,
   displayUser:crmDisplayUser,install:crmInstall
 });
-const crmExports={pulzzoAgingBreaks,pulzzoAgingSpec,pulzzoAgingId,pulzzoAgingOptions,pulzzoAgingOverdueBuckets,crmFichaTimeline,crmLifecycleEvents,crmAgendaItems,crmAgendaHtml,crmAgendaSetFilter,crmAgendaSetOwner,crmAgendaSources,crmKamBoardRows,crmKamBoardHtml,crmKamFacts,crmDisplayUser,crmInstall,crmActivityFormFields,crmAttachActivityExtras,PulzzoCrmCobranza};
+const crmExports={pulzzoAgingBreaks,pulzzoAgingSpec,pulzzoAgingId,pulzzoAgingOptions,pulzzoAgingOverdueBuckets,crmFichaTimeline,crmLifecycleEvents,crmAgendaItems,crmAgendaHtml,crmAgendaSetFilter,crmAgendaSetOwner,crmAgendaSources,crmAgendaOpen,crmKamBoardRows,crmKamBoardHtml,crmKamFacts,crmCobranzaIndicators,crmCobranzaIndicatorsHtml,crmDisplayUser,crmInstall,crmActivityFormFields,crmAttachActivityExtras,crmReadActivityExtras,crmUpsertPromiseAgreement,crmListOpenTasks,PulzzoCrmCobranza};
 if(typeof globalThis!=='undefined')Object.assign(globalThis,crmExports);
 if(typeof window!=='undefined'){window.PulzzoCrmCobranza=PulzzoCrmCobranza;Object.assign(window,crmExports);}
 if(typeof document!=='undefined'&&document.readyState)crmInstall();

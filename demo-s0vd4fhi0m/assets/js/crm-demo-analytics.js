@@ -11,7 +11,7 @@
   'use strict';
   var STAGES = {
     patient: {new:'Nuevo prospecto',contacted:'Contactado',interested:'Interesado',application_started:'Solicitud en captura',submitted:'Enviado a revisión',no_response:'Sin respuesta',not_interested:'No interesado'},
-    doctor: {new:'Nuevo prospecto',contacted_demo:'Contactado / demo',meeting_scheduled:'Reunión agendada',interested:'Interesado',registration_started:'Registro en captura',submitted:'Enviado a revisión',no_response:'Sin respuesta',not_interested:'No interesado'}
+    doctor: {new:'Nuevo prospecto',contacted_demo:'Contactado',meeting_scheduled:'Reunión agendada',interested:'Interesado',registration_started:'Registro en captura',submitted:'Enviado a revisión',no_response:'Sin respuesta',not_interested:'No interesado'}
   };
   var SOURCES = {unknown:'Desconocido',direct:'Directo',organic:'Orgánico declarado',campaign:'Campaña declarada',kam_referral:'Referido por KAM',doctor_referral:'Referido por médico',manual:'Captura manual',direct_unknown:'Directo / desconocido',referral:'Enlace de referido'};
   var MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
