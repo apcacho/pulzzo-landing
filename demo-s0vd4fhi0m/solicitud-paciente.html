@@ -4044,9 +4044,9 @@ function getDocumentItems(){
     items.push(makeDocRequirement('bank',{small:'Documentación bancaria',title:'Estados de cuenta',desc:'Sube tus 3 estados de cuenta más recientes en PDF.',min:3,button:'Subir estados de cuenta'}));
     items.push(makeDocRequirement('payroll',{small:'Empleado con nómina',title:'Recibos de nómina',desc:'Sube tus 3 recibos de nómina más recientes.',min:3,button:'Subir recibos de nómina'}));
   } else if(state.incomeType==='independiente'){
-    items.push({type:'choice',stateKey:'ciecChoice',title:'Consulta fiscal de demostración',question:'¿Qué recorrido de demostración quieres revisar?',text:'Demo: no se conecta al SAT ni se solicitan, capturan o guardan contraseñas. Nunca se captura la clave CIEC real. Utiliza únicamente datos y documentos ficticios.',options:[['yes','Simular consulta fiscal sin credenciales'],['no','Simular carga de documentos']]});
+    items.push({type:'choice',stateKey:'ciecChoice',title:'Consulta fiscal de demostración',question:'¿Qué recorrido de demostración quieres revisar?',text:'Demo: no se conecta al SAT ni se solicitan, capturan o guardan contraseñas. Utiliza únicamente datos y documentos ficticios.',options:[['yes','Simular consulta fiscal sin credenciales'],['no','Simular carga de documentos']]});
     if(state.ciecChoice==='yes'){
-      items.push({type:'note',text:'Consulta fiscal simulada. Nunca se captura la clave CIEC real. No ingreses una contraseña del SAT. La integración real está pendiente y esta demostración no consulta información fiscal.'});
+      items.push({type:'note',text:'Consulta fiscal simulada. No ingreses una contraseña del SAT. La integración real está pendiente y esta demostración no consulta información fiscal.'});
       items.push(makeDocRequirement('bank',{small:'Documentación bancaria',title:'Estados de cuenta',desc:'Sube tus 3 estados de cuenta más recientes en PDF.',min:3,button:'Subir estados de cuenta'}));
     } else if(state.ciecChoice==='no'){
       items.push({type:'note',text:'En este recorrido de demostración utiliza documentos ficticios para representar tu actividad e ingresos.'});
@@ -4108,8 +4108,8 @@ function renderChoiceBlock(item){
   return `<div class="docs-choice-block" data-doc-choice-block="${item.stateKey}"><div class="docs-choice-title">${escapeHtml(item.title)}</div>${item.question?`<div class="docs-choice-text"><strong>${escapeHtml(item.question)}</strong></div>`:''}<div class="docs-choice-text">${escapeHtml(item.text||'')}</div><div class="docs-choice-options">${options}</div>${item.tooltip?`<div class="docs-tooltip">${escapeHtml(item.tooltip)}</div>`:''}</div>`;
 }
 function renderFieldBlock(item){
-  if(isSharedPatientCapture())return '<div class="note note-outline" role="note">Nunca se captura la clave CIEC real</div>';
-  return `<div class="docs-choice-block" data-doc-field-block="ciec-disabled"><div class="docs-choice-title">${escapeHtml((item&&item.title)||'CIEC')}</div><p class="note note-outline" role="note">Nunca se captura la clave CIEC real</p></div>`;
+  if(isSharedPatientCapture())return '<div class="note note-outline">Demo sin contraseñas ni credenciales fiscales.</div>';
+  return `<div class="docs-choice-block" data-doc-field-block="${item.id}"><div class="docs-choice-title">${escapeHtml(item.title)}</div><div class="docs-choice-text">${escapeHtml(item.desc||'')}</div><div class="docs-secure-field"><label for="${item.id}">${escapeHtml(item.label)}</label><div class="docs-secure-input-wrap"><input id="${item.id}" type="password" autocomplete="off" placeholder="${escapeHtml(item.placeholder||'')}" value="${escapeHtml(state[item.id]||'')}" ${item.maxLength?`maxlength="${item.maxLength}"`:''}><button type="button" class="docs-eye-btn" data-toggle-password="${item.id}" aria-label="Mostrar u ocultar contraseña"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></div></div></div>`;
 }
 function updateDocumentsView(){
   const title=document.getElementById('docsTitle'); if(title) title.textContent=getDocsTitle();
@@ -5255,7 +5255,7 @@ function handlePostApprovalAction(action, triggerElement){
   if(action==='view-schedule') return showScheduleModal();
 }
 
-function renderPortalSatPasswordMetric(){return '<div class="metric sat-inline-card"><small>Consulta fiscal demo</small><strong>Simulada sin credenciales</strong><span>Nunca se captura la clave CIEC real. No se consulta el SAT ni se guardan contraseñas.</span></div>';}
+function renderPortalSatPasswordMetric(){return '<div class="metric sat-inline-card"><small>Consulta fiscal demo</small><strong>Simulada sin credenciales</strong><span>No se consulta el SAT ni se guardan contraseñas.</span></div>';}
 
 
 function portalHousingPaymentDisplay(housingStatus, paymentValue){

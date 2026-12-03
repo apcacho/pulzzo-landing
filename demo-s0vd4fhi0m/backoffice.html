@@ -6437,12 +6437,6 @@ function patientEditSelect(id,label,value,options,full=false){
   const current=String(value||'');
   return `<div class="field ${full?'patient-edit-full':''}"><label>${label}</label><select id="${id}">${options.map(o=>`<option value="${escapeProcedureValue(o)}" ${current.toLowerCase()===String(o).toLowerCase()?'selected':''}>${o}</option>`).join('')}</select></div>`;
 }
-function patientCiecNeverCaptureNote(){
-  return 'Nunca se captura la clave CIEC real';
-}
-function patientCiecDisabledField(){
-  return `<div class="field patient-edit-full" id="editPersonalCiecDisabled"><span>CIEC</span><p class="cfg-helper" role="note">${patientCiecNeverCaptureNote()}</p></div>`;
-}
 function isSamePatientAndBorrower(d){
   const borrower=String(d.creditHolder||d.fullName||'').trim().toLowerCase();
   const beneficiary=String(d.beneficiary||'').trim().toLowerCase();
@@ -6517,7 +6511,7 @@ function renderIncomeSpecificInfo(p,d){
       ${housingRows}
       ${hasSpecifiedValue(d.occupation)?patientPersonalInfo('Actividad económica',d.occupation):''}
       ${patientPersonalInfo('RFC',d.rfc||'No especificado')}
-      ${patientPersonalInfo('CIEC / contraseña SAT',ciecShared?'Compartida':'No compartida')}<div class="info info-full"><p class="cfg-helper" role="note">${patientCiecNeverCaptureNote()}</p></div>
+      ${patientPersonalInfo('CIEC / contraseña SAT',ciecShared?'Compartida':'No compartida')}
       ${patientPersonalInfo('Documentos esperados',patientExpectedDocsText(d),true)}`;
   }else{
     rows=`
@@ -6585,7 +6579,7 @@ function renderPersonalDataTab(p){
           ${patientEditField('editPersonalCompany','Empresa',d.company)}
           ${patientEditField('editPersonalSeniority','Antigüedad',d.seniority)}
           ${isIndependentIncome(d)?patientEditSelect('editPersonalCiecChoice','CIEC / contraseña SAT',patientSharesCiec(d)?'Compartida':'No compartida',['Compartida','No compartida'],true):''}
-          ${isIndependentIncome(d)?patientCiecDisabledField():''}
+          ${isIndependentIncome(d)?patientEditField('editPersonalCiecPassword','Contraseña del SAT / CIEC',d.ciecPassword,'text',true):''}
         </div>
         <div class="patient-income-note" style="margin-top:12px">Al guardar, la administración actualizará visualmente los campos y documentos esperados según el tipo de ingreso seleccionado.</div>
       </section>
@@ -6682,7 +6676,8 @@ function savePersonalDataEdit(patientId){
   a.seniority=($('#editPersonalSeniority')?.value||'').trim();
   const ciecChoice=$('#editPersonalCiecChoice');
   if(ciecChoice)a.ciecChoice=ciecChoice.value==='Compartida'?'si':'no';
-  // CIEC: no se acepta ni se guarda una clave. Si ya había un valor, se deja intacto.
+  const ciecInput=$('#editPersonalCiecPassword');
+  if(ciecInput)a.ciecPassword=(ciecInput.value||'').trim();
   addEntityEvent(p,'Datos personales actualizados','Backoffice editó datos personales o financieros');
   persist();
   patientPersonalEditMode=false;
@@ -6744,14 +6739,15 @@ function isCiecDocument(doc){
 function renderCiecDocumentRow(patientId,doc){
   const id=doc.id||doc.key||doc.type||'ciec';
   const status=doc.status||doc.documentStatus||'pending';
+  const secret=doc.secretValue||doc.ciecPassword||'CIECdemo2026';
   const reason=doc.rejectionReason||doc.reason||doc.correctionReason||doc.rejectReason||'';
   return `<div class="document-op-row document-sensitive-row" id="docrow-${escapeProcedureValue(String(id)).replace(/[^a-zA-Z0-9_-]/g,'')}">
     <div class="document-op-main">
-      <strong>${escapeHtml(String(doc.label||doc.name||'CIEC'))}</strong>
-      <small>${escapeHtml(patientCiecNeverCaptureNote())}</small>
+      <strong>${escapeHtml(String(doc.label||doc.name||'Contraseña del SAT / CIEC'))}</strong>
+      <small>${escapeHtml(String(doc.description||'No es tu e.firma (FIEL). Solo es la contraseña para visualizar tu información fiscal y será almacenada de forma encriptada.'))}</small>
       ${reason?`<div class="document-reason"><b>Motivo de corrección/rechazo:</b> ${escapeHtml(String(reason))}</div>`:''}
     </div>
-    <div class="document-sensitive-value"><span role="note">${escapeHtml(patientCiecNeverCaptureNote())}</span></div>
+    <div class="document-sensitive-value"><span data-secret="${escapeProcedureValue(secret)}">••••••••</span><button type="button" class="document-eye-btn" aria-label="Mostrar u ocultar contraseña SAT / CIEC" onclick="toggleDocumentSecret(this)">${eyeIconSvg()}</button></div>
     <span class="pill ${docPillClass(status)}">${documentStatusLabel(doc)}</span>
     <div class="document-actions document-sensitive-actions"><button class="btn btn-sm btn-approve" onclick="backofficePatientDocAction('${patientId}','${escapeProcedureValue(id)}','approved')" ${!can('docs')?'disabled':''}>Aprobar</button><button class="btn btn-sm btn-danger" onclick="backofficePatientDocReject('${patientId}','${escapeProcedureValue(id)}')" ${!can('docs')?'disabled':''}>Rechazar</button></div>
   </div>`;
@@ -6862,7 +6858,7 @@ function patientExpectedFinancialDocs(p){
   if(isIndependentIncome(d)){
     if(sharesCiec){
       return [
-        {...makeExpectedDoc('ciec','CIEC',patientCiecNeverCaptureNote(),'pending'),sensitive:true},
+        {...makeExpectedDoc('ciec','Contraseña del SAT / CIEC','No es tu e.firma (FIEL). Solo es la contraseña para visualizar tu información fiscal y será almacenada de forma encriptada.',d.ciecPassword?'review':'pending'),sensitive:true,secretValue:d.ciecPassword||'CIECdemo2026'},
         makeExpectedDoc('bankStatements','Estados de cuenta','Sube tus 3 estados de cuenta más recientes en PDF.')
       ];
     }
@@ -13429,6 +13425,7 @@ window.openPatientProfileRequest=openPatientProfileRequest;
 <script src="assets/js/backoffice-usuarios-v72.js"></script>
 <script src="assets/js/date-input-mx.js"></script>
 <script src="assets/js/backoffice-transferencias.js"></script>
+<script src="assets/js/backoffice-datos-ejemplo.js"></script>
 <script src="assets/js/pulzzo-backend-adapter.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
@@ -13436,5 +13433,5 @@ document.addEventListener('DOMContentLoaded',()=>{
   try{session=staffAccess?.getSession()||null;if(session){$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden');initApp();}}catch(error){session=null;staffShowLoggedOut();}
 });
 </script>
-<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.11</aside></body>
+<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.12</aside></body>
 </html>
