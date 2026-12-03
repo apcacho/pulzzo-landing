@@ -59,3 +59,6 @@
   #appView>#sidebar>#nav{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.14) transparent}
   #appView>#sidebar>#nav:is(:hover,:focus-within){scrollbar-color:rgba(255,255,255,.30) transparent}
 }
+
+/* v72.5.13 · AP: los tres paneles de integración demo salen de la vista del backoffice. Su código sigue activo (alta automática de expedientes CRM, aviso en captura); solo se ocultan. */
+#crm-intake-panel,#pulzzo-demo-handoff,#demo-servicing-panel{display:none !important}

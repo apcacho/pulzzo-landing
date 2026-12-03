@@ -72,7 +72,7 @@
   function scrubSecrets(value){
     if(!value || typeof value!=='object') return value;
     Object.keys(value).forEach(key=>{
-      if(/^(ciecPassword|satPassword|password|password2|confirmPassword|passwordConfirmation|contrasena|contraseña|satCredential|ciecCredential)$/i.test(key)) delete value[key];
+      if(/^(satPassword|password|password2|confirmPassword|passwordConfirmation|contrasena|contraseña|satCredential|ciecCredential)$/i.test(key)) delete value[key];
       else scrubSecrets(value[key]);
     });
     return value;

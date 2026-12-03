@@ -3648,7 +3648,7 @@ function docsFirstMissing(){
   const reqs=getRequiredDocumentRequirements();
   for(const req of reqs){
     if(req.type==='choice' && !state[req.stateKey]) return {target:document.querySelector(`[data-doc-choice-block="${req.stateKey}"]`),msg:req.msg};
-    if(req.type==='field'){ const val=String(document.getElementById(req.id)?.value||'').trim(); if(!val) return {target:document.getElementById(req.id),msg:req.msg}; }
+    if(req.type==='field'){ const val=String(document.getElementById(req.id)?.value||'').trim(); if(!val) return {target:document.getElementById(req.id),msg:req.msg}; if(req.id==='ciecPassword' && val.length!==8) return {target:document.getElementById(req.id),msg:'La contraseña del SAT debe tener 8 caracteres.'}; }
     if(req.type==='files' && (documentUploads[req.key]||[]).length<req.min) return {target:document.querySelector(`[data-doc-card="${req.key}"]`),msg:req.msg};
   }
   return null;
@@ -4044,12 +4044,14 @@ function getDocumentItems(){
     items.push(makeDocRequirement('bank',{small:'Documentación bancaria',title:'Estados de cuenta',desc:'Sube tus 3 estados de cuenta más recientes en PDF.',min:3,button:'Subir estados de cuenta'}));
     items.push(makeDocRequirement('payroll',{small:'Empleado con nómina',title:'Recibos de nómina',desc:'Sube tus 3 recibos de nómina más recientes.',min:3,button:'Subir recibos de nómina'}));
   } else if(state.incomeType==='independiente'){
-    items.push({type:'choice',stateKey:'ciecChoice',title:'Consulta fiscal de demostración',question:'¿Qué recorrido de demostración quieres revisar?',text:'Demo: no se conecta al SAT ni se solicitan, capturan o guardan contraseñas. Utiliza únicamente datos y documentos ficticios.',options:[['yes','Simular consulta fiscal sin credenciales'],['no','Simular carga de documentos']]});
+    const sharedCapture=isSharedPatientCapture();
+    items.push(sharedCapture?{type:'choice',stateKey:'ciecChoice',title:'Consulta fiscal de demostración',question:'¿Qué recorrido de demostración quieres revisar?',text:'Demo: no se conecta al SAT ni se solicitan, capturan o guardan contraseñas. Utiliza únicamente datos y documentos ficticios.',options:[['yes','Simular consulta fiscal sin credenciales'],['no','Simular carga de documentos']]}:{type:'choice',stateKey:'ciecChoice',title:'Consulta fiscal con contraseña del SAT (antes CIEC)',question:'¿Puedes compartir tu contraseña del SAT para consultar tu información fiscal?',text:'Esto puede ayudarnos a revisar tu perfil más rápido y con menos documentos. Tu contraseña solo es un visualizador y será encriptada.',options:[['yes','Sí, quiero compartir mi contraseña del SAT'],['no','No, prefiero subir documentos']]});
     if(state.ciecChoice==='yes'){
-      items.push({type:'note',text:'Consulta fiscal simulada. No ingreses una contraseña del SAT. La integración real está pendiente y esta demostración no consulta información fiscal.'});
+      if(sharedCapture)items.push({type:'note',text:'Consulta fiscal simulada. No ingreses una contraseña del SAT. La integración real está pendiente y esta demostración no consulta información fiscal.'});
+      else items.push({type:'field',id:'ciecPassword',title:'Contraseña del SAT (antes CIEC)',label:'Ingresa tu contraseña del SAT',placeholder:'Contraseña del SAT',maxLength:8,desc:'No es tu e.firma (FIEL). Solo es la contraseña para visualizar tu información fiscal y será almacenada de forma encriptada.'});
       items.push(makeDocRequirement('bank',{small:'Documentación bancaria',title:'Estados de cuenta',desc:'Sube tus 3 estados de cuenta más recientes en PDF.',min:3,button:'Subir estados de cuenta'}));
     } else if(state.ciecChoice==='no'){
-      items.push({type:'note',text:'En este recorrido de demostración utiliza documentos ficticios para representar tu actividad e ingresos.'});
+      items.push({type:'note',text:sharedCapture?'En este recorrido de demostración utiliza documentos ficticios para representar tu actividad e ingresos.':'Si prefieres no compartir tu contraseña del SAT, necesitaremos estos documentos para revisar tu actividad e ingresos.'});
       items.push(makeDocRequirement('bank',{small:'Documentación bancaria',title:'Estados de cuenta',desc:'Sube tus 3 estados de cuenta más recientes en PDF.',min:3,button:'Subir estados de cuenta'}));
       items.push(makeDocRequirement('csf',{small:'Documento fiscal',title:'Constancia de situación fiscal',desc:'Sube tu constancia de situación fiscal actualizada, no mayor a un mes.',min:1,button:'Subir CSF'}));
       items.push(makeDocRequirement('annualReturns',{small:'Documento fiscal',title:'Declaraciones anuales',desc:'Sube tus últimas 2 declaraciones anuales.',min:2,button:'Subir declaraciones anuales'}));
@@ -4122,6 +4124,8 @@ function updateDocumentsView(){
     if(item.type==='note') return `<div class="note note-outline">${escapeHtml(item.text)}</div>`;
     return '';
   }).join('');
+  const ciec=document.getElementById('ciecPassword');
+  if(ciec) ciec.addEventListener('input',()=>{ciec.value=(ciec.value||'').slice(0,8); state.ciecPassword=ciec.value; saveState();});
   updateDocumentButton();
 }
 
@@ -4315,7 +4319,7 @@ function getPortalDocsByProfile(){
   } else if(profile==='independiente'){
     if(state.ciecChoice==='yes'){
       docs.push(
-        {kind:'demo',key:'satDemo',name:'Consulta fiscal simulada',desc:'Sin contraseña ni conexión al SAT',status:'Demo'},
+        isSharedPatientCapture()?{kind:'demo',key:'satDemo',name:'Consulta fiscal simulada',desc:'Sin contraseña ni conexión al SAT',status:'Demo'}:secureDoc('satPassword','Contraseña del SAT','Acceso visualizador, encriptado','En revisión',state.ciecPassword),
         docGroup('bank','Estados de cuenta','3 estados de cuenta más recientes en PDF',3,{forceRejected:state.demoDocumentCorrection===true})
       );
     } else {
@@ -5255,7 +5259,11 @@ function handlePostApprovalAction(action, triggerElement){
   if(action==='view-schedule') return showScheduleModal();
 }
 
-function renderPortalSatPasswordMetric(){return '<div class="metric sat-inline-card"><small>Consulta fiscal demo</small><strong>Simulada sin credenciales</strong><span>No se consulta el SAT ni se guardan contraseñas.</span></div>';}
+function renderPortalSatPasswordMetric(){
+  const hasValue=!!state.ciecPassword;
+  const mask=hasValue?'••••••••':'No capturada';
+  return `<div class="metric sat-inline-card"><small>Contraseña del SAT</small><strong>Acceso visualizador, encriptado</strong><div class="portal-secure-value"><div class="portal-secure-field-readonly"><span class="portal-secure-mask" data-secure-mask="satPassword" data-hidden="true">${escapeHtml(mask)}</span>${hasValue?`<button class="portal-secure-eye" type="button" data-toggle-secure="satPassword" aria-label="Mostrar u ocultar contraseña"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>`:''}</div></div><span style="display:block;margin-top:7px;color:var(--muted);font-size:12px">En revisión</span></div>`;
+}
 
 
 function portalHousingPaymentDisplay(housingStatus, paymentValue){
@@ -5440,9 +5448,9 @@ function renderPortal(){
   const getPortalExpectedDocsText=()=>{
     if(state.incomeType==='nomina') return 'Recibos de nómina y estados de cuenta';
     if(state.incomeType==='independiente'){
-      if(state.ciecChoice==='yes') return 'Consulta fiscal simulada y estados de cuenta';
+      if(state.ciecChoice==='yes') return isSharedPatientCapture()?'Consulta fiscal simulada y estados de cuenta':'Contraseña SAT / CIEC y estados de cuenta';
       if(state.ciecChoice==='no') return 'Estados de cuenta, CSF, declaraciones anuales, declaración mensual y opinión de cumplimiento';
-      return 'Pendiente de elegir recorrido fiscal demo';
+      return isSharedPatientCapture()?'Pendiente de elegir recorrido fiscal demo':'Pendiente de seleccionar CIEC / SAT';
     }
     return 'No capturado';
   };
@@ -5454,7 +5462,7 @@ function renderPortal(){
       {label:'Pago mensual cómodo',value:state.comfortablePayment||'No capturado'}
     ];
     if(state.incomeType==='independiente'){
-      incomeItems.push({label:'CIEC / SAT',value:state.ciecChoice==='yes'?'Simulada sin credenciales':(state.ciecChoice==='no'?'No compartida':'No definida')});
+      incomeItems.push({label:'CIEC / SAT',value:state.ciecChoice==='yes'?(isSharedPatientCapture()?'Simulada sin credenciales':'Compartida'):(state.ciecChoice==='no'?'No compartida':'No definida')});
     }
     incomeItems.push({label:'Documentos esperados',value:getPortalExpectedDocsText()});
     incomeEl.innerHTML=incomeItems.map(item=>`<div class="metric"><small>${escapeHtml(item.label)}</small><strong>${escapeHtml(item.value)}</strong>${item.desc?`<span>${escapeHtml(item.desc)}</span>`:''}</div>`).join('');
@@ -5552,7 +5560,7 @@ document.addEventListener('click',e=>{
     const key=secureToggle.dataset.toggleSecure;
     const span=document.querySelector(`[data-secure-mask="${CSS.escape(key)}"]`);
     const doc=getPortalDocsByProfile().find(d=>d.key===key);
-    if(span){ const hidden=span.dataset.hidden!=='false'; const secureValue=(doc&&doc.value) || '' || 'No capturada'; span.textContent=hidden?secureValue:'••••••••'; span.dataset.hidden=hidden?'false':'true'; }
+    if(span){ const hidden=span.dataset.hidden!=='false'; const secureValue=(doc&&doc.value) || (key==='satPassword'?state.ciecPassword:'') || 'No capturada'; span.textContent=hidden?secureValue:'••••••••'; span.dataset.hidden=hidden?'false':'true'; }
     return;
   }
   const toggle=e.target.closest('[data-toggle-docs]');

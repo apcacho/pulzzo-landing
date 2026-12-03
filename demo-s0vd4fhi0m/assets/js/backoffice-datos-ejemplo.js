@@ -62,7 +62,7 @@
    links:{website:'',instagram:'',facebook:'',doctoralia:'',linkedin:'',other:''},
    profileData:{consultationCost:1200,virtualConsults:'Sí',virtualCost:900,consultDays:'Lunes a viernes',consultHours:'10:00 a 18:00',extraConsultPlaces:'',procedureHospital:'',clinicDays:'',clinicHours:'',clinicVirtualConsults:''},
    procedures:spec.procedures.slice(),medval:{procedureType:'Quirúrgico',curp:curpFicticia('7'+spec.kam),medicalLicenseNumber:'0000000',specialtyLicenseNumber:'0000000'},clinicDocs:{},
-   timeline:[{at:new Date().toISOString(),user:actorEmail()||'admin',role:'Admin',action:'Perfil de ejemplo cargado',entity:spec.id,comment:'Doctor o clínica ficticia. No corresponde a ningún proveedor real.'}],
+   timeline:[{at:new Date().toISOString(),user:actorEmail()||'admin',role:'Admin',action:'Perfil de ejemplo cargado',entity:spec.id,comment:'Doctor o clínica ficticia. Datos inventados.'}],
    notes:[],onboarding:{approved:true,approvedAt:new Date().toISOString(),source:'datos_ejemplo'}
   };
  }
@@ -84,7 +84,7 @@
    a.applicationStatus='en_evaluacion';a.stage='Evaluación';a.offerReady=false;
    p.offer={status:'borrador',sent:false,accepted:false,rejected:false,procedureName:spec.procedure,providerName:doctor.profile.name};
   }
-  p.timeline=[{action:spec.kind==='oferta'?'Oferta enviada':'Solicitud creada',at:sentAt,comment:'Cliente de ejemplo para la presentación. No corresponde a ninguna persona real.',user:actorEmail()||'admin'}];
+  p.timeline=[{action:spec.kind==='oferta'?'Oferta enviada':'Solicitud creada',at:sentAt,comment:'Cliente de ejemplo para la presentación. Datos inventados.',user:actorEmail()||'admin'}];
  }
 
  function buildCliente(spec,doctor,kam){
@@ -101,7 +101,7 @@
   a.doctorId=doctor.id;a.providerId=doctor.id;a.procedureProviderIds={[spec.procedure]:doctor.id};
   a.procedures=[spec.procedure];a.doctorState=doctor.profile.state;a.doctorWhatsApp=doctor.contact.registered;
   (a.providerDispersions||[]).forEach(r=>{if(r){r.provider=doctor.profile.name;r.providerId=doctor.id;}});
-  p.timeline=(p.timeline||[]).map(t=>Object.assign({},t,{comment:'Crédito de ejemplo para la presentación. No corresponde a ningún cliente real.'}));
+  p.timeline=(p.timeline||[]).map(t=>Object.assign({},t,{comment:'Crédito de ejemplo para la presentación. Datos inventados.'}));
   (p.payments||[]).forEach(pay=>{pay.reference=String(pay.reference||'').replace(/^DEMO-/,'EJEMPLO-');pay.receiptId=String(pay.receiptId||'').replace('CARTERA-SEED-','EJEMPLO-');pay.actor='ejemplo@pulzzo.mx';});
   if(spec.kind==='prospecto'||spec.kind==='oferta')regress(p,spec,doctor);
   return p;
