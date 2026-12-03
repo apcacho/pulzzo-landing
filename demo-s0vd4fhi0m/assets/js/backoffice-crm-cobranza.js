@@ -305,15 +305,23 @@ function crmKamBoardRows(patients,options){
   }
   return rows.sort((a,b)=>(a.id?0:1)-(b.id?0:1)||b.assignedAmount-a.assignedAmount||a.label.localeCompare(b.label,'es'));
 }
+function crmIndEmpty(text){return `<p class="crm-ind-empty">${crmEsc(text)}</p>`;}
+function crmIndTable(head,body){return `<div class="crm-ind-scroll"><table class="table insights-table crm-ind-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;}
 function crmKamBoardHtml(patients,options){
   if(!(crmCan('viewKamPerformance')||crmCan('crmView')))return '';
   const rows=crmKamBoardRows(patients,options);
-  const empty=rows.length?'':`<tr><td colspan="7" class="chart-empty">Sin cartera asignada en esta vista.</td></tr>`;
+  const tot=rows.reduce((a,r)=>({assigned:a.assigned+r.assigned,assignedAmount:a.assignedAmount+r.assignedAmount,prospects:a.prospects+r.prospects,mora:a.mora+r.mora,moraAmount:a.moraAmount+r.moraAmount}),{assigned:0,assignedAmount:0,prospects:0,mora:0,moraAmount:0});
+  const summary=rows.length?`<div class="crm-ind-summary" aria-label="Resumen del tablero por KAM">
+      <article class="crm-ind-stat"><span>Créditos asignados</span><strong>${tot.assigned}</strong></article>
+      <article class="crm-ind-stat"><span>Saldo de cartera</span><strong>${crmMoney(tot.assignedAmount)}</strong></article>
+      <article class="crm-ind-stat"><span>En mora</span><strong>${crmMoney(tot.moraAmount)}</strong><small>${tot.mora} crédito${tot.mora===1?'':'s'}</small></article>
+      <article class="crm-ind-stat"><span>Prospectos</span><strong>${tot.prospects}</strong></article>
+    </div>`:'';
   const body=rows.map(r=>`<tr><td><strong>${crmEsc(r.label)}</strong></td><td class="insights-num">${r.assigned}</td><td class="insights-num">${crmMoney(r.assignedAmount)}</td><td class="insights-num">${r.prospects}</td><td class="insights-num">${r.conversion==null?'Sin base':r.conversion.toLocaleString('es-MX',{maximumFractionDigits:1})+'%'}</td><td class="insights-num">${r.mora}</td><td class="insights-num">${crmMoney(r.moraAmount)}</td></tr>`).join('');
   const scope=crmCan('viewKamPerformance')?'Todos los KAM. El KAM solo ve la suya cuando no tiene este permiso.':'Solo tu cartera asignada.';
   return `<section class="dashboard-block insights-block crm-kam-board" id="crmKamBoard" aria-labelledby="crmKamBoardTitle">
     <div class="dashboard-block-head"><div><h3 id="crmKamBoardTitle">Tablero por KAM</h3><p>Cartera asignada, prospectos, conversión a crédito dispersado y mora. ${crmEsc(scope)} Los importes coinciden con Cartera.</p></div></div>
-    <div class="table-wrap insights-table-wrap"><table class="table insights-table"><thead><tr><th>KAM</th><th class="insights-num">Créditos asignados</th><th class="insights-num">Saldo de cartera</th><th class="insights-num">Prospectos</th><th class="insights-num">Conversión</th><th class="insights-num">En mora</th><th class="insights-num">Monto en mora</th></tr></thead><tbody>${body||empty}</tbody></table></div>
+    ${summary}${rows.length?crmIndTable('<th>KAM</th><th class="insights-num">Créditos asignados</th><th class="insights-num">Saldo de cartera</th><th class="insights-num">Prospectos</th><th class="insights-num">Conversión</th><th class="insights-num">En mora</th><th class="insights-num">Monto en mora</th>',body):crmIndEmpty('Sin cartera asignada en esta vista.')}
   </section>`;
 }
 
@@ -361,16 +369,32 @@ function crmCobranzaIndicators(patients){
 function crmCobranzaIndicatorsHtml(patients){
   if(!(crmCan('notes')||crmCan('manageCollections')||crmCan('crmView')||crmCan('viewPortfolio')||crmCan('viewKamPerformance')))return '';
   const data=crmCobranzaIndicators(patients);
-  const tramos=data.tramos.map(s=>`<tr><td>${crmEsc(s.label)}</td><td class="insights-num">${s.count}</td><td class="insights-num">${s.amount?crmMoney(s.amount):'—'}</td></tr>`).join('');
+  const overdue=data.tramos.filter(s=>s.min>0);
+  const moraCount=overdue.reduce((n,s)=>n+s.count,0);
+  const moraAmount=overdue.reduce((n,s)=>n+(Number(s.amount)||0),0);
   const rate=data.rate==null?'Sin promesas':data.rate.toLocaleString('es-MX',{maximumFractionDigits:1})+'%';
-  const gest=data.gestiones.length?data.gestiones.map(g=>`<tr><td>${crmEsc(crmDisplayUser(g.label)||g.label)}</td><td class="insights-num">${g.count}</td></tr>`).join(''):'<tr><td colspan="2" class="chart-empty">Sin gestiones en esta vista.</td></tr>';
+  const gestTotal=data.gestiones.reduce((n,g)=>n+g.count,0);
+  const tramosZero=data.tramos.every(s=>!s.count&&!(Number(s.amount)>0));
+  const overdueZero=overdue.every(s=>!s.count&&!(Number(s.amount)>0));
+  const promisesZero=!data.promises;
+  const gestZero=!data.gestiones.length||data.gestiones.every(g=>!g.count);
+  const current=data.tramos.find(s=>s.min===0);
+  const chips=overdueZero?'<span>Sin casos en atraso</span>':overdue.map(s=>`<span class="crm-ind-chip"><span>${crmEsc(s.label)}</span><strong>${s.count}</strong></span>`).join('');
+  const tramosBody=data.tramos.map(s=>`<tr><td>${crmEsc(s.label)}</td><td class="insights-num">${s.count}</td><td class="insights-num">${s.amount?crmMoney(s.amount):'—'}</td></tr>`).join('');
+  const gest=data.gestiones.map(g=>`<tr><td>${crmEsc(crmDisplayUser(g.label)||g.label)}</td><td class="insights-num">${g.count}</td></tr>`).join('');
   const scope=crmCan('viewKamPerformance')?'Toda la cartera visible.':'Solo tu cartera asignada.';
   return `<section class="dashboard-block insights-block crm-cobranza-indicators" id="crmCobranzaIndicators" aria-labelledby="crmCobranzaIndicatorsTitle">
     <div class="dashboard-block-head"><div><h3 id="crmCobranzaIndicatorsTitle">Indicadores de cobranza</h3><p>Mora por tramo, promesas cumplidas (solo con pagos) y gestiones por KAM. ${crmEsc(scope)} No cambia saldos.</p></div></div>
-    <div class="insights-grid crm-indicator-grid">
-      <div class="table-wrap insights-table-wrap"><table class="table insights-table"><thead><tr><th>Tramo de atraso</th><th class="insights-num">Créditos</th><th class="insights-num">Monto en mora</th></tr></thead><tbody>${tramos}</tbody></table></div>
-      <div class="table-wrap insights-table-wrap"><table class="table insights-table"><thead><tr><th>Promesas cumplidas</th><th class="insights-num">Resultado</th></tr></thead><tbody><tr><td>Cumplidas / registradas</td><td class="insights-num">${data.kept} / ${data.promises}</td></tr><tr><td>Porcentaje cumplido</td><td class="insights-num">${crmEsc(rate)}</td></tr></tbody></table></div>
-      <div class="table-wrap insights-table-wrap"><table class="table insights-table"><thead><tr><th>KAM</th><th class="insights-num">Gestiones</th></tr></thead><tbody>${gest}</tbody></table></div>
+    <div class="crm-ind-summary" aria-label="Resumen de cobranza">
+      <article class="crm-ind-stat"><span>Total en mora</span><strong>${crmMoney(moraAmount)}</strong><small>${moraCount} crédito${moraCount===1?'':'s'}</small></article>
+      <article class="crm-ind-stat"><span>Promesas cumplidas</span><strong>${crmEsc(rate)}</strong><small>${data.kept} / ${data.promises}</small></article>
+      <article class="crm-ind-stat"><span>Gestiones del periodo</span><strong>${gestTotal}</strong><small>${gestTotal?data.gestiones.length+' KAM':'Sin gestiones'}</small></article>
+      <article class="crm-ind-stat crm-ind-stat-tramos"><span>Casos por tramo</span><div class="crm-ind-chips">${chips}</div>${current?`<small>Al corriente: ${current.count}</small>`:''}</article>
+    </div>
+    <div class="crm-ind-detail">
+      <div class="crm-ind-panel"><h4>Tramo de atraso</h4>${tramosZero?crmIndEmpty('Sin casos en atraso'):crmIndTable('<th>Tramo de atraso</th><th class="insights-num">Créditos</th><th class="insights-num">Monto en mora</th>',tramosBody)}</div>
+      <div class="crm-ind-panel"><h4>Promesas cumplidas</h4>${promisesZero?crmIndEmpty('Sin promesas registradas'):crmIndTable('<th>Promesas cumplidas</th><th class="insights-num">Resultado</th>',`<tr><td>Cumplidas / registradas</td><td class="insights-num">${data.kept} / ${data.promises}</td></tr><tr><td>Porcentaje cumplido</td><td class="insights-num">${crmEsc(rate)}</td></tr>`)}</div>
+      <div class="crm-ind-panel"><h4>Gestiones por KAM</h4>${gestZero?crmIndEmpty('Sin gestiones en esta vista'):crmIndTable('<th>KAM</th><th class="insights-num">Gestiones</th>',gest)}</div>
     </div>
   </section>`;
 }
@@ -512,8 +536,11 @@ function crmInstall(){
         if(host&&result!==false){
           if(!host.querySelector('#crmAgenda'))host.insertAdjacentHTML('beforeend',crmAgendaHtml());
           const patients=typeof dashboardFilteredPatients==='function'?dashboardFilteredPatients():(typeof db!=='undefined'&&db.patients)||[];
-          if(!host.querySelector('#crmCobranzaIndicators'))host.insertAdjacentHTML('beforeend',crmCobranzaIndicatorsHtml(patients));
-          if(!host.querySelector('#crmKamBoard')&&(crmCan('viewKamPerformance')||crmCan('crmView')))host.insertAdjacentHTML('beforeend',crmKamBoardHtml(patients));
+          const ind=crmCobranzaIndicatorsHtml(patients),indEl=host.querySelector('#crmCobranzaIndicators');
+          if(indEl)indEl.outerHTML=ind;else if(ind)host.insertAdjacentHTML('beforeend',ind);
+          const kam=crmCan('viewKamPerformance')||crmCan('crmView')?crmKamBoardHtml(patients):'',kamEl=host.querySelector('#crmKamBoard');
+          if(kamEl){if(kam)kamEl.outerHTML=kam;else kamEl.remove();}
+          else if(kam)host.insertAdjacentHTML('beforeend',kam);
         }
       }catch(e){if(typeof console!=='undefined')console.error(e);}
       return result;
