@@ -1,23 +1,23 @@
-/* v72.5.14: selector Día / Noche y modo noche del backoffice.
+/* v72.5.16: el selector Día / Noche vive en el menú del nombre/rol de la barra superior.
    El modo día es el predeterminado y no se toca. El modo noche solo existe en pantalla
    (@media screen): PDF e impresión siguen en claro. Peso de fuente máximo 600. */
 
-/* ---- Selector en la barra superior (los dos modos) ---- */
 .pz-sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.pz-theme-switch{display:inline-flex;align-items:stretch;gap:2px;padding:2px;border:1px solid var(--line);border-radius:12px;background:#fff}
-.pz-theme-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;min-width:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#334155;font:inherit;font-size:13px;font-weight:600;line-height:1.2;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
-.pz-theme-btn svg{flex:none}
-.pz-theme-btn[aria-pressed="true"]{background:var(--navy);color:#fff}
-.pz-theme-btn:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
-@media(max-width:520px){.pz-theme-btn span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}.pz-theme-btn{min-width:44px;padding:0 10px}}
-
-/* En iPad (821–1279 px) el selector no cabe junto al título sin aplastarlo: las acciones pasan a su propio renglón,
-   igual que ya hacía el diseño hasta 820 px. */
-@media(min-width:821px) and (max-width:1279px){
- body.backoffice-typography .topbar{grid-template-columns:minmax(0,1fr)}
- body.backoffice-typography .top-actions{grid-column:1;grid-row:2;justify-content:flex-end}
- .topbar .insights-search{flex:1 1 180px;min-width:0;max-width:340px}
- .topbar .insights-search input{width:100%}
+.pz-account{position:relative;display:inline-flex;align-items:stretch;flex:none}
+.pz-account-btn{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pz-account-caret{flex:none}
+.pz-account-btn[aria-expanded="true"] .pz-account-caret{transform:rotate(180deg)}
+.pz-account-btn:focus-visible{outline:2px solid var(--aqua,#20C7D4);outline-offset:2px}
+.pz-account-panel{position:absolute;top:calc(100% + 6px);right:0;z-index:80;min-width:220px;padding:8px;border:1px solid var(--line,#D7E1EE);border-radius:12px;background:#fff;color:var(--navy,#07142F);box-shadow:var(--ui-surface-shadow,none)}
+.pz-account-heading{margin:4px 8px 6px;color:var(--muted,#64748B);font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;line-height:1.3}
+.pz-theme-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--navy,#07142F);font:inherit;font-size:14px;font-weight:600;line-height:1.3;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pz-theme-item:hover,.pz-theme-item:focus-visible{background:#F1F5F9}
+.pz-theme-item:focus-visible{outline:2px solid var(--aqua,#20C7D4);outline-offset:-2px}
+.pz-theme-item[aria-checked="true"]{background:#20C7D4;color:#07142F}
+.pz-theme-check{flex:none;visibility:hidden;font-weight:600}
+.pz-theme-item[aria-checked="true"] .pz-theme-check{visibility:visible}
+@media(max-width:520px){
+  .top-actions .pz-account,.top-actions .pz-account-btn{display:inline-flex!important}
 }
 
 /* ---- Modo noche (solo en pantalla) ---- */
@@ -40,7 +40,10 @@ html[data-pz-theme="dark"] body{background:var(--bg);color:var(--navy)}
 html[data-pz-theme="dark"] body.backoffice-typography{--bo-control-ink:#EAF0F8;--bo-control-light:#0C3A47;--bo-control-line:#2E6B72;--bo-control-focus:#F5F8FC}
 html[data-pz-theme="dark"] .app{background:var(--bg)}
 html[data-pz-theme="dark"] aside[aria-label="Estado de revisión"]{background:#0D1F3F!important;color:#D5DEEB!important;border-color:#2B3F63!important}
-html[data-pz-theme="dark"] .pz-theme-switch{background:#0D1F3F;border-color:var(--line)}
-html[data-pz-theme="dark"] .pz-theme-btn{color:#D5DEEB}
-html[data-pz-theme="dark"] .pz-theme-btn[aria-pressed="true"]{background:#20C7D4;color:#07142F}
+html[data-pz-theme="dark"] .pz-account-panel{background:#0D1F3F;border-color:#2B3F63;color:#EAF0F8;box-shadow:var(--ui-surface-shadow,none)}
+html[data-pz-theme="dark"] .pz-account-heading{color:#A9B8CD}
+html[data-pz-theme="dark"] .pz-theme-item{color:#EAF0F8}
+html[data-pz-theme="dark"] .pz-theme-item:hover,html[data-pz-theme="dark"] .pz-theme-item:focus-visible{background:#1E3052}
+html[data-pz-theme="dark"] .pz-theme-item[aria-checked="true"]{background:#20C7D4;color:#07142F}
 }
+
