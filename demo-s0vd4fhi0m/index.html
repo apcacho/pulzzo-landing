@@ -3544,6 +3544,7 @@ html, body {
       <!-- Solicitar crédito -->
       <a href="registro-paciente.html" class="btn btn-primary btn-sm">Solicitar financiamiento</a>
     </div>
+    <a href="registro-paciente.html" class="pz-nav-cta" id="pzNavCta">Solicitar mi crédito</a>
     <button class="hamburger" id="hamburger" onclick="toggleDrawer()" type="button" aria-label="Abrir menú" aria-controls="drawer" aria-expanded="false">
       <span></span><span></span><span></span>
     </button>
@@ -5248,5 +5249,12 @@ document.addEventListener('keydown',function(e){
 <script src="assets/js/doctor-publication-context.js"></script>
 <script src="assets/js/doctor-publication.js"></script>
 <script src="assets/js/doctor-publication-ui.js"></script>
-<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.5</aside></body>
+<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.5</aside><style id="pzAccesosDemo">
+.pz-nav-cta{display:none;align-items:center;justify-content:center;min-height:44px;padding:0 16px;margin:0 14px 0 auto!important;border-radius:16px;background:#20C7D4;color:#07142F;font-size:14px;font-weight:600;line-height:1;text-decoration:none;white-space:nowrap}
+@media (max-width:1279px){.pz-nav-cta{display:inline-flex}}
+.pz-nav-cta+.hamburger{margin-left:0!important}
+.pz-staff-access{position:fixed;left:12px;bottom:12px;z-index:90;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:22px;background:rgba(7,20,47,.78);border:1px solid rgba(255,255,255,.22);color:rgba(255,255,255,.88);font-size:13px;font-weight:500;text-decoration:none}
+</style>
+<a href="backoffice.html" class="pz-staff-access" id="pzStaffAccess">Acceso equipo</a>
+</body>
 </html>
