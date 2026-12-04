@@ -4319,7 +4319,7 @@ function getPortalDocsByProfile(){
   } else if(profile==='independiente'){
     if(state.ciecChoice==='yes'){
       docs.push(
-        isSharedPatientCapture()?{kind:'demo',key:'satDemo',name:'Consulta fiscal simulada',desc:'Sin contraseña ni conexión al SAT',status:'Demo'}:secureDoc('satPassword','Contraseña del SAT','Acceso visualizador, encriptado','En revisión',state.ciecPassword),
+        isSharedPatientCapture()?{kind:'demo',key:'satDemo',name:'Consulta fiscal simulada',desc:'Sin contraseña ni conexión al SAT',status:'Lista'}:secureDoc('satPassword','Contraseña del SAT','Acceso visualizador, encriptado','En revisión',state.ciecPassword),
         docGroup('bank','Estados de cuenta','3 estados de cuenta más recientes en PDF',3,{forceRejected:state.demoDocumentCorrection===true})
       );
     } else {
@@ -4335,7 +4335,7 @@ function getPortalDocsByProfile(){
   return docs;
 }
 function renderPortalDocRow(d){
-  if(d.kind==='demo') return `<div class="doc-row"><div><b>${escapeHtml(d.name)}</b><small>${escapeHtml(d.desc)}</small></div><span class="chip">Demo</span></div>`;
+  if(d.kind==='demo') return `<div class="doc-row"><div><b>${escapeHtml(d.name)}</b><small>${escapeHtml(d.desc)}</small></div><span class="chip">${escapeHtml(d.status||'Lista')}</span></div>`;
   if(d.kind==='secure'){
     const hasValue=!!d.value;
     const mask=hasValue?'••••••••':'No capturada';

@@ -765,7 +765,7 @@
         columns=[{label:'Nombre',key:'name'},{label:'Correo',key:'email'},{label:'Teléfono',key:'phone'},{label:'Origen',value:function(c){return SOURCES[c.originalSource]||c.originalSource||'';}},{label:'Etapa',value:function(c){return STAGES[c.type][c.stage]||c.stage;}},{label:'Responsable',value:function(c){return labelKam(c.assignedKam);}}];
         name=state.view==='dashboard'?'pulzzo-crm-tablero.csv':'pulzzo-crm-contactos.csv';
       }
-      var csv=win.PulzzoV1.toCsv(rows,columns).replace(/^# Demo local PULZZO\. No es un reporte oficial\.\n/,'');
+      var csv=win.PulzzoV1.toCsv(rows,columns).replace(/^# PULZZO\. No es un reporte oficial\.\n/,'');
       win.PulzzoV1.downloadCsv(name,csv);
       try{if(typeof addAudit==='function')addAudit('Exportación CRM','CRM','Archivo '+name+' · '+rows.length+' registros');}catch(e){}
       notice('Exportación lista.');

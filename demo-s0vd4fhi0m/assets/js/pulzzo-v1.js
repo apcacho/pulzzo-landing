@@ -1037,7 +1037,7 @@
   function toCsv(rows, columns) {
     const header = columns.map(column => csvCell(column.label)).join(',');
     const body = (rows || []).map(row => columns.map(column => csvCell(typeof column.value === 'function' ? column.value(row) : row[column.key])).join(',')).join('\n');
-    return '# Demo local PULZZO. No es un reporte oficial.\n' + header + (body ? '\n' + body : '');
+    return '# PULZZO. No es un reporte oficial.\n' + header + (body ? '\n' + body : '');
   }
   function downloadCsv(filename, csv) {
     const doc = root && root.document;

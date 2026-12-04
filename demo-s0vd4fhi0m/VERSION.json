@@ -1,7 +1,7 @@
 {
-  "version": "v72.5.20",
+  "version": "v72.5.21",
   "previous_version": "v72.5.4",
-  "note": "v72.5.20 · local. Mismo estilo en todas las pantallas del backoffice. La CIEC solo la ven Riesgo y Admin. Arranque vacío, sin Restablecer datos; el modo pruebas es la vía para cargar o borrar datos de prueba. Incluye todo lo de v72.5.19. Sin servicios reales.",
+  "note": "v72.5.21 · local. Se quita «Demo local» del encabezado CSV y de avisos visibles del portal de paciente. Incluye todo lo de v72.5.20. Sin servicios reales.",
   "status": "demo_local",
   "files": {
     ".gitignore": "2c62d94803eae85a53d70e6fa7d0ac64104081bc934648dfd8b0830a589eae12",
