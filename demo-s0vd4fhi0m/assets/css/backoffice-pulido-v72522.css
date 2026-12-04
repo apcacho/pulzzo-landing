@@ -323,3 +323,10 @@ button.side-brand,
   border-color:#20C7D4!important;
  }
 }
+
+/* v72.5.25: Cartera › Resumen en tres bloques con título. Tarjetas de la misma altura. */
+#portfolio .portfolio-summary-blocks{display:flex;flex-direction:column;gap:20px}
+#portfolio .portfolio-summary-block>h3{margin:0 0 10px;font-size:15px;font-weight:600;color:#07142F}
+#portfolio .portfolio-summary-block .portfolio-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;align-items:stretch}
+#portfolio .portfolio-summary-block .portfolio-metric{height:100%;min-height:132px;display:flex;flex-direction:column;justify-content:flex-start}
+html[data-pz-theme="dark"] #portfolio .portfolio-summary-block>h3{color:#F8FAFC}

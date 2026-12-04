@@ -1,7 +1,7 @@
 {
-  "version": "v72.5.23",
+  "version": "v72.5.24",
   "previous_version": "v72.5.4",
-  "note": "v72.5.23 · local. Módulo compartido de dinero sin cambiar centavos. Teléfonos con la regla del CRM (quita 52/521 y rechaza caracteres inválidos) en normalizePhone; la interfaz CRM conserva E.164 o null. Las búsquedas comparan teléfonos normalizados sin reescribir lo guardado. IVA y rangos de antigüedad conservan las salidas de hoy. Incluye v72.5.22.1. Sin servicios reales.",
+  "note": "v72.5.24 · local. Cartera › Resumen en tres bloques, todos los indicadores visibles. Cartera total y Cartera vigente = total − vencida. Límite de concentración solo en Configuración, Admin, con antes y después. Rangos de antigüedad 1–30, 31–60, 61–89 y 90+; cobranza conserva el desglose 1–7 y 8–30 dentro de 1–30, y los cortes configurables entre 1 y 29 siguen partiendo ese desglose. Cobranza del mes = aplicado a cuotas del mes / exigible del mes; adelantos, liquidaciones y recuperación de vencidos aparte. Incluye v72.5.23. Sin servicios reales.",
   "status": "demo_local",
   "files": {
     ".gitignore": "2c62d94803eae85a53d70e6fa7d0ac64104081bc934648dfd8b0830a589eae12",

@@ -34,26 +34,48 @@ function pulzzoAgingBreaks(){
   return CRM_AGING_DEFAULT_BREAKS.slice();
 }
 function pulzzoAgingSpec(){
-  const [a,b,c,d]=pulzzoAgingBreaks();
+  if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.agingCobranzaSpec)return PulzzoMoney.agingCobranzaSpec(pulzzoAgingBreaks());
   return [
     {id:'current',label:'Al corriente',min:0,max:0},
-    {id:'d7',label:'1–'+a,min:1,max:a},
-    {id:'d8',label:(a+1)+'–'+b,min:a+1,max:b},
-    {id:'d60',label:(b+1)+'–'+c,min:b+1,max:c},
-    {id:'d90',label:(c+1)+'–'+d,min:c+1,max:d},
-    {id:'d91',label:d+'+',min:d+1,max:Infinity}
+    {id:'d30',label:'1–30',min:1,max:30,breakdown:(function(){
+    const fallback=[7,30,60,90];
+    const arr=Array.isArray(pulzzoAgingBreaks())?pulzzoAgingBreaks().map(Number):fallback;
+    const ok=arr.length===4&&arr.every((n,i)=>Number.isInteger(n)&&n>0&&n<=365&&(i===0||n>arr[i-1]));
+    const source=ok?arr:fallback;
+    const cuts=[];
+    for(const n of source){if(n>=1&&n<30&&!cuts.includes(n))cuts.push(n);}
+    cuts.sort((a,b)=>a-b);
+    const pieces=[];let start=1;const ids=['d7','d8','d8b','d8c'];
+    for(const cut of cuts){pieces.push({id:ids[pieces.length]||('d8x'+pieces.length),label:start+'–'+cut,min:start,max:cut});start=cut+1;}
+    if(start<=30)pieces.push({id:ids[pieces.length]||('d8x'+pieces.length),label:start+'–30',min:start,max:30});
+    return pieces;
+  })()},
+    {id:'d60',label:'31–60',min:31,max:60},
+    {id:'d89',label:'61–89',min:61,max:89},
+    {id:'d90',label:'90+',min:90,max:Infinity}
   ];
 }
 function pulzzoAgingId(dpd){
   const n=Number(dpd)||0;
   const spec=pulzzoAgingSpec().find(s=>n>=s.min&&n<=s.max);
-  return spec?spec.id:(n<=0?'current':'d91');
+  return spec?spec.id:(n<=0?'current':'d90');
 }
 function pulzzoAgingOptions(){
-  return [['all','Todos']].concat(pulzzoAgingSpec().map(s=>[s.id,s.id==='current'?s.label+' (0)':s.label]));
+  if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.agingFilterOptions)return PulzzoMoney.agingFilterOptions(pulzzoAgingSpec());
+  const options=[['all','Todos']];
+  for(const s of pulzzoAgingSpec()){
+    options.push([s.id,s.id==='current'?s.label+' (0)':s.label]);
+    for(const child of s.breakdown||[])options.push([child.id,'· '+child.label]);
+  }
+  return options;
 }
 function pulzzoAgingOverdueBuckets(){
-  return pulzzoAgingSpec().filter(s=>s.min>0).map(s=>({id:s.max===Infinity?'>'+(s.min-1):s.min+'-'+s.max,label:s.max===Infinity?'Más de '+(s.min-1)+' días':s.min+' a '+s.max+' días',min:s.min,max:s.max,count:0,amount:0}));
+  const out=[];
+  for(const s of pulzzoAgingSpec().filter(s=>s.min>0)){
+    out.push({id:s.max===Infinity?'>'+(s.min-1):s.min+'-'+s.max,label:s.max===Infinity?'Más de '+(s.min-1)+' días':s.min+' a '+s.max+' días',min:s.min,max:s.max,count:0,amount:0,breakdown:[]});
+    for(const child of s.breakdown||[])out[out.length-1].breakdown.push({id:child.min+'-'+child.max,label:child.min+' a '+child.max+' días',min:child.min,max:child.max,count:0,amount:0});
+  }
+  return out;
 }
 
 /* ---------- línea de tiempo de la ficha ---------- */
@@ -474,7 +496,7 @@ function crmInstall(){
       const map=Object.fromEntries(defs.map(item=>[item.id,Object.assign({},item,{capital:0,count:0})]));
       for(const credit of credits||[]){
         const id=credit.settled?'settled':pulzzoAgingId(typeof portfolioCreditDpd==='function'?portfolioCreditDpd(credit,today):credit.dpd||0);
-        const bucket=map[id]||map.d91;
+        const bucket=map[id]||map.d90;
         bucket.count+=1;
         bucket.capital+=credit.settled?0:(typeof dispersionNumber==='function'?dispersionNumber(credit.outstanding,0):Number(credit.outstanding)||0);
       }

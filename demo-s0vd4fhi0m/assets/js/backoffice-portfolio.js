@@ -139,17 +139,35 @@ function portfolioAgingBreaks(){
 }
 function portfolioAgingSpec(){
   if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.agingCobranzaSpec)return PulzzoMoney.agingCobranzaSpec(portfolioAgingBreaks());
-  const [a,b,c,d]=portfolioAgingBreaks();
   return [
     {id:'current',label:'Al corriente',min:0,max:0},
-    {id:'d7',label:'1–'+a,min:1,max:a},
-    {id:'d8',label:(a+1)+'–'+b,min:a+1,max:b},
-    {id:'d60',label:(b+1)+'–'+c,min:b+1,max:c},
-    {id:'d90',label:(c+1)+'–'+d,min:c+1,max:d},
-    {id:'d91',label:d+'+',min:d+1,max:Infinity}
+    {id:'d30',label:'1–30',min:1,max:30,breakdown:(function(){
+    const fallback=[7,30,60,90];
+    const arr=Array.isArray(portfolioAgingBreaks())?portfolioAgingBreaks().map(Number):fallback;
+    const ok=arr.length===4&&arr.every((n,i)=>Number.isInteger(n)&&n>0&&n<=365&&(i===0||n>arr[i-1]));
+    const source=ok?arr:fallback;
+    const cuts=[];
+    for(const n of source){if(n>=1&&n<30&&!cuts.includes(n))cuts.push(n);}
+    cuts.sort((a,b)=>a-b);
+    const pieces=[];let start=1;const ids=['d7','d8','d8b','d8c'];
+    for(const cut of cuts){pieces.push({id:ids[pieces.length]||('d8x'+pieces.length),label:start+'–'+cut,min:start,max:cut});start=cut+1;}
+    if(start<=30)pieces.push({id:ids[pieces.length]||('d8x'+pieces.length),label:start+'–30',min:start,max:30});
+    return pieces;
+  })()},
+    {id:'d60',label:'31–60',min:31,max:60},
+    {id:'d89',label:'61–89',min:61,max:89},
+    {id:'d90',label:'90+',min:90,max:Infinity}
   ];
 }
-function portfolioAgingOptions(){return [['all','Todos']].concat(portfolioAgingSpec().map(s=>[s.id,s.id==='current'?s.label+' (0)':s.label]));}
+function portfolioAgingOptions(){
+  if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.agingFilterOptions)return PulzzoMoney.agingFilterOptions(portfolioAgingSpec());
+  const options=[['all','Todos']];
+  for(const s of portfolioAgingSpec()){
+    options.push([s.id,s.id==='current'?s.label+' (0)':s.label]);
+    for(const child of s.breakdown||[])options.push([child.id,'· '+child.label]);
+  }
+  return options;
+}
 function portfolioOptionText(options,value){const found=(options||[]).find(item=>item[0]===value);return found?found[1]:value;}
 function portfolioActiveFilters(){
   const f=portfolioFilterConfig(),s=portfolioState,filters=[];
@@ -268,7 +286,7 @@ function portfolioCreditDpd(credit,today){
 function portfolioAgingId(dpd){
   const n=Number(dpd)||0;
   const spec=portfolioAgingSpec().find(s=>n>=s.min&&n<=s.max);
-  return spec?spec.id:(n<=0?'current':'d91');
+  return spec?spec.id:(n<=0?'current':'d90');
 }
 function portfolioPrecobranzaDays(){
   try{
@@ -614,10 +632,75 @@ function portfolioMonthExigible(credits,today){
   const month=String(today).slice(0,7);
   return roundToCents((credits||[]).flatMap(credit=>credit.installments||[]).filter(row=>row.date&&row.date.startsWith(month)&&row.date<=today).reduce((sum,row)=>sum+portfolioScheduledAmount(row),0));
 }
+function portfolioPaymentKind(payment){
+  const type=String(payment&&payment.paymentType||'').toLowerCase();
+  if(type==='early_liquidation'||type==='early_settlement'||type==='liquidation')return 'liquidacion';
+  if(type==='advance_installment'||type==='capital_prepay')return 'adelanto';
+  return 'ordinary';
+}
+function portfolioRowDueById(credit){
+  const map=new Map();
+  for(const item of credit.installments||[]){
+    map.set(String(item.id),item.date||'');
+  }
+  return map;
+}
+function portfolioClassifyApplied(due,month,cut){
+  if(!due)return 'otro';
+  if(due.startsWith(month)&&due<=cut)return 'mes';
+  if(due>cut)return 'adelanto';
+  if(due.slice(0,7)<month)return 'vencidos';
+  return 'otro';
+}
 function portfolioCobranzaMes(credits,received,today){
+  today=today||portfolioToday();
+  const month=String(today).slice(0,7);
   const exigible=portfolioMonthExigible(credits,today);
-  const collected=roundToCents(received||0);
-  return {collected,exigible,ratio:exigible>0?Math.round(collected/exigible*1000)/10:null};
+  let appliedToMonth=0,adelantos=0,liquidaciones=0,recuperacion=0,sinDesglose=0;
+  for(const credit of credits||[]){
+    const dueById=portfolioRowDueById(credit);
+    const payments=(credit.record&&credit.record.payments||[]).filter(payment=>{
+      const date=portfolioPaymentDate(payment);
+      return date&&date<=today;
+    });
+    const withAlloc=payments.filter(payment=>Array.isArray(payment.allocations)&&payment.allocations.length);
+    const without=payments.filter(payment=>!(Array.isArray(payment.allocations)&&payment.allocations.length));
+    for(const payment of withAlloc){
+      const kind=portfolioPaymentKind(payment);
+      for(const alloc of payment.allocations||[]){
+        const amount=roundToCents(dispersionNumber(alloc.amount,0));
+        if(!amount)continue;
+        if(kind==='liquidacion'){liquidaciones=roundToCents(liquidaciones+amount);continue;}
+        const concept=String(alloc.concept||'');
+        if(kind==='adelanto'||concept==='capital_prepay'){adelantos=roundToCents(adelantos+amount);continue;}
+        const due=dueById.get(String(alloc.rowId||alloc.installmentId||''))||'';
+        const bucket=portfolioClassifyApplied(due,month,today);
+        if(bucket==='mes')appliedToMonth=roundToCents(appliedToMonth+amount);
+        else if(bucket==='adelanto')adelantos=roundToCents(adelantos+amount);
+        else if(bucket==='vencidos')recuperacion=roundToCents(recuperacion+amount);
+        else sinDesglose=roundToCents(sinDesglose+amount);
+      }
+    }
+    if(without.length&&!withAlloc.length){
+      const kinds=new Set(without.map(portfolioPaymentKind));
+      const onlyLiquidation=kinds.size===1&&kinds.has('liquidacion');
+      const onlyAdvance=kinds.size===1&&kinds.has('adelanto');
+      for(const item of credit.installments||[]){
+        const row=item.row||{};
+        const paid=roundToCents(dispersionNumber(row.paidAmount,0));
+        if(!paid)continue;
+        if(onlyLiquidation){liquidaciones=roundToCents(liquidaciones+paid);continue;}
+        if(onlyAdvance){adelantos=roundToCents(adelantos+paid);continue;}
+        const bucket=portfolioClassifyApplied(item.date||'',month,today);
+        if(bucket==='mes')appliedToMonth=roundToCents(appliedToMonth+paid);
+        else if(bucket==='adelanto')adelantos=roundToCents(adelantos+paid);
+        else if(bucket==='vencidos')recuperacion=roundToCents(recuperacion+paid);
+        else sinDesglose=roundToCents(sinDesglose+paid);
+      }
+    }
+  }
+  const collected=roundToCents(appliedToMonth);
+  return {collected,exigible,ratio:exigible>0?Math.round(collected/exigible*1000)/10:null,adelantos,liquidaciones,recuperacion,sinDesglose,receivedInMonth:roundToCents(received||0)};
 }
 function portfolioConcentrationLimit(){
   try{
@@ -644,6 +727,24 @@ function portfolioCommitConcentrationLimit(){
   const result=portfolioSetConcentrationLimit(node?node.value:NaN);
   if(typeof toast==='function')toast(result.ok?'Límite de concentración guardado.':result.error);
   if(result.ok)renderPortfolioBody();
+  return result;
+}
+
+function portfolioConcentrationConfigCard(){
+  const limit=portfolioConcentrationLimit();
+  const admin=portfolioCanEditConcentration();
+  const editor=admin
+    ? `<div class="cartera-form"><label class="field" for="portfolioConcentrationConfigLimit"><span>Límite (%)</span><input id="portfolioConcentrationConfigLimit" type="number" min="1" max="100" step="0.1" inputmode="decimal" value="${escapeAttr(String(limit))}"></label><button type="button" class="btn btn-primary btn-sm" onclick="portfolioSaveConcentrationConfig()">Guardar límite</button></div><p id="portfolioConcentrationConfigEstado" role="status" aria-live="polite"></p>`
+    : '<p class="pill pill-gray">Solo consulta. Solo el administrador puede cambiar el límite.</p>';
+  return `<section class="cfg-policy cfg-rules-card" data-concentration-config><div class="cfg-rules-head"><div><h3>Límite de concentración por doctor o clínica</h3><p class="cfg-helper">Porcentaje máximo de la cartera en un solo doctor o clínica. La tarjeta de Cartera › Resumen solo muestra la cifra y este límite.</p></div></div><dl class="cfg-current"><div><dt>Límite actual</dt><dd>${portfolioShareText(limit)}</dd></div></dl>${editor}</section>`;
+}
+function portfolioSaveConcentrationConfig(){
+  const node=document.getElementById('portfolioConcentrationConfigLimit');
+  const result=portfolioSetConcentrationLimit(node?node.value:NaN);
+  const status=document.getElementById('portfolioConcentrationConfigEstado');
+  const text=result.ok?(result.before===result.limit?'El límite no cambió: '+portfolioShareText(result.limit)+'.':'Límite guardado: '+portfolioShareText(result.before)+' → '+portfolioShareText(result.limit)+'. Queda en el historial.'):result.error;
+  if(status)status.textContent=text;
+  if(typeof toast==='function')toast(text);
   return result;
 }
 function portfolioProviderKey(credit){
@@ -738,15 +839,25 @@ function portfolioDashboard(credits,asOf){
 function portfolioConcentrationCard(board){
   const item=board&&board.concentration||portfolioConcentration([],0);
   const lead=item.lead||{};
-  const canEdit=portfolioCanEditConcentration();
-  const form=canEdit?`<form class="portfolio-concentration-form" data-concentration-form="1"><label>Límite <input id="portfolioConcentrationLimit" type="number" min="1" max="100" step="0.1" value="${escapeAttr(String(item.limit))}" aria-label="Límite de concentración, en por ciento"> %</label><button type="submit" class="btn btn-sm btn-secondary" data-concentration-save="1">Guardar límite</button></form>`:'<p class="portfolio-concentration-hint">El límite solo lo cambia un administrador.</p>';
-  return `<section class="portfolio-metric portfolio-concentration-card${item.over?' is-over':''}" data-accent="${item.over?'alert':''}"><span>Mayor concentración por doctor o clínica</span><strong>${escapeHtml(lead.name||'Sin concentración')}</strong><small>${portfolioShareText(lead.share)} de la cartera · Límite ${portfolioShareText(item.limit)}${item.over?' · Por encima del límite':''}</small>${form}</section>`;
+  return `<section class="portfolio-metric portfolio-concentration-card${item.over?' is-over':''}" data-accent="${item.over?'alert':''}"><span>Mayor concentración por doctor o clínica</span><strong>${escapeHtml(lead.name||'Sin concentración')}</strong><small>${portfolioShareText(lead.share)} de la cartera · Límite ${portfolioShareText(item.limit)}${item.over?' · Por encima del límite':''}</small></section>`;
+}
+
+function portfolioSummaryBlocksHtml(kpis,board){
+  const byKind=Object.fromEntries(kpis.map(item=>[item[0],item]));
+  const card=item=>{
+    if(!item)return '';
+    const [kind,accent,label,value,note]=item;
+    return `<button class="portfolio-metric" data-drill="${kind}"${accent?` data-accent="${accent}"`:''}><span>${label}</span><strong>${value}</strong>${note?`<small>${note}</small>`:''}</button>`;
+  };
+  const block=(title,kinds,extra)=>`<section class="portfolio-summary-block"><h3>${title}</h3><div class="portfolio-kpis" data-dashboard="resumen">${kinds.map(kind=>card(byKind[kind])).join('')}${extra||''}</div></section>`;
+  return `<div class="portfolio-summary-blocks">${block('Cartera',['principal','vigente','disbursed','active','exigible'],portfolioConcentrationCard(board))}${block('Atraso y vencimiento',['overdue','vencida','atraso','par30','par60','latePrincipal'])}${block('Cobranza',['received','cobranzaMes','upcoming','contractual'])}</div>`;
 }
 function portfolioSummaryHtml(credits){
   const asOf=portfolioAsOf();
   const board=portfolioDashboard(credits,asOf);
   const kpis=[
-    ['principal','','Cartera vigente',portfolioFormatMoney(board.principal),''],
+    ['principal','','Cartera total',portfolioFormatMoney(board.principal),''],
+    ['vigente','','Cartera vigente',portfolioFormatMoney(roundToCents((board.principal||0)-(board.vencida&&board.vencida.capital||0))),''],
     ['disbursed','','Monto dispersado neto',portfolioFormatMoney(board.disbursed),''],
     ['exigible','','Saldo exigible',portfolioFormatMoney(board.exigible),''],
     ['overdue','alert','En atraso + moratorios',portfolioFormatMoney(board.overdue),''],
@@ -756,7 +867,7 @@ function portfolioSummaryHtml(credits){
     ['par60','','PAR 60+',portfolioShareText(board.par60.ratio),portfolioFormatMoney(board.par60.atRisk)],
     ['latePrincipal','alert','% de cartera con atraso',portfolioShareText(board.lateShare),''],
     ['received','good','Cobrado en el mes',portfolioFormatMoney(board.received),''],
-    ['cobranzaMes','good','Cobranza del mes',board.cobranzaMes.ratio==null?'—':portfolioShareText(board.cobranzaMes.ratio),portfolioFormatMoney(board.cobranzaMes.collected)+' de '+portfolioFormatMoney(board.cobranzaMes.exigible)+' exigibles'],
+    ['cobranzaMes','good','Cobranza del mes',board.cobranzaMes.ratio==null?'—':portfolioShareText(board.cobranzaMes.ratio),portfolioFormatMoney(board.cobranzaMes.collected)+' aplicado a cuotas del mes de '+portfolioFormatMoney(board.cobranzaMes.exigible)+' exigibles · Adelantos '+portfolioFormatMoney(board.cobranzaMes.adelantos||0)+' · Liquidaciones '+portfolioFormatMoney(board.cobranzaMes.liquidaciones||0)+' · Recuperación de vencidos '+portfolioFormatMoney(board.cobranzaMes.recuperacion||0)],
     ['upcoming','','Por cobrar próximos 30 días',portfolioFormatMoney(board.upcoming),''],
     ['contractual','','Flujo contractual pendiente',portfolioFormatMoney(board.contractual.total),''],
     ['active','','Créditos activos',String(board.active),'']
@@ -773,7 +884,7 @@ function portfolioSummaryHtml(credits){
   const dueCards=board.dues.map(row=>`<article class="portfolio-mobile-card portfolio-priority-item" data-credit="${escapeAttr(row.credit.id)}"><button class="portfolio-link" data-credit="${escapeAttr(row.credit.id)}" data-action="detail">${escapeHtml(row.credit.name)}</button>${portfolioCardValues([['Fecha',escapeHtml(portfolioFormatDate(row.date))],['En días',row.days===0?'Hoy':String(row.days)],['Monto',portfolioFormatMoney(row.pending)]])}</article>`).join('');
   const todayCards=[['cobranza','alert','En cobranza (en atraso)',board.collections.cobranza],['vence_hoy','warn','Vence hoy',board.collections.vence_hoy],['precobranza','warn','Precobranza',board.collections.precobranza],['sin_accion','mute','Sin acción',board.collections.sin_accion]];
   const sheet=(headers,widths,rows,cards,empty)=>`<div class="portfolio-sheet-wrap"><table class="portfolio-sheet"><colgroup>${widths.map(width=>`<col style="width:${width}">`).join('')}</colgroup><thead><tr>${headers.map((header,index)=>`<th scope="col"${index?' class="portfolio-number"':''}>${header}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td class="portfolio-empty" colspan="${headers.length}">${empty}</td></tr>`}</tbody></table></div><div class="portfolio-mobile-cards">${cards||`<p class="portfolio-empty">${empty}</p>`}</div>`;
-  return `${credits.length?'':'<p class="portfolio-empty">No hay créditos con esta búsqueda.</p>'}<div class="portfolio-sheet-dashboard">${cutBar}<div class="portfolio-kpis" data-dashboard="resumen">${kpis.map(([kind,accent,label,value,note])=>`<button class="portfolio-metric" data-drill="${kind}"${accent?` data-accent="${accent}"`:''}><span>${label}</span><strong>${value}</strong>${note?`<small>${note}</small>`:''}</button>`).join('')}${portfolioConcentrationCard(board)}</div>
+  return `${credits.length?'':'<p class="portfolio-empty">No hay créditos con esta búsqueda.</p>'}<div class="portfolio-sheet-dashboard">${cutBar}${portfolioSummaryBlocksHtml(kpis,board)}
   <div class="portfolio-charts"><section class="portfolio-chart"><h3>Saldo de capital por días de atraso</h3>${aging}${agingEmpty?'<p class="portfolio-empty">Sin saldo de capital en esta consulta.</p>':''}</section><section class="portfolio-chart"><h3>Programado vs. cobrado por mes</h3>${months}<p class="portfolio-legend"><span class="is-scheduled">Programado</span><span class="is-collected">Cobrado</span></p></section></div>
   <div class="portfolio-dashboard-split"><section class="portfolio-sheet-block"><h3>Top clientes por saldo</h3>${sheet(['Cliente','Saldo','% cartera'],['52%','24%','24%'],clientRows,clientCards,'Sin clientes con saldo en esta consulta.')}</section><section class="portfolio-sheet-block portfolio-priority-list"><h3>Próximos vencimientos</h3>${sheet(['Cliente','Fecha','En días','Monto'],['46%','22%','14%','18%'],dueRows,dueCards,'Sin vencimientos próximos en esta consulta.')}</section></div>
   <section class="portfolio-today"><h3>Cobranza de hoy</h3><div class="portfolio-today-grid">${todayCards.map(([id,tone,label,count])=>`<button type="button" class="portfolio-today-card" data-collection="${id}" data-tone="${tone}"><span>${label}</span><strong>${count}</strong></button>`).join('')}</div></section>

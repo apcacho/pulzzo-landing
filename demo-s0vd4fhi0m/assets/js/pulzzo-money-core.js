@@ -93,23 +93,61 @@
     return Number.isFinite(rate) ? rate : 0.16;
   }
 
-  /* Rangos de antigüedad. No se unifican en v72.5.23.
-     v72.5.25 aplicará en todos lados 1–30, 31–60, 61–89, 90+; cobranza conservará
-     1–7 y 8–30 como desglose dentro de 1–30. Aquí las dos tablas quedan lado a lado
-     con las salidas exactas de hoy. */
-  function agingCobranzaSpec(breaks) {
+  /* v72.5.24 (ítem 9): rangos de primer nivel fijos en todos los reportes:
+     al corriente, 1–30, 31–60, 61–89, 90+.
+     Cobranza conserva un desglose dentro de 1–30. Los tramos configurables
+     (agingBreaks) siguen partiendo ese desglose cuando caen entre 1 y 29.
+     Por omisión [7, 30, 60, 90] → 1–7 y 8–30.
+     Los cortes 60 y 90 ya no mueven los rangos de primer nivel 31–60, 61–89 y 90+. */
+  function agingBreakdownInside30(breaks) {
     const fallback = [7, 30, 60, 90];
     const arr = Array.isArray(breaks) ? breaks.map(Number) : fallback;
     const ok = arr.length === 4 && arr.every((n, i) => Number.isInteger(n) && n > 0 && n <= 365 && (i === 0 || n > arr[i - 1]));
-    const [a, b, c, d] = ok ? arr : fallback;
+    const source = ok ? arr : fallback;
+    const cuts = [];
+    for (const n of source) {
+      if (n >= 1 && n < 30 && !cuts.includes(n)) cuts.push(n);
+    }
+    cuts.sort((a, b) => a - b);
+    const pieces = [];
+    let start = 1;
+    const ids = ['d7', 'd8', 'd8b', 'd8c'];
+    for (const cut of cuts) {
+      pieces.push({id: ids[pieces.length] || ('d8x' + pieces.length), label: start + '–' + cut, min: start, max: cut});
+      start = cut + 1;
+    }
+    if (start <= 30) pieces.push({id: ids[pieces.length] || ('d8x' + pieces.length), label: start + '–30', min: start, max: 30});
+    return pieces;
+  }
+  function agingCobranzaSpec(breaks) {
     return [
       {id: 'current', label: 'Al corriente', min: 0, max: 0},
-      {id: 'd7', label: '1–' + a, min: 1, max: a},
-      {id: 'd8', label: (a + 1) + '–' + b, min: a + 1, max: b},
-      {id: 'd60', label: (b + 1) + '–' + c, min: b + 1, max: c},
-      {id: 'd90', label: (c + 1) + '–' + d, min: c + 1, max: d},
-      {id: 'd91', label: d + '+', min: d + 1, max: Infinity}
+      {id: 'd30', label: '1–30', min: 1, max: 30, breakdown: agingBreakdownInside30(breaks)},
+      {id: 'd60', label: '31–60', min: 31, max: 60},
+      {id: 'd89', label: '61–89', min: 61, max: 89},
+      {id: 'd90', label: '90+', min: 90, max: Infinity}
     ];
+  }
+
+  function agingFilterOptions(spec) {
+    const options = [['all', 'Todos']];
+    for (const s of spec || []) {
+      options.push([s.id, s.id === 'current' ? s.label + ' (0)' : s.label]);
+      for (const child of s.breakdown || []) options.push([child.id, '· ' + child.label]);
+    }
+    return options;
+  }
+  function agingMatchesFilter(dpd, filter, spec) {
+    if (!filter || filter === 'all') return true;
+    const n = Number(dpd) || 0;
+    const wanted = filter === 'd91' ? 'd90' : filter;
+    for (const s of spec || []) {
+      if (s.id === wanted) return n >= s.min && n <= s.max;
+      for (const child of s.breakdown || []) {
+        if (child.id === wanted) return n >= child.min && n <= child.max;
+      }
+    }
+    return false;
   }
   function agingDashboardSpec() {
     return [
@@ -125,7 +163,7 @@
     floorToCents, escapeHtml, PAYMENT_BREAKDOWN_BUCKET, bisectInstallment,
     phoneDigitsOnly, phoneCrmStore, phoneCrmE164, normalizePhone, phoneSearchKey,
     ivaRateFromConfig,
-    agingCobranzaSpec, agingDashboardSpec
+    agingCobranzaSpec, agingDashboardSpec, agingFilterOptions, agingMatchesFilter
   };
   root.PulzzoMoney = api;
   if (typeof globalThis !== 'undefined') globalThis.PulzzoMoney = api;
