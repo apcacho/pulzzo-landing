@@ -358,8 +358,10 @@ function insightsSubmitActivity(patientId){
 function insightsSearch(query,limit){
   limit=limit||6;const raw=String(query||'').trim(),q=insightsNorm(raw),digits=raw.replace(/\D/g,''),compact=q.replace(/[\s-]+/g,'');
   const out={patients:[],providers:[],credits:[],total:0};if(q.length<2)return out;
-  const phoneLike=/^[+\d\s().-]+$/.test(raw)&&digits.length>=4;
-  const hit=(texts,ids,phones)=>texts.some(t=>insightsNorm(t).includes(q))||(compact.length>=3&&ids.some(t=>insightsNorm(t).replace(/[\s-]+/g,'').includes(compact)))||(phoneLike&&phones.some(t=>String(t||'').replace(/\D/g,'').includes(digits)));
+  const phoneKey=typeof phoneSearchKey==='function'?phoneSearchKey:(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.phoneSearchKey?PulzzoMoney.phoneSearchKey:null);
+  const phoneDigits=phoneKey?phoneKey(raw):digits;
+  const phoneLike=/^[+\d\s().-]+$/.test(raw)&&phoneDigits.length>=4;
+  const hit=(texts,ids,phones)=>texts.some(t=>insightsNorm(t).includes(q))||(compact.length>=3&&ids.some(t=>insightsNorm(t).replace(/[\s-]+/g,'').includes(compact)))||(phoneLike&&phones.some(t=>(phoneKey?phoneKey(t):String(t||'').replace(/\D/g,'')).includes(phoneDigits)));
   if(insightsCan('viewPatients'))(db.patients||[]).forEach(p=>{const pt=p.patient||{},a=p.application||{};if(hit([insightsPatientName(p),pt.email,a.doctorName,a.procedure],[p.id,insightsCode(p),pt.curp,pt.rfc,a.applicationId],[pt.phone]))out.patients.push({kind:'patient',id:p.id,title:insightsPatientName(p),meta:`${insightsCode(p)} · ${insightsStageLabel(p)}${a.doctorName?' · '+a.doctorName:''}`});});
   if(insightsCan('viewProviders'))(db.providers||[]).forEach(v=>{const pr=v.profile||{},c=v.contact||{};if(hit([insightsProviderName(v),pr.name,pr.email,pr.city,pr.state],[v.id],[c.registered,c.officePhone,c.officeWhats]))out.providers.push({kind:'provider',id:v.id,title:insightsProviderName(v),meta:[pr.accountType||'Médico / clínica',pr.city,pr.state].filter(Boolean).join(' · ')});});
   if(insightsCan('viewPortfolio'))(db.patients||[]).filter(insightsDisbursed).forEach(p=>{const pt=p.patient||{};if(hit([insightsPatientName(p),pt.email],[p.id,insightsCode(p),pt.curp,pt.rfc],[pt.phone]))out.credits.push({kind:'credit',id:p.id,title:`Crédito ${insightsCode(p)}`,meta:`${insightsPatientName(p)} · Dispersado ${insightsDMY(insightsDisbursedDay(p))||'sin fecha'} · ${insightsMoney(insightsDispersedAmount(p))}`});});

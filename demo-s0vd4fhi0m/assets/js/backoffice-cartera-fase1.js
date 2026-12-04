@@ -16,6 +16,7 @@ function carteraRules(p,date){
  return {ivaEnabled:true,ivaRate:.16,preventiveExtensionMax:3,preventiveFeeInsolutoRate:.02,preventiveFeeGlobalRate:.03,preventiveExtensionModality:'COLA_FINAL',restructureCommissionARate:.03,restructureCommissionBRate:.02,versionId:'config-base'};
 }
 function carteraIvaFactor(rules){
+ if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.ivaRateFromConfig)return PulzzoMoney.ivaRateFromConfig(rules,{nullFallback:0,undefinedFallback:.16,concept:'base'});
  if(rules&&rules.ivaEnabled===false)return 0;
  const rate=Number(rules&&rules.ivaRate);
  return Number.isFinite(rate)?rate:.16;
@@ -24,7 +25,7 @@ function carteraIvaFactor(rules){
 // las comisiones (apertura, extensión, reestructura) siempre llevan IVA con el porcentaje vigente.
 function carteraIvaInterestFactor(rules){return rules&&rules.ivaInterestEnabled===false?0:carteraIvaFactor(rules);}
 function carteraIvaMoratoryFactor(rules){return rules&&rules.ivaMoratoryEnabled===false?0:carteraIvaFactor(rules);}
-function carteraIvaCommissionFactor(rules){const rate=Number(rules&&rules.ivaRate);return Number.isFinite(rate)?rate:.16;}
+function carteraIvaCommissionFactor(rules){if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.ivaRateFromConfig)return PulzzoMoney.ivaRateFromConfig(rules,{nullFallback:0,undefinedFallback:.16,concept:'commission',ignoreGlobalSwitch:true});const rate=Number(rules&&rules.ivaRate);return Number.isFinite(rate)?rate:.16;}
 function carteraResave(){
  db.__version=DEMO_VERSION;
  const serialized=JSON.stringify(db);
@@ -659,7 +660,8 @@ function carteraInsolutoReduceCuota(p,rows,targets,applied,date){
  const simulate=payment=>{let balance=after;for(let i=0;i<list.length;i++){const it=interestFor(i,balance),iv=ivaFor(i,it);const cap=Math.min(Math.max(roundToCents(payment-it-iv),0),balance);balance=roundToCents(balance-cap);}return balance;};
  let low=roundToCents(after/list.length),high=Math.max(roundToCents(after*2),1),guard=0;
  while(simulate(high)>0.005&&guard<40){high=roundToCents(high*2);guard++;}
- for(let k=0;k<60;k++){const mid=(low+high)/2;if(simulate(mid)>0.005)low=mid;else high=mid;}
+ if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.bisectInstallment)high=PulzzoMoney.bisectInstallment(simulate,low,high);
+ else for(let k=0;k<60;k++){const mid=(low+high)/2;if(simulate(mid)>0.005)low=mid;else high=mid;}
  const build=payment=>{const out=[];let balance=after;for(let i=0;i<list.length;i++){const it=interestFor(i,balance),iv=ivaFor(i,it);const cap=i===list.length-1?balance:Math.min(Math.max(roundToCents(payment-it-iv),0),balance);out.push({interest:it,interestIva:iv,capitalPending:cap,balanceStart:balance});balance=roundToCents(balance-cap);}return {out,balance,gap:Math.abs(roundToCents(out[out.length-1].capitalPending+out[out.length-1].interest+out[out.length-1].interestIva-payment))};};
  // Cuota pareja: de las dos cuotas candidatas (al centavo) se usa la que deja la última cuota más cerca de las demás.
  const base=roundToCents(high);
@@ -1153,7 +1155,7 @@ function carteraPreviewOrdinary(p,input){
  const beforePaid=new Map(source.map(row=>[row.id,dispersionConceptDefs().map(def=>({key:def.key,paid:dispersionNumber(row[def.paid],0)}))]));
  const rows=JSON.parse(JSON.stringify(source));
  const allocation=carteraAllocateOldestFirst(rows,amount,date,input.reference||'VISTA',input.method||'SPEI');
- const bucket={ivaInteres:'iva',ivaMoratorio:'iva',commission:'comisiones',moratorio:'moratorios',moratorioSinInteres:'moratorios',interes:'ordinarios',ordinarioSinInteres:'ordinarios',capital:'capital'};
+ const bucket=(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.PAYMENT_BREAKDOWN_BUCKET)||{ivaInteres:'iva',ivaMoratorio:'iva',commission:'comisiones',moratorio:'moratorios',moratorioSinInteres:'moratorios',interes:'ordinarios',ordinarioSinInteres:'ordinarios',capital:'capital'};
  const breakdown={iva:0,comisiones:0,moratorios:0,ordinarios:0,capital:0};
  rows.forEach(row=>{
   const prior=new Map((beforePaid.get(row.id)||[]).map(item=>[item.key,item.paid]));
@@ -1314,7 +1316,7 @@ function carteraPreviewAdvance(p,input={}){
  if(amount>cuotaBefore+0.004)return {ok:false,code:'ADVANCE_MAX',max:cuotaBefore,error:'El monto supera la cuota '+(target.number||'')+' ('+fmtMoney(cuotaBefore)+'). Pagar la cuota por adelantado no es prepago; para abonar a capital usa Prepago.'};
  const copy=JSON.parse(JSON.stringify(target)),prior=new Map(dispersionConceptDefs().map(def=>[def.key,dispersionNumber(copy[def.paid],0)]));
  dispersionApplyAmountToConcepts(copy,amount,date,input.reference||'VISTA',input.method||'SPEI');
- const bucket={ivaInteres:'iva',ivaMoratorio:'iva',commission:'comisiones',moratorio:'moratorios',moratorioSinInteres:'moratorios',interes:'ordinarios',ordinarioSinInteres:'ordinarios',capital:'capital'};
+ const bucket=(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.PAYMENT_BREAKDOWN_BUCKET)||{ivaInteres:'iva',ivaMoratorio:'iva',commission:'comisiones',moratorio:'moratorios',moratorioSinInteres:'moratorios',interes:'ordinarios',ordinarioSinInteres:'ordinarios',capital:'capital'};
  const breakdown={iva:0,comisiones:0,moratorios:0,ordinarios:0,capital:0};
  dispersionConceptDefs().forEach(def=>{const applied=roundToCents(Math.max(dispersionNumber(copy[def.paid],0)-(prior.get(def.key)||0),0));if(applied>0){const name=bucket[def.key]||'ordinarios';breakdown[name]=roundToCents(breakdown[name]+applied);}});
  const balanceBefore=carteraBalance(dispersionBuildSchedule(p));

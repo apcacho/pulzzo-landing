@@ -29,6 +29,8 @@
   const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
   const normalizeEmail = value => String(value || '').trim().toLowerCase();
   function normalizePhone(value) {
+    const shared = (typeof PulzzoMoney !== 'undefined' && PulzzoMoney) || (root && root.PulzzoMoney);
+    if (shared && typeof shared.phoneCrmStore === 'function') return shared.phoneCrmStore(value);
     if (value && !/^[+\d\s().-]+$/.test(String(value))) fail('invalid_phone', 'El teléfono sólo admite dígitos, espacios, paréntesis, guiones y prefijo +.');
     let digits = String(value || '').replace(/\D/g, '');
     if (digits.startsWith('00')) digits = digits.slice(2);

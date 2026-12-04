@@ -1,12 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="robots" content="noindex,nofollow">
-<meta property="og:image" content="https://apcacho.github.io/pulzzo-landing/demo-s0vd4fhi0m/assets/social/og-pulzzo-demo.png?v=2">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:image" content="https://apcacho.github.io/pulzzo-landing/demo-s0vd4fhi0m/assets/social/og-pulzzo-demo.png?v=2">
-<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="assets/css/flat-design-tokens.css">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -4067,6 +4061,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script src="assets/js/pulzzo-phone.js"></script>
+<script src="assets/js/pulzzo-money-core.js"></script>
 <script src="assets/js/staff-access.js"></script>
 <script src="assets/js/backoffice-audit-diff.js"></script>
 <script src="assets/js/backoffice-inicio-v72520.js"></script>
@@ -5217,7 +5212,17 @@ function normalizeSearchText(value){
     .trim();
 }
 function normalizePhone(value){
-  return String(value||'').replace(/\D/g,'');
+  if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.normalizePhone)return PulzzoMoney.normalizePhone(value);
+  if(value&&!/^[+\d\s().-]+$/.test(String(value))){const e=new Error('El teléfono sólo admite dígitos, espacios, paréntesis, guiones y prefijo +.');e.code='invalid_phone';throw e;}
+  let digits=String(value||'').replace(/\D/g,'');
+  if(digits.startsWith('00'))digits=digits.slice(2);
+  if(digits.length===13&&digits.startsWith('521'))digits=digits.slice(3);
+  else if(digits.length===12&&digits.startsWith('52'))digits=digits.slice(2);
+  return digits;
+}
+function phoneSearchKey(value){
+  if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.phoneSearchKey)return PulzzoMoney.phoneSearchKey(value);
+  try{return normalizePhone(value);}catch(error){return '';}
 }
 function patientRequestSearchText(p){
   const app=p.application||{};
@@ -5303,7 +5308,7 @@ function patientRequestPhoneText(p){
     ...procedureProviders.flatMap(row=>[row.phone,row.whatsapp,row.providerPhone,row.providerWhatsapp]),
     ...references.flatMap(r=>[r.phone,r.whatsapp,r.mobile])
   ];
-  return values.map(normalizePhone).filter(Boolean).join(' ');
+  return values.map(phoneSearchKey).filter(Boolean).join(' ');
 }
 
 function patientRequestStageGroup(p){
@@ -5574,7 +5579,7 @@ function patientRequestDateForFilter(p){
 function getFilteredPatientApplications(){
   const rawQuery=$('#pfName')?.value??patientRequestFilters.pfName;
   const q=normalizeSearchText(rawQuery);
-  const phoneQuery=normalizePhone(rawQuery);
+  const phoneQuery=phoneSearchKey(rawQuery);
   const st=$('#pfStatus')?.value??patientRequestFilters.pfStatus;
   const stageFilter=$('#pfStage')?.value??patientRequestFilters.pfStage;
   const re=$('#pfReapply')?.value??patientRequestFilters.pfReapply;
@@ -8772,7 +8777,8 @@ function calculateFixedPaymentOutstandingBalance(config){
   let high=Math.max(roundToCents(principal*2),roundToCents(low*2),1);
   let guard=0;
   while(simulate(high)>0.005&&guard<40){high=roundToCents(high*2); guard++;}
-  for(let i=0;i<60;i++){
+  if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.bisectInstallment)high=PulzzoMoney.bisectInstallment(simulate,low,high);
+  else for(let i=0;i<60;i++){
     const mid=(low+high)/2;
     if(simulate(mid)>0.005)low=mid; else high=mid;
   }
@@ -9691,9 +9697,9 @@ function dispersionIvaRules(p,date){
   return null;
 }
 function dispersionIvaRateOf(rules){const rate=Number(rules&&rules.ivaRate);return Number.isFinite(rate)&&rate>=0?rate:.16;}
-function dispersionInterestIvaRate(date,p){const rules=dispersionIvaRules(p,date);if(!rules)return .16;return rules.ivaEnabled===false||rules.ivaInterestEnabled===false?0:dispersionIvaRateOf(rules);}
-function dispersionMoratoryIvaRate(date,p){const rules=dispersionIvaRules(p,date);if(!rules)return .16;return rules.ivaEnabled===false||rules.ivaMoratoryEnabled===false?0:dispersionIvaRateOf(rules);}
-function floorToCents(value){return Math.floor((Number(value)||0)*100)/100;}
+function dispersionInterestIvaRate(date,p){const rules=dispersionIvaRules(p,date);if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.ivaRateFromConfig)return PulzzoMoney.ivaRateFromConfig(rules,{nullFallback:.16,concept:'interest',requireNonNegative:true});if(!rules)return .16;return rules.ivaEnabled===false||rules.ivaInterestEnabled===false?0:dispersionIvaRateOf(rules);}
+function dispersionMoratoryIvaRate(date,p){const rules=dispersionIvaRules(p,date);if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.ivaRateFromConfig)return PulzzoMoney.ivaRateFromConfig(rules,{nullFallback:.16,concept:'moratory',requireNonNegative:true});if(!rules)return .16;return rules.ivaEnabled===false||rules.ivaMoratoryEnabled===false?0:dispersionIvaRateOf(rules);}
+function floorToCents(value){if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.floorToCents)return PulzzoMoney.floorToCents(value);const cents=(Number(value)||0)*100;return Math.floor(Number.isFinite(cents)?Number(cents.toPrecision(15)):cents)/100;}
 function splitMonthlyPaymentIntoBiweeklyAmounts(monthlyPayment){
   const total=roundToCents(monthlyPayment||0);
   const first=floorToCents(total/2);
@@ -12104,7 +12110,7 @@ function patientTabContent(p,tab=patientTab){
 // v72.4.3 (PZ-026): escape para datos capturados (nombres, procedimientos, notas, etc.) que se pintan con innerHTML. Conserva 0 y false como texto.
 function pzEsc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function info(k,v,full=false){return `<div class="info ${full?'info-full':''}"><small>${escapeHtml(String(k))}</small><span>${escapeHtml(String(v??'—'))}</span></div>`}
-function escapeHtml(s){return String(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+function escapeHtml(s){if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.escapeHtml)return PulzzoMoney.escapeHtml(s);return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function escapeAttr(s){return String(s||'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]))}
 function docHtml(kind,ownerId){return d=>`<div class="doc-card" data-queue-doc-id="${escapeAttr(d.id||'')}"><div><h4>${escapeHtml(d.type||'Documento')} ${docStatusPill(d.status)}</h4>${d.fileName?`<p>${escapeHtml(d.fileName)}</p>`:''}${d.uploadedBy?`<p>Cargado por ${escapeHtml(d.uploadedBy)} · ${escapeHtml(d.uploadedAt||'Fecha no disponible')}</p>`:''}${d.rejectionReason?`<div class="preview">Motivo: ${escapeHtml(d.rejectionReason)}</div>`:''}</div><div class="doc-actions"><button class="btn btn-sm btn-secondary" onclick="openDocumentReview('${kind}','${escapeProcedureValue(ownerId)}','${escapeProcedureValue(d.id)}')">Revisar</button></div></div>`}
 function eventHtml(e){const label=v=>typeof carteraMailDisplayLabel==='function'?carteraMailDisplayLabel(v):v;return `<div class="event"><div></div><div class="event-card"><small>${pzEsc(e.at)} · ${pzEsc(e.user)} · ${pzEsc(e.role)}</small><br><strong>${pzEsc(label(e.action))}</strong><p>${pzEsc(e.entity||'')}${e.comment?' · '+pzEsc(label(e.comment)):''}</p></div></div>`}
@@ -12143,7 +12149,7 @@ function buildPatientProfiles(){
 function patientProfileMatches(profile){
   const rawQuery=patientProfileFilters.query||'';
   const q=normalizeSearchText(rawQuery);
-  const phoneQuery=normalizePhone(rawQuery);
+  const phoneQuery=phoneSearchKey(rawQuery);
   const st=normalizeSearchText(patientProfileFilters.status||'');
   const pt=profile.patient||{};
   const searchableText=normalizeSearchText([
@@ -12164,7 +12170,7 @@ function patientProfileMatches(profile){
       req.application?.providerPhone, req.application?.providerWhatsApp,
       ...Object.values(req.application?.procedureProviderContacts||{})
     ])
-  ].map(normalizePhone).filter(Boolean).join(' ');
+  ].map(phoneSearchKey).filter(Boolean).join(' ');
   const statusText=normalizeSearchText(profile.status||'');
   const matchesSearch=!q||searchableText.includes(q)||(phoneQuery&&searchablePhones.includes(phoneQuery));
   return matchesSearch&&(!st||(st==='acept'&&profile.latest?patientIsAdvancedStage(profile.latest):statusText.includes(st)));
@@ -12571,8 +12577,8 @@ function queueMatches(row,query){
   const q=normalizeSearchText(query);if(!q)return true;
   const fields=queueSearchFields(row.kind,row.record);
   if([...fields.text,...fields.phones,row.ref].some(v=>normalizeSearchText(v).includes(q)))return true;
-  const phoneQuery=/^[+\d\s().-]+$/.test(q)?normalizePhone(q):'';
-  return !!phoneQuery&&fields.phones.some(v=>normalizePhone(v).includes(phoneQuery));
+  const phoneQuery=/^[+\d\s().-]+$/.test(q)?phoneSearchKey(q):'';
+  return !!phoneQuery&&fields.phones.some(v=>phoneSearchKey(v).includes(phoneQuery));
 }
 function documentQueueRows(){
   return ['patient','provider'].flatMap(kind=>(kind==='patient'?db.patients:db.providers).flatMap(p=>(kind==='patient'?p.documents||[]:p.files||[]).filter(Boolean).map(doc=>({kind,record:p,ref:p.id,entity:queueOwnerName(kind,p),doc}))));
@@ -13566,5 +13572,5 @@ document.addEventListener('DOMContentLoaded',()=>{
   try{session=staffAccess?.getSession()||null;if(session){$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden');initApp();}}catch(error){session=null;staffShowLoggedOut();}
 });
 </script>
-<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.22.1</aside></body>
+<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.23</aside></body>
 </html>

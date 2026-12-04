@@ -24,6 +24,8 @@
   var MY_PHONE_KEY = 'pulzzo.crm.demo.myphone.';
   function esc(value) { return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]; }); }
   function normalizePhone(raw) {
+    var shared = typeof PulzzoMoney !== 'undefined' ? PulzzoMoney : null;
+    if (shared && typeof shared.phoneCrmE164 === 'function') return shared.phoneCrmE164(raw);
     if (typeof raw !== 'string') return null;
     var input = raw.trim();
     if (!input || input.length > 35 || !/^\+?[0-9 ()-]+$/.test(input)) return null;
@@ -43,9 +45,14 @@
     if([contact.name,contact.email].some(function(v){return taskSearchText(v).includes(needle);}))return true;
     var compact=function(v){return taskSearchText(v).replace(/[\s-]+/g,'');},identifier=compact(needle);
     if(identifier&&[identity&&identity.rfc,identity&&identity.curp].some(function(v){return compact(v).includes(identifier);}))return true;
+    var key=typeof PulzzoMoney!=='undefined'&&PulzzoMoney.phoneSearchKey?PulzzoMoney.phoneSearchKey:null;
+    if(key){
+      var qk=/^[+\d\s().-]+$/.test(needle)?key(needle):'';
+      return !!qk&&key(contact.phone).includes(qk);
+    }
     var digits=/^[+\d\s().-]+$/.test(needle)?needle.replace(/\D/g,''):'';
     var phone=String(contact.phone||'').replace(/\D/g,'');
-    function national(v){return v.length===13&&v.indexOf('521')===0?v.slice(3):v.length===12&&v.indexOf('52')===0?v.slice(2):v;}
+    function national(v){if(v.indexOf('00')===0)v=v.slice(2);return v.length===13&&v.indexOf('521')===0?v.slice(3):v.length===12&&v.indexOf('52')===0?v.slice(2):v;}
     return !!digits&&(phone.includes(digits)||national(phone).includes(national(digits)));
   }
   function localDay(value) { var d = new Date(value); if (!Number.isFinite(d.getTime())) return ''; return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-'); }
@@ -126,7 +133,7 @@
     function dialogRevision() {return state.dialogRevision == null ? revision() : state.dialogRevision;}
     function currentContact(c) {if(!c||!c.accountId&&!c.holderId)return c;var office=config.officeModule||win.PulzzoCRMOffice;try{var name=office&&office.currentContactName&&office.currentContactName(storage,state.store,c.id);return name?Object.assign({},c,{name:name}):c;}catch(ignore){return c;}}
     function getContact(id) {try{var result=state.store.getContact(id); return currentContact(result && Object.prototype.hasOwnProperty.call(result,'ok') ? (result.ok?result.value:null) : result);}catch(e){return null;} }
-    function contacts(filter) {var query=Object.assign({type:state.type},filter||{}),owner=query.assignedKam,unassigned=['__unassigned__','__intake_admin__','__intake_leader__'].includes(owner);if(unassigned)delete query.assignedKam;var needle=String(query.query||'').trim().toLowerCase();delete query.query;var rows=state.store.listContacts(query).map(currentContact).filter(function(c){return !needle||[c.name,c.email,c.phone,c.id].some(function(v){return String(v).toLowerCase().includes(needle);});});return unassigned?rows.filter(function(c){return !c.assignedKam&&(owner==='__unassigned__'||(c.intakeRecipientRole||'admin')===(owner==='__intake_leader__'?'leader':'admin'));}):rows;}
+    function contacts(filter) {var query=Object.assign({type:state.type},filter||{}),owner=query.assignedKam,unassigned=['__unassigned__','__intake_admin__','__intake_leader__'].includes(owner);if(unassigned)delete query.assignedKam;var needle=String(query.query||'').trim().toLowerCase();delete query.query;var rows=state.store.listContacts(query).map(currentContact).filter(function(c){if(!needle)return true;if([c.name,c.email,c.phone,c.id].some(function(v){return String(v).toLowerCase().includes(needle);}))return true;var key=typeof PulzzoMoney!=='undefined'&&PulzzoMoney.phoneSearchKey?PulzzoMoney.phoneSearchKey:function(v){try{return state.store.normalizePhone?state.store.normalizePhone(v):'';}catch(e){return '';}};if(!/^[+\d\s().-]+$/.test(needle))return false;var qk=key(needle);return !!qk&&key(c.phone).includes(qk);});return unassigned?rows.filter(function(c){return !c.assignedKam&&(owner==='__unassigned__'||(c.intakeRecipientRole||'admin')===(owner==='__intake_leader__'?'leader':'admin'));}):rows;}
     function allContacts() {return state.store.listContacts({}).map(currentContact);}
     function contact() {if(!state.selected)return null;var c=getContact(state.selected);if(!c&&state.actor.role==='admin'&&state.filters.lifecycle==='archived'&&state.store.getArchivedContact){try{c=state.store.getArchivedContact(state.selected);}catch(ignore){}}return c;}
     function referenceChoices(contactId) {

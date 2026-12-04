@@ -50,8 +50,9 @@ function portfolioMatches(c){
   const identifierQuery=compact(query);
   if(identifierQuery&&[c.id,c.code,patient.rfc,patient.curp].some(value=>compact(value).includes(identifierQuery)))return true;
   // Formatting is ignored only for phone-shaped queries, never for arbitrary text.
-  const phoneQuery=/^[+\d\s().-]+$/.test(query)?query.replace(/\D/g,''):'';
-  return !!phoneQuery&&String(patient.phone||'').replace(/\D/g,'').includes(phoneQuery);
+  const phoneKey=typeof phoneSearchKey==='function'?phoneSearchKey:(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.phoneSearchKey?PulzzoMoney.phoneSearchKey:null);
+  const phoneQuery=/^[+\d\s().-]+$/.test(query)?(phoneKey?phoneKey(query):query.replace(/\D/g,'')):'';
+  return !!phoneQuery&&(phoneKey?phoneKey(patient.phone):String(patient.phone||'').replace(/\D/g,'')).includes(phoneQuery);
 }
 function portfolioCreditMatches(c){return portfolioMatches(c)&&(portfolioState.creditState==='all'||(portfolioState.creditState==='settled'?c.settled:!c.settled));}
 function portfolioDueMatches(r){const today=portfolioToday(),filter=portfolioState.due;return portfolioInDates(r.date)&&(filter==='all'||filter==='late'&&r.pending>0&&r.date&&r.date<today||filter==='today'&&r.pending>0&&r.date===today||filter==='upcoming'&&r.pending>0&&r.date>today&&r.date<=portfolioDatePlus(today,30)||filter==='pending'&&r.pending>0);}
@@ -137,6 +138,7 @@ function portfolioAgingBreaks(){
   return fallback.slice();
 }
 function portfolioAgingSpec(){
+  if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.agingCobranzaSpec)return PulzzoMoney.agingCobranzaSpec(portfolioAgingBreaks());
   const [a,b,c,d]=portfolioAgingBreaks();
   return [
     {id:'current',label:'Al corriente',min:0,max:0},
@@ -575,6 +577,7 @@ function portfolioExigibleTotal(credits,today){
   return roundToCents((credits||[]).filter(credit=>!credit.settled).reduce((sum,credit)=>sum+portfolioExigibleOf(credit,today),0));
 }
 function portfolioDashboardAgingSpec(){
+  if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.agingDashboardSpec)return PulzzoMoney.agingDashboardSpec();
   return [
     {id:'current',label:'Al corriente',min:0,max:0,color:'#20C7D4'},
     {id:'d30',label:'1–30',min:1,max:30,color:'#64748B'},

@@ -509,7 +509,7 @@ function carteraLogContact(id,channel,note){
 }
 function carteraBreakdownFromPayment(payment,fallback){
  const breakdown={iva:0,comisiones:0,moratorios:0,ordinarios:0,capital:0};
- const map={ivaInteres:'iva',ivaMoratorio:'iva',iva:'iva',commission:'comisiones',moratorio:'moratorios',moratorioSinInteres:'moratorios',interes:'ordinarios',ordinarioSinInteres:'ordinarios',capital:'capital',capital_prepay:'capital'};
+ const map=(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.PAYMENT_BREAKDOWN_BUCKET)||{ivaInteres:'iva',ivaMoratorio:'iva',iva:'iva',commission:'comisiones',moratorio:'moratorios',moratorioSinInteres:'moratorios',interes:'ordinarios',ordinarioSinInteres:'ordinarios',capital:'capital',capital_prepay:'capital'};
  const rows=payment&&payment.allocations||[];
  if(!rows.length)return Object.assign({},breakdown,fallback||{});
  rows.forEach(row=>{const key=map[row.concept]||'ordinarios';breakdown[key]=roundToCents(breakdown[key]+dispersionNumber(row.amount,0));});
