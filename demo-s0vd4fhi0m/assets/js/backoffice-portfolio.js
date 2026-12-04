@@ -154,7 +154,7 @@ function portfolioActiveFilters(){
   if(s.query)filters.push(['query','Búsqueda: '+s.query]);
   if(s.casos==='only')filters.push(['casos','Solo casos de prueba']);
   if(f.credit&&s.creditState!=='all')filters.push(['creditState','Estado: '+({active:'Activos',settled:'Liquidados',all:'Todos'}[s.creditState]||'Activos')]);
-  if(f.due&&s.due!=='all')filters.push(['due','Vencimiento: '+({late:'Vencidos',today:'Hoy',upcoming:'Próximos 30 días',pending:'Con saldo pendiente'}[s.due]||s.due)]);
+  if(f.due&&s.due!=='all')filters.push(['due','Vencimiento: '+({late:'Con atraso',today:'Hoy',upcoming:'Próximos 30 días',pending:'Con saldo pendiente'}[s.due]||s.due)]);
   if(f.stage&&s.stage&&s.stage!=='all')filters.push(['stage','Etapa: '+portfolioOptionText(portfolioStageOptions(),s.stage)]);
   if(f.aging&&s.aging&&s.aging!=='all')filters.push(['aging','Días de atraso: '+portfolioOptionText(portfolioAgingOptions(),s.aging)]);
   if(f.dates&&s.from)filters.push(['from',(f.stage?'Próximo vencimiento desde: ':'Desde: ')+portfolioFormatDate(s.from)]);
@@ -222,7 +222,7 @@ function renderPortfolio(){
       <div class="portfolio-filter-buttons">${portfolioCasosPruebaToggle()}${more?`<button id="portfolioMoreToggle" class="btn btn-secondary" aria-controls="portfolioMoreFilters" aria-expanded="${portfolioState.moreFilters}">Más filtros</button>`:''}<button class="btn btn-secondary" id="portfolioClear">Limpiar</button></div>
     </div>
     ${sheet?'':`<p id="portfolioSearchHelp" class="portfolio-search-help">Busca por teléfono, RFC, CURP, nombre, número de crédito o correo electrónico.</p>`}
-    ${more?`<div id="portfolioMoreFilters" class="portfolio-more-filters"${portfolioState.moreFilters?'':' hidden'}>${f.due?portfolioSelect('portfolioDue','Vencimiento',portfolioState.due,[['all','Todos'],['late','Vencidos'],['today','Vencen hoy'],['upcoming','Próximos 30 días'],['pending','Con saldo pendiente']]):''}${f.month?`<label>Mes del movimiento<input id="portfolioMonth" type="month" value="${escapeAttr(portfolioState.movementMonth)}"></label>`:''}<p>Los filtros se aplican al cambiar cada campo.</p></div>`:''}
+    ${more?`<div id="portfolioMoreFilters" class="portfolio-more-filters"${portfolioState.moreFilters?'':' hidden'}>${f.due?portfolioSelect('portfolioDue','Vencimiento',portfolioState.due,[['all','Todos'],['late','Con atraso'],['today','Vencen hoy'],['upcoming','Próximos 30 días'],['pending','Con saldo pendiente']]):''}${f.month?`<label>Mes del movimiento<input id="portfolioMonth" type="month" value="${escapeAttr(portfolioState.movementMonth)}"></label>`:''}<p>Los filtros se aplican al cambiar cada campo.</p></div>`:''}
     <div class="portfolio-filter-footer"><button id="portfolioFilterDone" class="btn btn-primary">Ver resultados</button></div>
   </section>
   <div id="portfolioFilterChips" class="portfolio-filter-chips" aria-label="Filtros activos"></div><div id="portfolioContent" role="tabpanel" aria-labelledby="portfolioTab-${tab}"></div>`;
@@ -250,7 +250,7 @@ function portfolioActionCell(c,rowId=''){return `<div class="portfolio-actions">
 function portfolioStatus(c){return `<span class="pill portfolio-status ${c.settled?'pill-green':c.overdue?'pill-amber':'pill-aqua'}">${c.settled?'Liquidado':c.overdue?'En mora':'Activo'}</span>`;}
 function portfolioCardValues(values){return `<dl class="portfolio-card-values">${values.map(([label,value])=>`<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`;}
 function portfolioTable(headers,rows,countLabel,cards=[]){return `<p class="portfolio-count" role="status" aria-live="polite">${rows.length} ${countLabel}</p><div class="table-wrap portfolio-desktop-table" tabindex="0" aria-label="Tabla de cartera; desplaza horizontalmente para ver todas las columnas"><table class="portfolio-table"><thead><tr>${headers.map(h=>`<th scope="col"${Array.isArray(h)?` class="${h[1]}"`:''}>${Array.isArray(h)?h[0]:h}</th>`).join('')}</tr></thead><tbody>${rows.join('')||`<tr><td colspan="${headers.length}" class="portfolio-empty">Sin resultados con estos filtros.</td></tr>`}</tbody></table></div><div class="portfolio-mobile-cards">${cards.join('')||'<p class="portfolio-empty">Sin resultados con estos filtros.</p>'}</div>`;}
-function portfolioCreditCard(c){return `<article class="portfolio-mobile-card"><div class="portfolio-card-head"><div>${portfolioCreditCell(c)}</div>${portfolioStatus(c)}</div>${portfolioCardValues([['Capital pendiente',portfolioFormatMoney(c.outstanding)],['Vencido',portfolioFormatMoney(c.overdue)],['Próxima cuota',c.next?`${portfolioFormatMoney(c.next.pending)}<small>${escapeHtml(portfolioFormatDate(c.next.date)||c.next.date)}</small>`:'Sin pendientes']])}<details><summary>Datos del crédito</summary><p>Proveedor: ${escapeHtml(c.terms.provider||'No registrado')}</p></details><div class="portfolio-card-actions">${portfolioActionCell(c)}</div></article>`;}
+function portfolioCreditCard(c){return `<article class="portfolio-mobile-card"><div class="portfolio-card-head"><div>${portfolioCreditCell(c)}</div>${portfolioStatus(c)}</div>${portfolioCardValues([['Capital pendiente',portfolioFormatMoney(c.outstanding)],['En atraso',portfolioFormatMoney(c.overdue)],['Próxima cuota',c.next?`${portfolioFormatMoney(c.next.pending)}<small>${escapeHtml(portfolioFormatDate(c.next.date)||c.next.date)}</small>`:'Sin pendientes']])}<details><summary>Datos del crédito</summary><p>Proveedor: ${escapeHtml(c.terms.provider||'No registrado')}</p></details><div class="portfolio-card-actions">${portfolioActionCell(c)}</div></article>`;}
 function portfolioDaysBetween(from,to){
   const start=portfolioDate(from),end=portfolioDate(to);
   if(!start||!end)return null;
@@ -561,6 +561,154 @@ function portfolioChartSvg(title,bars,grouped){
   const labels=bars.map((bar,index)=>`<text class="portfolio-axis-label${bar.current?' is-current':''}" x="${(padL+index*slot+slot/2).toFixed(1)}" y="${height-8}" text-anchor="middle">${escapeHtml(bar.label)}</text>`).join('');
   return `<svg class="portfolio-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeAttr(title)}"><g class="portfolio-axis">${grid}<line class="portfolio-axis-line" x1="${padL}" y1="${padT}" x2="${padL}" y2="${baseline.toFixed(1)}"></line><line class="portfolio-axis-line" x1="${padL}" y1="${baseline.toFixed(1)}" x2="${width-padR}" y2="${baseline.toFixed(1)}"></line></g>${shapes}${labels}</svg>`;
 }
+/* v72.5.17 · Indicadores de Cartera. Solo lectura: reutilizan DPD, pendientes y capital ya calculados. */
+const PORTFOLIO_CONCENTRATION_KEY='pulzzo.cartera.concentracion.v1';
+const PORTFOLIO_CONCENTRATION_DEFAULT=30;
+const PORTFOLIO_VENCIDO_DPD=90;
+function portfolioIsVencido(dpd){return (Number(dpd)||0)>=PORTFOLIO_VENCIDO_DPD;}
+function portfolioIsAtraso(dpd){const n=Number(dpd)||0;return n>=1&&n<=(PORTFOLIO_VENCIDO_DPD-1);}
+function portfolioExigibleOf(credit,today){
+  today=today||portfolioToday();
+  return roundToCents((credit&&credit.installments||[]).filter(row=>row&&row.pending>0&&row.date&&row.date<=today).reduce((sum,row)=>sum+dispersionNumber(row.pending,0),0));
+}
+function portfolioExigibleTotal(credits,today){
+  return roundToCents((credits||[]).filter(credit=>!credit.settled).reduce((sum,credit)=>sum+portfolioExigibleOf(credit,today),0));
+}
+function portfolioDashboardAgingSpec(){
+  return [
+    {id:'current',label:'Al corriente',min:0,max:0,color:'#20C7D4'},
+    {id:'d30',label:'1–30',min:1,max:30,color:'#64748B'},
+    {id:'d60',label:'31–60',min:31,max:60,color:'#64748B'},
+    {id:'d89',label:'61–89',min:61,max:89,color:'#64748B'},
+    {id:'d90',label:'90+',min:90,max:Infinity,color:'#64748B'}
+  ];
+}
+function portfolioDashboardAgingId(dpd){
+  const n=Number(dpd)||0;
+  const spec=portfolioDashboardAgingSpec().find(s=>n>=s.min&&n<=s.max);
+  return spec?spec.id:(n<=0?'current':'d90');
+}
+function portfolioDashboardAgingBuckets(credits,today){
+  const defs=portfolioDashboardAgingSpec().concat([{id:'settled',label:'Liquidado',color:'#20C7D4'}]);
+  const map=Object.fromEntries(defs.map(item=>[item.id,{...item,capital:0,count:0}]));
+  for(const credit of credits||[]){
+    const id=credit.settled?'settled':(function(){const n=portfolioCreditDpd(credit,today);const spec=portfolioDashboardAgingSpec().find(s=>n>=s.min&&n<=s.max);return spec?spec.id:(n<=0?'current':'d90');})();
+    const bucket=map[id];
+    bucket.count+=1;
+    bucket.capital+=credit.settled?0:dispersionNumber(credit.outstanding,0);
+  }
+  return defs.map(item=>{const bucket=map[item.id];bucket.capital=roundToCents(bucket.capital);return bucket;});
+}
+function portfolioParOf(credits,minDpd,today){
+  const active=(credits||[]).filter(credit=>!credit.settled);
+  const principal=roundToCents(active.reduce((sum,credit)=>sum+dispersionNumber(credit.outstanding,0),0));
+  const listed=active.filter(credit=>portfolioCreditDpd(credit,today)>=minDpd);
+  const atRisk=roundToCents(listed.reduce((sum,credit)=>sum+dispersionNumber(credit.outstanding,0),0));
+  return {minDpd,principal,atRisk,count:listed.length,ratio:principal>0?Math.round(atRisk/principal*1000)/10:0};
+}
+function portfolioMonthExigible(credits,today){
+  today=today||portfolioToday();
+  const month=String(today).slice(0,7);
+  return roundToCents((credits||[]).flatMap(credit=>credit.installments||[]).filter(row=>row.date&&row.date.startsWith(month)&&row.date<=today).reduce((sum,row)=>sum+portfolioScheduledAmount(row),0));
+}
+function portfolioCobranzaMes(credits,received,today){
+  const exigible=portfolioMonthExigible(credits,today);
+  const collected=roundToCents(received||0);
+  return {collected,exigible,ratio:exigible>0?Math.round(collected/exigible*1000)/10:null};
+}
+function portfolioConcentrationLimit(){
+  try{
+    const raw=localStorage.getItem(PORTFOLIO_CONCENTRATION_KEY);
+    if(!raw)return PORTFOLIO_CONCENTRATION_DEFAULT;
+    const parsed=JSON.parse(raw);
+    const n=Number(parsed&&parsed.limit);
+    if(Number.isFinite(n)&&n>=1&&n<=100)return Math.round(n*10)/10;
+  }catch(error){}
+  return PORTFOLIO_CONCENTRATION_DEFAULT;
+}
+function portfolioCanEditConcentration(){return typeof can==='function'&&can('settings');}
+function portfolioSetConcentrationLimit(value){
+  if(!portfolioCanEditConcentration())return {ok:false,code:'PERMISSION',error:'Solo el administrador puede cambiar el límite de concentración.'};
+  const n=typeof value==='number'?value:Number(String(value||'').replace(',','.'));
+  if(!Number.isFinite(n)||n<1||n>100)return {ok:false,code:'INVALID',error:'El límite va de 1 a 100.'};
+  const limit=Math.round(n*10)/10,before=portfolioConcentrationLimit();
+  localStorage.setItem(PORTFOLIO_CONCENTRATION_KEY,JSON.stringify({limit}));
+  if(before!==limit&&typeof addAudit==='function')addAudit('Límite de concentración actualizado','Cartera','Valor anterior: '+portfolioShareText(before)+' · Nuevo: '+portfolioShareText(limit),'configuracion');
+  return {ok:true,limit,before};
+}
+function portfolioCommitConcentrationLimit(){
+  const node=document.getElementById('portfolioConcentrationLimit');
+  const result=portfolioSetConcentrationLimit(node?node.value:NaN);
+  if(typeof toast==='function')toast(result.ok?'Límite de concentración guardado.':result.error);
+  if(result.ok)renderPortfolioBody();
+  return result;
+}
+function portfolioProviderKey(credit){
+  const terms=credit&&credit.terms||{},record=credit&&credit.record||{},app=record.application||{},patient=record.patient||{};
+  const name=String(terms.provider||app.providerName||app.clinicName||app.doctorName||patient.doctorName||'').trim();
+  return name||'Sin doctor o clínica';
+}
+function portfolioConcentration(credits,principal,today){
+  const groups=new Map();
+  for(const credit of credits||[]){
+    if(credit.settled||!(credit.outstanding>0))continue;
+    const key=portfolioProviderKey(credit);
+    const cur=groups.get(key)||{name:key,outstanding:0,count:0};
+    cur.outstanding=roundToCents(cur.outstanding+dispersionNumber(credit.outstanding,0));
+    cur.count+=1;
+    groups.set(key,cur);
+  }
+  const limit=portfolioConcentrationLimit();
+  const listed=[...groups.values()].map(group=>({...group,share:principal>0?Math.round(group.outstanding/principal*1000)/10:0})).sort((a,b)=>b.outstanding-a.outstanding||String(a.name).localeCompare(String(b.name),'es'));
+  const lead=listed[0]||{name:'Sin concentración',outstanding:0,count:0,share:0};
+  return {limit,lead,over:lead.share>limit,listed};
+}
+function portfolioVencidaResumen(credits,principal,today){
+  const listed=(credits||[]).filter(credit=>!credit.settled&&portfolioIsVencido(portfolioCreditDpd(credit,today)));
+  const capital=roundToCents(listed.reduce((sum,credit)=>sum+dispersionNumber(credit.outstanding,0),0));
+  return {count:listed.length,capital,index:principal>0?Math.round(capital/principal*1000)/10:0};
+}
+function portfolioAtrasoResumen(credits,today){
+  const listed=(credits||[]).filter(credit=>!credit.settled&&portfolioIsAtraso(portfolioCreditDpd(credit,today)));
+  return {count:listed.length,capital:roundToCents(listed.reduce((sum,credit)=>sum+dispersionNumber(credit.outstanding,0),0))};
+}
+function pzInfoNoteEnhance(root){
+  if(!root||typeof root.querySelectorAll!=='function')return;
+  const nodes=root.querySelectorAll('.provider-chart-note,.portfolio-summary-note,.dashboard-period-note,.dashboard-block-head > div > p,.insights-panel-note');
+  for(const node of nodes){
+    if(!node||node.closest('.pz-info')||node.closest('.chart-empty,.portfolio-empty,.crm-agenda-empty')||node.getAttribute('data-pz-info')==='0')continue;
+    const text=(node.textContent||'').replace(/\s+/g,' ').trim();
+    if(text.length<72)continue;
+    const wrap=document.createElement('details');
+    wrap.className='pz-info';
+    const summary=document.createElement('summary');
+    summary.className='pz-info-btn';
+    summary.setAttribute('aria-label','Más información');
+    summary.innerHTML='<span aria-hidden="true">i</span>';
+    const panel=document.createElement('div');
+    panel.className='pz-info-panel';
+    node.parentNode.insertBefore(wrap,node);
+    wrap.appendChild(summary);
+    wrap.appendChild(panel);
+    panel.appendChild(node);
+    wrap.addEventListener('toggle',function(){
+      if(!wrap.open){panel.style.left='';panel.style.right='';panel.style.top='';return;}
+      panel.style.left='0';panel.style.right='auto';panel.style.top='calc(100% - 4px)';
+      const box=panel.getBoundingClientRect(),pad=8;
+      if(box.right>window.innerWidth-pad){panel.style.left='auto';panel.style.right='0';}
+      const again=panel.getBoundingClientRect();
+      if(again.left<pad){panel.style.right='auto';panel.style.left=Math.max(0,Math.round(pad-wrap.getBoundingClientRect().left))+'px';}
+      if(again.bottom>window.innerHeight-pad&&wrap.getBoundingClientRect().top>again.height+pad){panel.style.top='auto';panel.style.bottom='calc(100% - 4px)';}
+    });
+  }
+}
+function pzInfoNoteHook(fn){
+  if(typeof fn!=='function'||fn.__pzInfo)return fn;
+  const wrapped=function(){const result=fn.apply(this,arguments);try{pzInfoNoteEnhance(document.getElementById('dashboard')||document.body);pzInfoNoteEnhance(document.getElementById('portfolio')||document.body);pzInfoNoteEnhance(document.getElementById('insightsMetrics')||document.body);}catch(error){}return result;};
+  wrapped.__pzInfo=true;
+  return wrapped;
+}
+
 function portfolioDashboard(credits,asOf){
   const resolved=portfolioResolveAsOf(asOf);
   const source=Array.isArray(credits)?credits:[];
@@ -570,20 +718,41 @@ function portfolioDashboard(credits,asOf){
   const metrics=resolved.historical?portfolioMetrics(list,portfolioReceiptCredits(list).filter(portfolioMatches),today):portfolioMetrics(list);
   const contractual=portfolioContractualPending(list);
   const lateShare=metrics.principal>0?Math.round(metrics.latePrincipal/metrics.principal*1000)/10:0;
-  return {today,historical:resolved.historical,notes:replay.notes,principal:metrics.principal,disbursed:portfolioNetDisbursed(list,resolved.historical?today:undefined),overdue:metrics.overdue,latePrincipal:metrics.latePrincipal,lateShare,received:metrics.received,upcoming:metrics.upcoming,contractual,active:metrics.active,buckets:portfolioAgingBuckets(list,today),months:portfolioMonthSeries(list,today),clients:portfolioTopClients(list,metrics.principal),dues:portfolioUpcomingRows(list,today),collections:portfolioCollectionCounts(list,today)};
+  const months=portfolioMonthSeries(list,today);
+  const vencida=portfolioVencidaResumen(list,metrics.principal,today);
+  const atraso=portfolioAtrasoResumen(list,today);
+  const par30=portfolioParOf(list,30,today);
+  const par60=portfolioParOf(list,60,today);
+  const cobranzaMes=portfolioCobranzaMes(list,metrics.received,today);
+  const concentration=portfolioConcentration(list,metrics.principal,today);
+  const exigible=portfolioExigibleTotal(list,today);
+  return {today,historical:resolved.historical,notes:replay.notes,principal:metrics.principal,disbursed:portfolioNetDisbursed(list,resolved.historical?today:undefined),overdue:metrics.overdue,latePrincipal:metrics.latePrincipal,lateShare,received:metrics.received,upcoming:metrics.upcoming,contractual,active:metrics.active,buckets:portfolioDashboardAgingBuckets(list,today),months,clients:portfolioTopClients(list,metrics.principal),dues:portfolioUpcomingRows(list,today),collections:portfolioCollectionCounts(list,today),exigible,vencida,atraso,par30,par60,cobranzaMes,concentration};
+}
+function portfolioConcentrationCard(board){
+  const item=board&&board.concentration||portfolioConcentration([],0);
+  const lead=item.lead||{};
+  const canEdit=portfolioCanEditConcentration();
+  const form=canEdit?`<form class="portfolio-concentration-form" data-concentration-form="1"><label>Límite <input id="portfolioConcentrationLimit" type="number" min="1" max="100" step="0.1" value="${escapeAttr(String(item.limit))}" aria-label="Límite de concentración, en por ciento"> %</label><button type="submit" class="btn btn-sm btn-secondary" data-concentration-save="1">Guardar límite</button></form>`:'<p class="portfolio-concentration-hint">El límite solo lo cambia un administrador.</p>';
+  return `<section class="portfolio-metric portfolio-concentration-card${item.over?' is-over':''}" data-accent="${item.over?'alert':''}"><span>Mayor concentración por doctor o clínica</span><strong>${escapeHtml(lead.name||'Sin concentración')}</strong><small>${portfolioShareText(lead.share)} de la cartera · Límite ${portfolioShareText(item.limit)}${item.over?' · Por encima del límite':''}</small>${form}</section>`;
 }
 function portfolioSummaryHtml(credits){
   const asOf=portfolioAsOf();
   const board=portfolioDashboard(credits,asOf);
   const kpis=[
-    ['principal','','Cartera vigente',portfolioFormatMoney(board.principal)],
-    ['disbursed','','Monto dispersado neto',portfolioFormatMoney(board.disbursed)],
-    ['overdue','alert','Vencido + moratorios',portfolioFormatMoney(board.overdue)],
-    ['latePrincipal','alert','% de cartera con atraso',portfolioShareText(board.lateShare)],
-    ['received','good','Cobrado en el mes',portfolioFormatMoney(board.received)],
-    ['upcoming','','Por cobrar próximos 30 días',portfolioFormatMoney(board.upcoming)],
-    ['contractual','','Flujo contractual pendiente',portfolioFormatMoney(board.contractual.total)],
-    ['active','','Créditos activos',String(board.active)]
+    ['principal','','Cartera vigente',portfolioFormatMoney(board.principal),''],
+    ['disbursed','','Monto dispersado neto',portfolioFormatMoney(board.disbursed),''],
+    ['exigible','','Saldo exigible',portfolioFormatMoney(board.exigible),''],
+    ['overdue','alert','En atraso + moratorios',portfolioFormatMoney(board.overdue),''],
+    ['vencida','alert','Cartera vencida (90+ días)',portfolioShareText(board.vencida.index),board.vencida.count+' crédito'+(board.vencida.count===1?'':'s')+' · '+portfolioFormatMoney(board.vencida.capital)],
+    ['atraso','alert','Créditos en atraso (1 a 89 días)',String(board.atraso.count),portfolioFormatMoney(board.atraso.capital)],
+    ['par30','','PAR 30+',portfolioShareText(board.par30.ratio),portfolioFormatMoney(board.par30.atRisk)],
+    ['par60','','PAR 60+',portfolioShareText(board.par60.ratio),portfolioFormatMoney(board.par60.atRisk)],
+    ['latePrincipal','alert','% de cartera con atraso',portfolioShareText(board.lateShare),''],
+    ['received','good','Cobrado en el mes',portfolioFormatMoney(board.received),''],
+    ['cobranzaMes','good','Cobranza del mes',board.cobranzaMes.ratio==null?'—':portfolioShareText(board.cobranzaMes.ratio),portfolioFormatMoney(board.cobranzaMes.collected)+' de '+portfolioFormatMoney(board.cobranzaMes.exigible)+' exigibles'],
+    ['upcoming','','Por cobrar próximos 30 días',portfolioFormatMoney(board.upcoming),''],
+    ['contractual','','Flujo contractual pendiente',portfolioFormatMoney(board.contractual.total),''],
+    ['active','','Créditos activos',String(board.active),'']
   ];
   const agingEmpty=board.buckets.every(bucket=>!(bucket.capital>0));
   const agingBars=board.buckets.map(bucket=>({label:bucket.label,value:bucket.capital,color:bucket.color,count:bucket.count}));
@@ -595,9 +764,9 @@ function portfolioSummaryHtml(credits){
   const clientCards=board.clients.map(client=>`<article class="portfolio-mobile-card" data-credit="${escapeAttr(client.creditId)}"><button class="portfolio-link" data-credit="${escapeAttr(client.creditId)}" data-action="detail">${escapeHtml(client.name)}</button><small>${escapeHtml(client.code)}</small>${portfolioCardValues([['Saldo',portfolioFormatMoney(client.outstanding)],['% de cartera',portfolioShareText(client.share)]])}<span class="portfolio-share" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,client.share))}%"></i></span></article>`).join('');
   const dueRows=board.dues.map(row=>`<tr data-credit="${escapeAttr(row.credit.id)}"><td class="portfolio-sheet-client"><button class="portfolio-link" data-credit="${escapeAttr(row.credit.id)}" data-action="detail">${escapeHtml(row.credit.name)}</button><small>${escapeHtml(row.credit.code)}</small></td><td>${escapeHtml(portfolioFormatDate(row.date))}</td><td class="portfolio-number">${row.days===0?'Hoy':String(row.days)}</td><td class="portfolio-number">${portfolioFormatMoney(row.pending)}</td></tr>`).join('');
   const dueCards=board.dues.map(row=>`<article class="portfolio-mobile-card portfolio-priority-item" data-credit="${escapeAttr(row.credit.id)}"><button class="portfolio-link" data-credit="${escapeAttr(row.credit.id)}" data-action="detail">${escapeHtml(row.credit.name)}</button>${portfolioCardValues([['Fecha',escapeHtml(portfolioFormatDate(row.date))],['En días',row.days===0?'Hoy':String(row.days)],['Monto',portfolioFormatMoney(row.pending)]])}</article>`).join('');
-  const todayCards=[['cobranza','alert','En cobranza (vencidos)',board.collections.cobranza],['vence_hoy','warn','Vence hoy',board.collections.vence_hoy],['precobranza','warn','Precobranza',board.collections.precobranza],['sin_accion','mute','Sin acción',board.collections.sin_accion]];
+  const todayCards=[['cobranza','alert','En cobranza (en atraso)',board.collections.cobranza],['vence_hoy','warn','Vence hoy',board.collections.vence_hoy],['precobranza','warn','Precobranza',board.collections.precobranza],['sin_accion','mute','Sin acción',board.collections.sin_accion]];
   const sheet=(headers,widths,rows,cards,empty)=>`<div class="portfolio-sheet-wrap"><table class="portfolio-sheet"><colgroup>${widths.map(width=>`<col style="width:${width}">`).join('')}</colgroup><thead><tr>${headers.map((header,index)=>`<th scope="col"${index?' class="portfolio-number"':''}>${header}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td class="portfolio-empty" colspan="${headers.length}">${empty}</td></tr>`}</tbody></table></div><div class="portfolio-mobile-cards">${cards||`<p class="portfolio-empty">${empty}</p>`}</div>`;
-  return `${credits.length?'':'<p class="portfolio-empty">No hay créditos con esta búsqueda.</p>'}<div class="portfolio-sheet-dashboard">${cutBar}<div class="portfolio-kpis" data-dashboard="resumen">${kpis.map(([kind,accent,label,value])=>`<button class="portfolio-metric" data-drill="${kind}"${accent?` data-accent="${accent}"`:''}><span>${label}</span><strong>${value}</strong></button>`).join('')}</div>
+  return `${credits.length?'':'<p class="portfolio-empty">No hay créditos con esta búsqueda.</p>'}<div class="portfolio-sheet-dashboard">${cutBar}<div class="portfolio-kpis" data-dashboard="resumen">${kpis.map(([kind,accent,label,value,note])=>`<button class="portfolio-metric" data-drill="${kind}"${accent?` data-accent="${accent}"`:''}><span>${label}</span><strong>${value}</strong>${note?`<small>${note}</small>`:''}</button>`).join('')}${portfolioConcentrationCard(board)}</div>
   <div class="portfolio-charts"><section class="portfolio-chart"><h3>Saldo de capital por días de atraso</h3>${aging}${agingEmpty?'<p class="portfolio-empty">Sin saldo de capital en esta consulta.</p>':''}</section><section class="portfolio-chart"><h3>Programado vs. cobrado por mes</h3>${months}<p class="portfolio-legend"><span class="is-scheduled">Programado</span><span class="is-collected">Cobrado</span></p></section></div>
   <div class="portfolio-dashboard-split"><section class="portfolio-sheet-block"><h3>Top clientes por saldo</h3>${sheet(['Cliente','Saldo','% cartera'],['52%','24%','24%'],clientRows,clientCards,'Sin clientes con saldo en esta consulta.')}</section><section class="portfolio-sheet-block portfolio-priority-list"><h3>Próximos vencimientos</h3>${sheet(['Cliente','Fecha','En días','Monto'],['46%','22%','14%','18%'],dueRows,dueCards,'Sin vencimientos próximos en esta consulta.')}</section></div>
   <section class="portfolio-today"><h3>Cobranza de hoy</h3><div class="portfolio-today-grid">${todayCards.map(([id,tone,label,count])=>`<button type="button" class="portfolio-today-card" data-collection="${id}" data-tone="${tone}"><span>${label}</span><strong>${count}</strong></button>`).join('')}</div></section>
@@ -614,7 +783,7 @@ function renderPortfolioBody(){
   if(tab==='summary')target.innerHTML=portfolioSummaryHtml(credits);
   else if(tab==='credits'){
     const filtered=portfolioState.due!=='all'||portfolioState.from||portfolioState.to,rows=all.filter(portfolioCreditMatches).filter(c=>!filtered||c.installments.some(portfolioDueMatches));
-    target.innerHTML=portfolioTable(['Cliente / crédito',['Capital pendiente','portfolio-number'],['Próxima cuota','portfolio-number'],['Vencido','portfolio-number'],'Estado','Acciones'],rows.map(c=>`<tr><td>${portfolioCreditCell(c)}</td><td class="portfolio-number">${portfolioFormatMoney(c.outstanding)}</td><td class="portfolio-number">${c.next?`${portfolioFormatMoney(c.next.pending)}<small>${escapeHtml(portfolioVisibleDate(c.next.date))}</small>`:'Sin pendientes'}</td><td class="portfolio-number">${portfolioFormatMoney(c.overdue)}</td><td>${portfolioStatus(c)}</td><td>${portfolioActionCell(c)}</td></tr>`),'créditos',rows.map(portfolioCreditCard));
+    target.innerHTML=portfolioTable(['Cliente / crédito',['Capital pendiente','portfolio-number'],['Próxima cuota','portfolio-number'],['En atraso','portfolio-number'],'Estado','Acciones'],rows.map(c=>`<tr><td>${portfolioCreditCell(c)}</td><td class="portfolio-number">${portfolioFormatMoney(c.outstanding)}</td><td class="portfolio-number">${c.next?`${portfolioFormatMoney(c.next.pending)}<small>${escapeHtml(portfolioVisibleDate(c.next.date))}</small>`:'Sin pendientes'}</td><td class="portfolio-number">${portfolioFormatMoney(c.overdue)}</td><td>${portfolioStatus(c)}</td><td>${portfolioActionCell(c)}</td></tr>`),'créditos',rows.map(portfolioCreditCard));
   }else if(tab==='movements'){
     const receiptCredits=portfolioReceiptCredits(all).filter(portfolioMatches);
     const rows=portfolioMovements(receiptCredits).filter(m=>portfolioInDates(m.date)&&(!portfolioState.movementMonth||m.date.startsWith(portfolioState.movementMonth)));
@@ -627,8 +796,8 @@ function renderPortfolioBody(){
     const saved=portfolioReadNotes(),status=r=>{const late=r.pending>0&&r.date&&r.date<portfolioToday();return `<span class="pill portfolio-status ${r.pending<=0?'pill-green':late?'pill-amber':'pill-aqua'}">${escapeHtml(r.row.status||'Pendiente')}</span>${late?`<small>${portfolioDaysBetween(r.date,portfolioToday())} días de atraso</small>`:''}`;},noteAction=r=>tab==='collections'&&can('manageCollections')&&can('notes')?`<button class="btn btn-sm btn-secondary" data-note="${escapeAttr(r.credit.id)}">Registrar gestión</button>`:'';
     target.innerHTML=(tab==='collections'?`<p>Vencimientos hasta hoy. Gestión interna; sin contacto automático.</p>${saved.ok?'':'<p class="portfolio-warning" role="alert">No se pudieron leer las notas locales. No se sobrescribirán.</p>'}`:'<p>Una fila por cuota. Se conserva la fecha original cuando existe una prórroga.</p>')+portfolioTable(['Cliente / crédito','Cuota','Fecha vigente / original',['Pendiente','portfolio-number'],'Estado',...(tab==='collections'?['Última gestión / próxima acción']:[]),'Acciones'],rows.map(r=>`<tr><td>${portfolioCreditCell(r.credit)}</td><td>${escapeHtml(String(r.row.number||r.id))}<small>${escapeHtml(r.row.type||'Cuota')}</small></td><td>${escapeHtml(portfolioVisibleDate(r.date)||'Sin fecha')}<small>Original: ${escapeHtml(portfolioVisibleDate(r.original)||'Sin fecha')}</small>${r.date!==r.original?'<small>Prórroga / fecha ajustada</small>':''}</td><td class="portfolio-number">${portfolioFormatMoney(r.pending)}</td><td>${status(r)}</td>${tab==='collections'?`<td class="portfolio-note">${portfolioNoteHtml(saved,r.credit.id)}</td>`:''}<td>${portfolioActionCell(r.credit,r.id)}${noteAction(r)}</td></tr>`),'cuotas',rows.map(r=>`<article class="portfolio-mobile-card"><div class="portfolio-card-head"><div>${portfolioCreditCell(r.credit)}</div><div>${status(r)}</div></div>${portfolioCardValues([['Cuota',escapeHtml(String(r.row.number||r.id))],['Pendiente',portfolioFormatMoney(r.pending)],['Vencimiento',escapeHtml(portfolioVisibleDate(r.date)||'Sin fecha')]])}<details><summary>Detalle de la cuota${tab==='collections'?' y gestión':''}</summary><p>${escapeHtml(r.row.type||'Cuota')}<br>Original: ${escapeHtml(portfolioVisibleDate(r.original)||'Sin fecha')}${r.date!==r.original?'<br>Prórroga / fecha ajustada':''}</p>${tab==='collections'?`<div class="portfolio-note">${portfolioNoteHtml(saved,r.credit.id)}</div>`:''}</details><div class="portfolio-card-actions">${portfolioActionCell(r.credit,r.id)}${noteAction(r)}</div></article>`));
   }
-  if(tab==='summary'){const cutInput=document.getElementById('portfolioCutDate');if(cutInput)cutInput.onchange=e=>portfolioSetCut(e.target.value);}
-  target.onclick=e=>{const b=e.target.closest('button');if(b){if(b.dataset.registerPayment){const id=$('#portfolioPaymentCredit').value;if(id)portfolioOpenCredit(id,'payment');else {toast('Selecciona un crédito para registrar el pago.');$('#portfolioPaymentCredit').focus();}}else if(b.dataset.cutPreset)portfolioSetCutPreset(b.dataset.cutPreset);else if(b.dataset.digest&&typeof carteraToggleDigest==='function')carteraToggleDigest(b.dataset.digest);else if(b.dataset.collection)portfolioOpenCollections(b.dataset.collection==='clear'?'':b.dataset.collection);else if(b.dataset.drill)portfolioDrill(b.dataset.drill);else if(b.dataset.rangeFrom)portfolioDrillRange(b.dataset.rangeFrom,b.dataset.rangeTo);else if(b.dataset.credit)portfolioOpenCredit(b.dataset.credit,b.dataset.action,b.dataset.row||'');else if(b.dataset.note)portfolioOpenNote(b.dataset.note);return;}const row=e.target.closest('[data-credit]');if(row)portfolioOpenCredit(row.dataset.credit,row.dataset.action||'detail',row.dataset.row||'');};
+  if(tab==='summary'){const cutInput=document.getElementById('portfolioCutDate');if(cutInput)cutInput.onchange=e=>portfolioSetCut(e.target.value);const form=target.querySelector('[data-concentration-form]');if(form)form.onsubmit=e=>{e.preventDefault();portfolioCommitConcentrationLimit();};pzInfoNoteEnhance(target);}
+  target.onclick=e=>{const form=e.target&&e.target.closest&&e.target.closest('[data-concentration-form]');const isConc=!!(form&&((form.dataset&&form.dataset.concentrationForm)||(typeof form.getAttribute==='function'&&form.getAttribute('data-concentration-form'))));if(isConc){if(typeof e.preventDefault==='function')e.preventDefault();if(typeof e.stopPropagation==='function')e.stopPropagation();if((e.target.closest&&e.target.closest('[data-concentration-save]'))||e.type==='submit')portfolioCommitConcentrationLimit();return;}const b=e.target.closest('button');if(b){if(b.dataset.registerPayment){const id=$('#portfolioPaymentCredit').value;if(id)portfolioOpenCredit(id,'payment');else {toast('Selecciona un crédito para registrar el pago.');$('#portfolioPaymentCredit').focus();}}else if(b.dataset.cutPreset)portfolioSetCutPreset(b.dataset.cutPreset);else if(b.dataset.digest&&typeof carteraToggleDigest==='function')carteraToggleDigest(b.dataset.digest);else if(b.dataset.collection)portfolioOpenCollections(b.dataset.collection==='clear'?'':b.dataset.collection);else if(b.dataset.drill)portfolioDrill(b.dataset.drill);else if(b.dataset.rangeFrom)portfolioDrillRange(b.dataset.rangeFrom,b.dataset.rangeTo);else if(b.dataset.credit)portfolioOpenCredit(b.dataset.credit,b.dataset.action,b.dataset.row||'');else if(b.dataset.note)portfolioOpenNote(b.dataset.note);return;}const row=e.target.closest('[data-credit]');if(row)portfolioOpenCredit(row.dataset.credit,row.dataset.action||'detail',row.dataset.row||'');};
 }
 
 // A drawer open on a phone must not leave the desktop document scroll-locked after rotation.
@@ -657,3 +826,6 @@ function portfolioCasosPruebaToggle(){const any=typeof db!=='undefined'&&Array.i
     return out;};
   wrapped.v70Cents=true;office.patientProjection=wrapped;
 })();
+
+if(typeof renderDashboard==='function')renderDashboard=pzInfoNoteHook(renderDashboard);
+if(typeof window!=='undefined'){window.pzInfoNoteEnhance=pzInfoNoteEnhance;window.pzInfoNoteHook=pzInfoNoteHook;}

@@ -415,7 +415,7 @@ function insightsSolicitudesDataset(rows){
 }
 function insightsCarteraDataset(credits){
   credits=credits||(typeof portfolioCredits==='function'?portfolioCredits().filter(typeof portfolioCreditMatches==='function'?portfolioCreditMatches:()=>true):[]);
-  return {name:'cartera',title:'Cartera',columns:[['Folio','text'],['Cliente','text'],['Estado','text'],['Fecha de dispersión','date'],['Monto dispersado','money'],['Capital pendiente','money'],['Vencido','money'],['Próxima cuota','date'],['Monto próxima cuota','money'],['Días de atraso','int'],['Proveedor','text'],['Plazo','text'],['Fin del plazo','date']],
+  return {name:'cartera',title:'Cartera',columns:[['Folio','text'],['Cliente','text'],['Estado','text'],['Fecha de dispersión','date'],['Monto dispersado','money'],['Capital pendiente','money'],['En atraso','money'],['Próxima cuota','date'],['Monto próxima cuota','money'],['Días de atraso','int'],['Proveedor','text'],['Plazo','text'],['Fin del plazo','date']],
     rows:credits.map(c=>[c.code,c.name,c.settled?'Liquidado':c.overdue?'En mora':'Activo',insightsDisbursedDay(c.record),insightsDispersedAmount(c.record),c.outstanding,c.overdue,c.next?c.next.date:'',c.next?c.next.pending:'',typeof portfolioCreditDpd==='function'?portfolioCreditDpd(c):0,(c.terms&&c.terms.provider)||'',insightsPlazoExtendido(c.record)?'Plazo extendido':'Original',insightsPlazoFin(c)])};
 }
 // v65: el plazo extendido (cuota nueva al final) se exporta con el nuevo fin del plazo.
@@ -427,7 +427,7 @@ function insightsCobranzaDataset(model){
   model=model||(typeof carteraCollectionModel==='function'?carteraCollectionModel():{listed:[]});
   const notes=typeof portfolioReadNotes==='function'?portfolioReadNotes().notes:[];
   const listed=(model.listed||[]).filter(c=>c&&!c.settled);
-  return {name:'cobranza',title:'Cobranza',columns:[['Folio','text'],['Cliente','text'],['Teléfono','text'],['Etapa de cobranza','text'],['Días de atraso','int'],['Monto exigible','money'],['Saldo','money'],['Vencida más antigua','date'],['Próximo vencimiento','date'],['Última gestión','date'],['Detalle de la última gestión','text'],['Usuario','text']],
+  return {name:'cobranza',title:'Cobranza',columns:[['Folio','text'],['Cliente','text'],['Teléfono','text'],['Etapa de cobranza','text'],['Días de atraso','int'],['Monto exigible','money'],['Saldo','money'],['En atraso más antigua','date'],['Próximo vencimiento','date'],['Última gestión','date'],['Detalle de la última gestión','text'],['Usuario','text']],
     rows:listed.map(c=>{const facts=typeof carteraCreditFacts==='function'?carteraCreditFacts(c):{dpd:0,amount:c.overdue,balance:c.outstanding,due:''},stage=typeof carteraCollectionStage==='function'?carteraCollectionStage(c):null,last=insightsActivity(c.record,{collectionNotes:notes,snapshot:null}).find(x=>x.kind!=='system');const pt=c.record.patient||{};
       return [c.code,c.name,pt.phone?(typeof pzPhone==='function'?pzPhone(pt.phone):pt.phone):'',stage?(typeof carteraStageShort==='function'?carteraStageShort(stage):stage.label):'',facts.dpd||0,facts.amount,facts.balance,facts.oldest&&facts.oldest.date||'',facts.next&&facts.next.date||'',last?insightsIsoDay(last.at):'',last?[last.title,last.text].filter(Boolean).join(': '):'Sin gestión registrada',last?last.user:''];})};
 }
@@ -505,3 +505,5 @@ function insightsInstall(){
 }
 const PulzzoInsights=Object.freeze({funnel:insightsFunnel,funnelStep:insightsFunnelStep,doctorMetrics:insightsDoctorMetrics,kamMetrics:insightsKamMetrics,saveGoals:insightsSaveGoals,readGoals:insightsReadGoals,assignKam:insightsAssignKam,activity:insightsActivity,registerActivity:insightsRegisterActivity,search:insightsSearch,openPerformance:insightsOpenPerformance,closePerformance:insightsClosePerformance,performanceHtml:insightsPerformanceHtml,panelPatients:insightsPanelPatients,panelEligible:insightsPanelEligible,csv:insightsCsv,xlsx:insightsXlsx,exportFile:insightsExportFile,datasets:{solicitudes:insightsSolicitudesDataset,cartera:insightsCarteraDataset,cobranza:insightsCobranzaDataset},stamp:insightsStamp,dmy:insightsDMY});
 if(typeof window!=='undefined'){window.PulzzoInsights=PulzzoInsights;if(typeof document!=='undefined'&&document.readyState)insightsInstall();}
+
+if(typeof pzInfoNoteHook==='function'){if(typeof renderDashboard==='function')renderDashboard=pzInfoNoteHook(renderDashboard);if(typeof insightsPanelRender==='function')insightsPanelRender=pzInfoNoteHook(insightsPanelRender);}

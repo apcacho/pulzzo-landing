@@ -588,7 +588,7 @@ function carteraReceiptFromResult(p,result,action){
   amount=audit.amount||audit.total||0;
   breakdown=carteraBreakdownFromPayment(result.payment,{capital:amount});
   before=audit.balanceBefore||0;after=audit.balanceAfter||0;
-  explanation=result.payment&&result.payment.appliedToDues>0&&!(result.payment.appliedToCapital>0)?'El pago cubrió adeudos vencidos; no hubo excedente para reducir capital.':result.payment&&result.payment.movementCopy||'';
+  explanation=result.payment&&result.payment.appliedToDues>0&&!(result.payment.appliedToCapital>0)?'El pago cubrió adeudos en atraso; no hubo excedente para reducir capital.':result.payment&&result.payment.movementCopy||'';
  }else{
   const audit=result.audit||{};
   amount=0;
@@ -766,7 +766,7 @@ function carteraAging(credits){
 }
 function carteraAgingHtml(credits){
  const buckets=carteraAging(credits);
- return `<section class="portfolio-chart cartera-aging"><h3>Antigüedad de la cartera</h3><dl class="cartera-aging-grid">${buckets.map(bucket=>`<div><dt>${bucket.label}</dt><dd>${bucket.count} créditos</dd><dd>${carteraMoney(bucket.amount)}</dd></div>`).join('')}</dl><p>Importes vencidos por días de atraso. No se suman al capital pendiente.</p></section>`;
+ return `<section class="portfolio-chart cartera-aging"><h3>Antigüedad de la cartera</h3><dl class="cartera-aging-grid">${buckets.map(bucket=>`<div><dt>${bucket.label}</dt><dd>${bucket.count} créditos</dd><dd>${carteraMoney(bucket.amount)}</dd></div>`).join('')}</dl><p>Importes en atraso por días de atraso. No se suman al capital pendiente.</p></section>`;
 }
 function carteraSheetDate(value){
  const raw=String(value||'').slice(0,10);
@@ -821,7 +821,7 @@ function carteraOpenNote(id){if(typeof portfolioOpenNote==='function')return por
 function carteraRowMenu(credit,stage,sent,detail){
  const id=escapeAttr(credit.id);
  const status=sent?escapeHtml((sent.action||'Recordatorio')+' · '+carteraSheetDate(sent.at)):(stage.channel?'Sin envío registrado':'Sin mensaje automático');
- const facts=detail?`<p>Vencido más antiguo: ${escapeHtml(detail.oldest)}</p><p>Último recordatorio: ${detail.reminder}</p><p>Acuerdo: ${detail.deal}</p>`:'';
+ const facts=detail?`<p>En atraso más antiguo: ${escapeHtml(detail.oldest)}</p><p>Último recordatorio: ${detail.reminder}</p><p>Acuerdo: ${detail.deal}</p>`:'';
  const note=escapeHtml(carteraLastNote(credit.id));
  return `<div class="cartera-row-actions">${typeof carteraPayButtonHtml==='function'?carteraPayButtonHtml(id,'btn btn-sm btn-primary'):`<button type="button" class="btn btn-sm btn-primary" onclick="carteraOpenPayment('${id}')">Aplicar pago</button>`}<details class="cartera-more"><summary aria-label="Más acciones">⋯</summary><div class="cartera-more-panel">${facts}<p>Nota: ${note}</p><button type="button" onclick="carteraOpenNote('${id}')"${carteraNotesLockAttr()}>Nota</button><button type="button" onclick="carteraOpenAgreement('${id}')"${carteraCollectionsLockAttr()}>Acuerdo</button>${typeof v71OpenForgiveness==='function'?`<button type="button" onclick="v71OpenForgiveness('${id}')"${carteraForgiveLockAttr()}>Condonar</button>`:''}<button type="button" onclick="carteraOpenContact('${id}')"${carteraCollectionsLockAttr()}>Llamada</button><button type="button" onclick="carteraOpenWhatsapp('${id}')">WhatsApp</button><button type="button" onclick="carteraMarkWhatsapp('${id}')"${carteraCollectionsLockAttr()}>Marcar WhatsApp enviado</button><button type="button" onclick="carteraOpenMailPreview('${id}')">Correo</button><p>${status}</p></div></details></div>`;
 }
