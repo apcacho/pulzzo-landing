@@ -228,11 +228,17 @@
       panel.style.bottom = 'calc(100% + 6px)';
     }
   }
+  function badgeCount(data) {
+    /* Cada aviso de la lista cuenta una vez. Una tarea vencida no se suma otra vez como pendiente.
+       No cambia la lista, lo que cuenta como aviso ni «Ver todos». */
+    if (data && Array.isArray(data.items)) return data.items.length;
+    return Number(data && data.total) || 0;
+  }
   function paintBadge() {
     var badge = document.getElementById('pzAvisosBadge');
     if (!badge) return;
     var data = payload();
-    var n = Number(data.total) || 0;
+    var n = badgeCount(data);
     if (n <= 0) {
       badge.hidden = true;
       badge.textContent = '';
@@ -310,5 +316,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-  window.pzAvisos72522 = { paint: paintBadge, open: function (v) { setOpen(!!v); }, isOpen: isOpen };
+  window.pzAvisos72522 = { paint: paintBadge, badgeCount: badgeCount, open: function (v) { setOpen(!!v); }, isOpen: isOpen };
 })();

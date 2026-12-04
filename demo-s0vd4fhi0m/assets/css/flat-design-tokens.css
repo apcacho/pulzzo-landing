@@ -37,3 +37,27 @@
 .pz-switch-text{min-width:0;overflow-wrap:anywhere}
 .pz-switch-list{display:flex;flex-direction:column;gap:12px}
 @media(prefers-reduced-motion:reduce){.pz-switch-track,.pz-switch-track::after{transition:none}}
+
+/* v72.5.22.1: foco turquesa Pulzzo de 1 px y halo suave de 3 px. Sin contorno negro doble. */
+@layer ui-flat-accessibility{
+ :is(button,a,input,select,textarea,summary,[tabindex],[role="tab"],[role="button"]):focus-visible{
+  outline:1px solid #20C7D4!important;
+  outline-offset:1px!important;
+  box-shadow:0 0 0 3px rgba(32,199,212,.22)!important;
+ }
+ :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),select,textarea):focus{
+  border-color:#20C7D4!important;
+ }
+ .pz-switch>input:focus-visible+.pz-switch-track{
+  outline:1px solid #20C7D4!important;
+  outline-offset:1px!important;
+  box-shadow:0 0 0 3px rgba(32,199,212,.22)!important;
+ }
+ @media(forced-colors:active){
+  :is(button,a,input,select,textarea,summary,[tabindex],[role="tab"],[role="button"]):focus-visible,
+  .pz-switch>input:focus-visible+.pz-switch-track{
+   outline-color:Highlight!important;
+   box-shadow:none!important;
+  }
+ }
+}

@@ -307,3 +307,19 @@ button.side-brand,
     height:auto!important;
   }
 }
+
+/* v72.5.22.1: el foco queda turquesa también en modo noche, incluso en la tabla de fases. */
+@layer ui-flat-accessibility{
+ :is(button,a,input,select,textarea,summary,[tabindex],[role="tab"],[role="button"]):focus-visible,
+ html[data-pz-theme="dark"] :is(button,a,input,select,textarea,summary,[tabindex],[role="tab"],[role="button"]):focus-visible,
+ html[data-pz-theme="dark"] body.backoffice-typography .v1-phases .v1-phase-table :is(input:not([type="checkbox"]),select):focus-visible,
+ html[data-pz-theme="dark"] body.backoffice-typography .v1-phases input[type="checkbox"]:focus-visible{
+  outline:1px solid #20C7D4!important;
+  outline-offset:1px!important;
+  box-shadow:0 0 0 3px rgba(32,199,212,.22)!important;
+ }
+ :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),select,textarea):focus,
+ html[data-pz-theme="dark"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),select,textarea):focus{
+  border-color:#20C7D4!important;
+ }
+}
