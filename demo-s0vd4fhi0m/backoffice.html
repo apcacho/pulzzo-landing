@@ -4060,6 +4060,7 @@
 
 <script src="assets/js/pulzzo-phone.js"></script>
 <script src="assets/js/staff-access.js"></script>
+<script src="assets/js/backoffice-audit-diff.js"></script>
 <script>
 const $=(s,r=document)=>r.querySelector(s); const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const fmtMoney=n=>Number(n||0).toLocaleString('es-MX',{style:'currency',currency:'MXN',minimumFractionDigits:2,maximumFractionDigits:2});
@@ -4361,8 +4362,9 @@ function staffFinancialHtml(html){
 }
 
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
-function addAudit(action,entity,comment='',entityKind){if(!staffCurrentSession())return false;const ev={...staffActor(),at:now(),createdAt:new Date().toISOString(),user:session?.email||'sistema-demo',role:session?.label||'Sistema',action,entity,entityKind,comment};db.audit.unshift(ev);persist();}
-function addEntityEvent(entity,action,comment=''){if(!staffCurrentSession())return false;const ev={...staffActor(),at:now(),createdAt:new Date().toISOString(),user:session?.email||'sistema-demo',role:session?.label||'Sistema',action,entity:entity.id||entity.profile?.name||'Entidad',comment};if(!Array.isArray(entity.timeline))entity.timeline=[];entity.timeline.unshift(ev);addAudit(action,ev.entity,comment,db.patients.includes(entity)?'patient':db.providers.includes(entity)?'provider':undefined);}
+function auditPair(before,after){try{if(typeof PulzzoAuditDiff!=='undefined'&&PulzzoAuditDiff.pair)return PulzzoAuditDiff.pair(before,after);}catch(error){}if(before==null&&after==null)return null;return {before,after};}
+function addAudit(action,entity,comment='',entityKind,before,after){if(!staffCurrentSession())return false;const ev={...staffActor(),at:now(),createdAt:new Date().toISOString(),user:session?.email||'sistema-demo',role:session?.label||'Sistema',action,entity,entityKind,comment};const pair=auditPair(before,after);if(pair){if(pair.before!==undefined)ev.before=pair.before;if(pair.after!==undefined)ev.after=pair.after;}db.audit.unshift(ev);persist();}
+function addEntityEvent(entity,action,comment='',before,after){if(!staffCurrentSession())return false;const ev={...staffActor(),at:now(),createdAt:new Date().toISOString(),user:session?.email||'sistema-demo',role:session?.label||'Sistema',action,entity:entity.id||entity.profile?.name||'Entidad',comment};const pair=auditPair(before,after);if(pair){if(pair.before!==undefined)ev.before=pair.before;if(pair.after!==undefined)ev.after=pair.after;}if(!Array.isArray(entity.timeline))entity.timeline=[];entity.timeline.unshift(ev);addAudit(action,ev.entity,comment,db.patients.includes(entity)?'patient':db.providers.includes(entity)?'provider':undefined,before,after);}
 function normalizeStatusKey(value){
   return String(value||'')
     .trim()
@@ -6152,6 +6154,7 @@ function saveProcedureEdit(patientId,rowCount){
   const p=db.patients.find(x=>x.id===patientId);
   if(!p)return;
   if(financialOfferLocked(p))return toast('La oferta aceptada o firmada no permite cambiar el procedimiento.');
+  const beforeProc=(typeof PulzzoAuditDiff!=='undefined'&&PulzzoAuditDiff.procedureSnapshot)?PulzzoAuditDiff.procedureSnapshot(p):null;
   const a=p.application||{};
   const isForApplicantValue=$('#editProcIsForApplicant')?.value;
   const isForApplicant=isForApplicantValue==='true'?true:isForApplicantValue==='false'?false:'unknown';
@@ -6226,7 +6229,8 @@ function saveProcedureEdit(patientId,rowCount){
   a.procedureCosts=costs;
   a.procedureCost=Object.values(costs).reduce((sum,v)=>sum+(Number(v)||0),0);
 
-  addEntityEvent(p,'Procedimiento actualizado','Admin editó información del procedimiento');
+  const afterProc=(typeof PulzzoAuditDiff!=='undefined'&&PulzzoAuditDiff.procedureSnapshot)?PulzzoAuditDiff.procedureSnapshot(p):null;
+  addEntityEvent(p,'Procedimiento actualizado','Admin editó información del procedimiento',beforeProc,afterProc);
   persist();
   closeModal();
   patientTab='procedimiento';
@@ -6649,6 +6653,7 @@ function savePersonalDataEdit(patientId){
   const digits=normalizePhoneDigits(phone);
   if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return toast('Correo inválido','err');
   if(digits&&digits.length!==10)return toast('El celular debe tener 10 dígitos','err');
+  const beforePersonal=(typeof PulzzoAuditDiff!=='undefined'&&PulzzoAuditDiff.personalSnapshot)?PulzzoAuditDiff.personalSnapshot(p):null;
   const a=p.application||{};
   p.application=a;
   if(!p.patient)p.patient={};
@@ -6690,7 +6695,8 @@ function savePersonalDataEdit(patientId){
   if(ciecChoice)a.ciecChoice=ciecChoice.value==='Compartida'?'si':'no';
   const ciecInput=$('#editPersonalCiecPassword');
   if(ciecInput)a.ciecPassword=(ciecInput.value||'').trim();
-  addEntityEvent(p,'Datos personales actualizados','Backoffice editó datos personales o financieros');
+  const afterPersonal=(typeof PulzzoAuditDiff!=='undefined'&&PulzzoAuditDiff.personalSnapshot)?PulzzoAuditDiff.personalSnapshot(p):null;
+  addEntityEvent(p,'Datos personales actualizados','Backoffice editó datos personales o financieros',beforePersonal,afterPersonal);
   persist();
   patientPersonalEditMode=false;
   patientTab='datos';
@@ -7291,10 +7297,12 @@ function savePatientReferences(){
     if(relationship==='Otro'&&!relationshipOther){showReferenceEditError('Especifica el parentesco cuando selecciones Otro.');return;}
     refs.push({fullName,phone,relationship,relationshipOther:relationship==='Otro'?relationshipOther:''});
   }
+  const beforeRefs=(typeof PulzzoAuditDiff!=='undefined'&&PulzzoAuditDiff.referencesSnapshot)?PulzzoAuditDiff.referencesSnapshot(p):null;
   p.references=refs;
   if(!p.application)p.application={};
   p.application.referencesSaved=true;
-  addEntityEvent(p,'Referencias actualizadas','Referencias editadas desde administración');
+  const afterRefs=(typeof PulzzoAuditDiff!=='undefined'&&PulzzoAuditDiff.referencesSnapshot)?PulzzoAuditDiff.referencesSnapshot(p):null;
+  addEntityEvent(p,'Referencias actualizadas','Referencias editadas desde administración',beforeRefs,afterRefs);
   patientReferencesEditMode=false;
   patientTab='referencias';
   persist();
@@ -13446,5 +13454,5 @@ document.addEventListener('DOMContentLoaded',()=>{
   try{session=staffAccess?.getSession()||null;if(session){$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden');initApp();}}catch(error){session=null;staffShowLoggedOut();}
 });
 </script>
-<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.18</aside></body>
+<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.19</aside></body>
 </html>

@@ -210,15 +210,19 @@ function v71ForgivenessGate(amount,concept,p){
  return {allowed:false,escalateTo:'admin',reason:'La condonación la autoriza un gerente (hasta su tope) o Administración.'};
 }
 function v71Actor(){return typeof session!=='undefined'&&session&&(session.email||session.name)||'demo';}
-function v71Log(p,action,comment){
- (p.timeline||(p.timeline=[])).unshift({action,at:new Date().toISOString(),comment,entity:p.id,user:v71Actor()});
- try{if(typeof addAudit==='function')addAudit(action,p.id,comment,'patient');}catch(error){}
+function v71Log(p,action,comment,before,after){
+ const pair=(typeof PulzzoAuditDiff!=='undefined'&&PulzzoAuditDiff.pair)?PulzzoAuditDiff.pair(before,after):((before!=null||after!=null)?{before,after}:null);
+ const ev={action,at:new Date().toISOString(),comment,entity:p.id,user:v71Actor()};
+ if(pair){if(pair.before!==undefined)ev.before=pair.before;if(pair.after!==undefined)ev.after=pair.after;}
+ (p.timeline||(p.timeline=[])).unshift(ev);
+ try{if(typeof addAudit==='function')addAudit(action,p.id,comment,'patient',before,after);}catch(error){}
 }
 function v71EscalateForgiveness(p,input){
  if(!p)return null;const app=p.application||(p.application={});
+ const beforeEsc={solicitudesPendientes:(app.v71ForgivenessRequests||[]).length};
  const request={id:'V71-CON-'+Date.now().toString(36)+'-'+((app.v71ForgivenessRequests||[]).length+1),concept:input.concept,amount:v71Round(input.amount),reason:String(input.reason||'').slice(0,300),rowId:input.rowId||'',source:input.source||'condonacion',status:'pendiente_admin',requestedBy:v71Actor(),requestedAt:new Date().toISOString()};
  (app.v71ForgivenessRequests||(app.v71ForgivenessRequests=[])).push(request);
- v71Log(p,'Condonación escalada a Administración',(V71_FORGIVE_CONCEPTS[request.concept]?.label||request.concept)+' por '+v71Money(request.amount)+'. Supera el tope del gerente o requiere Administración.');
+ v71Log(p,'Condonación escalada a Administración',(V71_FORGIVE_CONCEPTS[request.concept]?.label||request.concept)+' por '+v71Money(request.amount)+'. Supera el tope del gerente o requiere Administración.',beforeEsc,{solicitudesPendientes:app.v71ForgivenessRequests.length,solicitudEstatus:request.status,concepto:request.concept,monto:request.amount,solicitudId:request.id});
  if(typeof carteraResave==='function')carteraResave();
  return request;
 }
@@ -242,6 +246,8 @@ function v71ApplyForgiveness(id,input={}){
   return {ok:false,error:gate.reason||'Sin autorización para condonar.'};
  }
  const capitalBefore=(p.paymentSchedule||[]).map(row=>v71Num(row.capital));
+ const pendingBefore={moratoriosPendientes:v71ForgivenessPending(p,'moratory'),comisionesPendientes:v71ForgivenessPending(p,'commission'),interesPendiente:v71ForgivenessPending(p,'interest')};
+ if(request)pendingBefore.solicitudEstatus=request.status;
  let left=amount;const applied=[];
  for(const row of v71ForgivableRows(p)){
   if(left<=0.004)break;
@@ -257,7 +263,9 @@ function v71ApplyForgiveness(id,input={}){
  const entry={id:'V71-CONDONACION-'+((app.v71Forgiveness||[]).length+1),concept,amount,reason,rows:applied,at:new Date().toISOString(),by:v71Actor(),level:gate.level||'',requestId:request&&request.id||''};
  (app.v71Forgiveness||(app.v71Forgiveness=[])).push(entry);
  if(request){request.status='aprobada';request.approvedBy=v71Actor();request.approvedAt=entry.at;}
- v71Log(p,'Condonación aplicada',def.label+' por '+v71Money(amount)+(request?' (solicitud '+request.id+' aprobada por Administración)':'')+'. Motivo: '+reason+'. Capital intacto.');
+ const pendingAfter={moratoriosPendientes:v71ForgivenessPending(p,'moratory'),comisionesPendientes:v71ForgivenessPending(p,'commission'),interesPendiente:v71ForgivenessPending(p,'interest')};
+ if(request)pendingAfter.solicitudEstatus=request.status;
+ v71Log(p,'Condonación aplicada',def.label+' por '+v71Money(amount)+(request?' (solicitud '+request.id+' aprobada por Administración)':'')+'. Motivo: '+reason+'. Capital intacto.',pendingBefore,pendingAfter);
  if(typeof carteraResave==='function')carteraResave();
  return {ok:true,amount,concept,rows:applied,entry};
 }
@@ -265,8 +273,9 @@ function v71RejectForgiveness(id,requestId){
  const p=(db.patients||[]).find(item=>item.id===id);if(!p)return {ok:false,error:'No se encontró el crédito.'};
  const roles=typeof session!=='undefined'&&session&&session.roles||[];if(!roles.includes('admin'))return {ok:false,error:'Solo Administración resuelve solicitudes escaladas.'};
  const r=(p.application&&p.application.v71ForgivenessRequests||[]).find(x=>x.id===requestId&&x.status==='pendiente_admin');if(!r)return {ok:false,error:'La solicitud ya no está pendiente.'};
+ const beforeRej={solicitudEstatus:r.status,solicitudId:r.id,concepto:r.concept,monto:r.amount};
  r.status='rechazada';r.resolvedBy=v71Actor();r.resolvedAt=new Date().toISOString();
- v71Log(p,'Condonación rechazada por Administración',(V71_FORGIVE_CONCEPTS[r.concept]?.label||r.concept)+' por '+v71Money(r.amount)+'.');
+ v71Log(p,'Condonación rechazada por Administración',(V71_FORGIVE_CONCEPTS[r.concept]?.label||r.concept)+' por '+v71Money(r.amount)+'.',beforeRej,{solicitudEstatus:r.status,solicitudId:r.id,concepto:r.concept,monto:r.amount});
  if(typeof carteraResave==='function')carteraResave();return {ok:true};
 }
 var v71ForgivenessDraft={concept:'moratory'};

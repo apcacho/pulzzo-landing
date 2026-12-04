@@ -73,7 +73,7 @@
     var rows = readStore();
     rows.push(row);
     writeStore(rows);
-    if (typeof root.addAudit === 'function') root.addAudit('transfer.register', row.id, 'Registro en bandeja, sin aplicar dinero');
+    if (typeof root.addAudit === 'function') root.addAudit('transfer.register', row.id, 'Registro en bandeja, sin aplicar dinero', 'transferencias', null, {estatus: row.status, tipo: row.kind, monto: row.amount, referencia: row.bankReference, origen: row.origin, oferta: row.offerId, credito: row.creditId, tipoPago: row.paymentKind});
     return row;
   }
 
@@ -110,8 +110,9 @@
     } else if (typeof root.dispersionApplyPayment === 'function') {
       appliedId = root.dispersionApplyPayment(row.creditId, { kind: row.paymentKind, occurredOn: row.occurredOn, amount: row.amount, bankReference: row.bankReference, origin: row.origin, receiptRef: row.receiptRef, fromInbox: true });
     }
+    var beforeVal = { estatus: row.status, validadoPor: row.validatedBy, aplicadoId: row.appliedId };
     var saved = update(id, { status: 'validado', validatedBy: actorId(actor), validatedAt: new Date().toISOString(), appliedId: appliedId || ('APLICADO-' + id) });
-    if (typeof root.addAudit === 'function') root.addAudit('transfer.validate', id, 'Validación dual; se aplica el movimiento existente');
+    if (typeof root.addAudit === 'function') root.addAudit('transfer.validate', id, 'Validación dual; se aplica el movimiento existente', 'transferencias', beforeVal, { estatus: saved.status, validadoPor: saved.validatedBy, aplicadoId: saved.appliedId });
     return saved;
   }
 
@@ -121,8 +122,9 @@
     if (row.status !== 'pendiente') throw new Error('Esta transferencia ya no está pendiente');
     if (!canRegister(actor, row.kind)) throw new Error('Sin permiso para rechazar esta transferencia');
     if (actorId(actor) === row.createdBy) throw new Error('Quien registró no puede rechazar');
+    var beforeRej = { estatus: row.status, rechazadoPor: row.rejectedBy, motivoRechazo: row.rejectReason };
     var saved = update(id, { status: 'rechazado', rejectedBy: actorId(actor), rejectedAt: new Date().toISOString(), rejectReason: String(reason || '').trim() || 'Rechazada' });
-    if (typeof root.addAudit === 'function') root.addAudit('transfer.reject', id, saved.rejectReason);
+    if (typeof root.addAudit === 'function') root.addAudit('transfer.reject', id, saved.rejectReason, 'transferencias', beforeRej, { estatus: saved.status, rechazadoPor: saved.rejectedBy, motivoRechazo: saved.rejectReason });
     return saved;
   }
 

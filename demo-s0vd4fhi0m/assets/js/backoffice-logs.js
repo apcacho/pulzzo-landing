@@ -20,6 +20,23 @@
     try {
       if (typeof globalThis !== 'undefined' && typeof globalThis[name] !== 'undefined') return globalThis[name];
     } catch (e2) { /* ignore */ }
+    /* let/const del programa en línea no cuelgan de window; un script clásico posterior sí los ve. */
+    try {
+      if (name === 'db' && typeof db !== 'undefined') return db;
+      if (name === 'session' && typeof session !== 'undefined') return session;
+      if (name === 'currentView' && typeof currentView !== 'undefined') return currentView;
+      if (name === 'navItems' && typeof navItems !== 'undefined') return navItems;
+      if (name === 'addAudit' && typeof addAudit !== 'undefined') return addAudit;
+      if (name === 'staffCurrentSession' && typeof staffCurrentSession !== 'undefined') return staffCurrentSession;
+      if (name === 'staffSynchronizeSession' && typeof staffSynchronizeSession !== 'undefined') return staffSynchronizeSession;
+      if (name === 'staffCanView' && typeof staffCanView !== 'undefined') return staffCanView;
+      if (name === 'setView' && typeof setView !== 'undefined') return setView;
+      if (name === 'render' && typeof render !== 'undefined') return render;
+      if (name === 'backofficeNavIcon' && typeof backofficeNavIcon !== 'undefined') return backofficeNavIcon;
+      if (name === 'toast' && typeof toast !== 'undefined') return toast;
+      if (name === 'persist' && typeof persist !== 'undefined') return persist;
+      if (name === 'can' && typeof can !== 'undefined') return can;
+    } catch (e3) { /* ignore */ }
     return undefined;
   }
 
