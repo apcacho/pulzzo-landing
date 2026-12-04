@@ -12,8 +12,11 @@ function carteraWithContext(ctx,fn){
  try{return fn();}finally{carteraCallContext=prev;}
 }
 function carteraRules(p,date){
- try{if(typeof configResolveRules==='function')return configResolveRules(p,date||today());}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
- return {ivaEnabled:true,ivaRate:.16,preventiveExtensionMax:3,preventiveFeeInsolutoRate:.02,preventiveFeeGlobalRate:.03,preventiveExtensionModality:'COLA_FINAL',restructureCommissionARate:.03,restructureCommissionBRate:.02,versionId:'config-base'};
+ let rules=null;
+ try{if(typeof configResolveRules==='function')rules=configResolveRules(p,date||today());}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
+ if(!rules)rules={ivaEnabled:true,ivaRate:.16,preventiveExtensionMax:3,preventiveFeeInsolutoRate:.02,preventiveFeeGlobalRate:.03,preventiveExtensionModality:'COLA_FINAL',restructureCommissionARate:.03,restructureCommissionBRate:.02,versionId:'config-base'};
+ if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.pulzzoApplyIvaSnapshotToRules)return PulzzoMoney.pulzzoApplyIvaSnapshotToRules(p,rules);
+ return rules;
 }
 function carteraIvaFactor(rules){
  if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.ivaRateFromConfig)return PulzzoMoney.ivaRateFromConfig(rules,{nullFallback:0,undefinedFallback:.16,concept:'base'});

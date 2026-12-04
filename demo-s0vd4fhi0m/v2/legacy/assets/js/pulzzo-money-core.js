@@ -76,6 +76,58 @@
      - concept: 'interest' | 'moratory' | 'commission'.
      - ignoreGlobalSwitch: las comisiones ignoran el interruptor general de IVA (como hoy).
      - requireNonNegative: dispersión exige tasa >= 0; cartera acepta cualquier tasa finita. */
+  const PULZZO_IVA_RULES_527 = 'v72.5.27';
+  function pulzzoMoneyRulesVersion(p) {
+    if (!p) return '';
+    return String(p.moneyRulesVersion || (p.application && p.application.moneyRulesVersion) || (p.offer && p.offer.moneyRulesVersion) || '');
+  }
+  function pulzzoIsIva527(p) {
+    return pulzzoMoneyRulesVersion(p) === PULZZO_IVA_RULES_527;
+  }
+  function pulzzoIvaSnapshotOf(p) {
+    if (!p) return null;
+    return p.ivaSnapshot || (p.application && p.application.ivaSnapshot) || (p.offer && p.offer.ivaSnapshot) || null;
+  }
+  function pulzzoConfiguredIvaRules() {
+    try {
+      if (typeof configResolveRules === 'function') return configResolveRules(null);
+    } catch (error) {
+      try { console.error('Pulzzo', error); } catch (_log) {}
+    }
+    return {ivaEnabled: true, ivaRate: 0.16, ivaInterestEnabled: true, ivaMoratoryEnabled: true};
+  }
+  function pulzzoCaptureIvaSnapshot(p) {
+    if (!p || !pulzzoIsIva527(p)) return null;
+    if (pulzzoIvaSnapshotOf(p)) return pulzzoIvaSnapshotOf(p);
+    const rules = pulzzoConfiguredIvaRules() || {};
+    const rate = Number(rules.ivaRate);
+    const snap = {
+      enabled: rules.ivaEnabled !== false,
+      rate: Number.isFinite(rate) && rate >= 0 ? rate : 0.16,
+      interestEnabled: rules.ivaInterestEnabled !== false,
+      moratoryEnabled: rules.ivaMoratoryEnabled !== false
+    };
+    p.ivaSnapshot = snap;
+    const a = p.application || (p.application = {});
+    a.ivaSnapshot = snap;
+    if (p.offer) p.offer.ivaSnapshot = snap;
+    return snap;
+  }
+  function pulzzoApplyIvaSnapshotToRules(p, rules) {
+    if (!pulzzoIsIva527(p)) return rules;
+    const snap = pulzzoIvaSnapshotOf(p) || pulzzoCaptureIvaSnapshot(p);
+    const base = rules && typeof rules === 'object' ? rules : pulzzoConfiguredIvaRules();
+    const copy = Object.assign({}, base);
+    if (snap) {
+      copy.ivaEnabled = snap.enabled !== false;
+      copy.ivaRate = snap.rate;
+      copy.ivaInterestEnabled = snap.interestEnabled !== false;
+      copy.ivaMoratoryEnabled = snap.moratoryEnabled !== false;
+    }
+    copy.__pulzzoIva527 = true;
+    return copy;
+  }
+
   function ivaRateFromConfig(rules, options) {
     options = options || {};
     const nullFallback = Object.prototype.hasOwnProperty.call(options, 'nullFallback') ? options.nullFallback : 0.16;
@@ -85,6 +137,7 @@
     }
     const concept = options.concept || 'interest';
     const ignoreGlobalSwitch = options.ignoreGlobalSwitch === true || concept === 'commission';
+    if (rules.__pulzzoIva527 && rules.ivaEnabled === false) return 0;
     if (!ignoreGlobalSwitch && rules.ivaEnabled === false) return 0;
     if (concept === 'interest' && rules.ivaInterestEnabled === false) return 0;
     if (concept === 'moratory' && rules.ivaMoratoryEnabled === false) return 0;
@@ -162,7 +215,7 @@
   const api = {
     floorToCents, escapeHtml, PAYMENT_BREAKDOWN_BUCKET, bisectInstallment,
     phoneDigitsOnly, phoneCrmStore, phoneCrmE164, normalizePhone, phoneSearchKey,
-    ivaRateFromConfig,
+    ivaRateFromConfig, pulzzoIsIva527, pulzzoCaptureIvaSnapshot, pulzzoApplyIvaSnapshotToRules, pulzzoMoneyRulesVersion,
     agingCobranzaSpec, agingDashboardSpec, agingFilterOptions, agingMatchesFilter
   };
   root.PulzzoMoney = api;

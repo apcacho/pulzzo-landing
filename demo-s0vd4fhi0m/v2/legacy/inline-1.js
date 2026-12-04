@@ -4413,7 +4413,11 @@ function dispersionStoredMoney(...values){
 }
 function openingFeeIvaRate(p,date){
   try{
-    const rules=typeof configResolveRules==='function'?configResolveRules(p,date):(typeof dispersionIvaRules==='function'?dispersionIvaRules(p,date):null);
+    let rules=typeof configResolveRules==='function'?configResolveRules(p,date):(typeof dispersionIvaRules==='function'?dispersionIvaRules(p,date):null);
+    if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.pulzzoApplyIvaSnapshotToRules)rules=PulzzoMoney.pulzzoApplyIvaSnapshotToRules(p,rules);
+    if(rules&&rules.__pulzzoIva527&&typeof PulzzoMoney!=='undefined'&&PulzzoMoney.ivaRateFromConfig){
+      return PulzzoMoney.ivaRateFromConfig(rules,{concept:'commission',ignoreGlobalSwitch:true});
+    }
     // Number(null) is 0; only a present ivaRate (including 0%) is used. Missing rules stay at 16%.
     if(rules&&rules.ivaRate!=null&&rules.ivaRate!==''){
       const rate=Number(rules.ivaRate);
@@ -5323,7 +5327,8 @@ function dispersionExtensionPreview(row,p,days){
   const pct=selectedDays===30?rules.extension30Rate:rules.extension15Rate;
   const minFee=selectedDays===30?rules.extension30Minimum:rules.extension15Minimum;
   const extensionFee=roundToCents(Math.max(minFee,capitalDeferred*pct));
-  const extensionFeeVat=roundToCents(extensionFee*dispersionIvaRateOf(rules));
+  const extensionIvaRules=(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.pulzzoApplyIvaSnapshotToRules)?PulzzoMoney.pulzzoApplyIvaSnapshotToRules(p,rules):rules;
+  const extensionFeeVat=roundToCents(extensionFee*(extensionIvaRules&&extensionIvaRules.__pulzzoIva527&&typeof PulzzoMoney!=='undefined'&&PulzzoMoney.ivaRateFromConfig?PulzzoMoney.ivaRateFromConfig(extensionIvaRules,{concept:'commission',ignoreGlobalSwitch:true}):dispersionIvaRateOf(rules)));
   const totalRequired=valid?roundToCents(interestPending+ivaInterestPending+moratoryPending+ivaMoratoryPending+extensionFee+extensionFeeVat):0;
   const originalDueDate=dispersionDateOnly(row.currentDueDate||row.dueDate);
   const newDueDate=dispersionExtensionNewDueDate(row,terms,selectedDays);
@@ -5626,8 +5631,10 @@ function roundToCents(value){const cents=(Number(value)||0)*100;return Math.roun
 // Sin configuración disponible se usa el 16% base, así que con la configuración base nada cambia.
 function dispersionIvaRules(p,date){
   const day=String(date||'').slice(0,10);
-  try{if(typeof configResolveRules==='function')return typeof configValidDate==='function'&&configValidDate(day)?configResolveRules(p||null,day):configResolveRules(p||null);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
-  return null;
+  let rules=null;
+  try{if(typeof configResolveRules==='function')rules=typeof configValidDate==='function'&&configValidDate(day)?configResolveRules(p||null,day):configResolveRules(p||null);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
+  if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.pulzzoApplyIvaSnapshotToRules)return PulzzoMoney.pulzzoApplyIvaSnapshotToRules(p,rules);
+  return rules;
 }
 function dispersionIvaRateOf(rules){const rate=Number(rules&&rules.ivaRate);return Number.isFinite(rate)&&rate>=0?rate:.16;}
 function dispersionInterestIvaRate(date,p){const rules=dispersionIvaRules(p,date);if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.ivaRateFromConfig)return PulzzoMoney.ivaRateFromConfig(rules,{nullFallback:.16,concept:'interest',requireNonNegative:true});if(!rules)return .16;return rules.ivaEnabled===false||rules.ivaInterestEnabled===false?0:dispersionIvaRateOf(rules);}
