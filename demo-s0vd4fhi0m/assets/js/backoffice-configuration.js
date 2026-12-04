@@ -96,7 +96,8 @@ function configRead(){
 function configVersionApplies(v,p,date){const id=configCreditId(p);return v.effectiveDate<=date&&(v.scope==='existing_new'||(v.scope==='newonly'&&!v.excludedIds.includes(id))||(v.scope==='selected'&&v.selectedIds.includes(id)));}
 // v72.5.27.1: el interruptor y la tasa de IVA solo aplican a créditos nuevos. Un crédito que ya existía
 // cuando se guardó una versión con alcance «existentes y nuevos» o «seleccionados» conserva su IVA.
-const CONFIG_IVA_KEYS_5271=['ivaEnabled','ivaRate'];
+// v72.5.27.2: también los interruptores «IVA en intereses ordinarios» y «IVA en moratorios».
+const CONFIG_IVA_KEYS_5271=['ivaEnabled','ivaRate','ivaInterestEnabled','ivaMoratoryEnabled'];
 function configIvaPatchForCredit(v,p){
  const patch=v&&v.patch||{};
  if(!p||!configCreditId(p))return patch;
