@@ -1690,7 +1690,7 @@ function carteraSeedApprovedAwaitingAcceptance(){
  carteraResave();return true;
 }
 try{carteraInjectCss();}catch(error){}
-try{carteraSeedDisbursedDemos();carteraSeedApprovedAwaitingAcceptance();}catch(error){}
+try{if(typeof pulzzoIsLiveClient!=='function'||!pulzzoIsLiveClient()){carteraSeedDisbursedDemos();carteraSeedApprovedAwaitingAcceptance();}}catch(error){}
 Object.assign(globalThis,{carteraParseAmountInput,carteraFormatAmountInput,carteraFormatAmountField,carteraExtensionCharges,carteraExtensionChargeRowsHtml,carteraExtensionMovementHtml});
 Object.assign(globalThis,{carteraSplitText,carteraSplitEffectText,carteraScheduleSnapshot,carteraPrepayModalityLabel});
 Object.assign(globalThis,{carteraPlazoExtendido,carteraLastCuotaPreviewHtml,carteraPreviewText});

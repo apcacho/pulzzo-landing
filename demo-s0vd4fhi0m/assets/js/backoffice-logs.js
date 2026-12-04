@@ -67,24 +67,44 @@
     try { return JSON.parse(storageGet(key) || 'null'); } catch (e) { return null; }
   }
 
-  function maskScalar(value) {
+  function canViewCiec() {
+    try {
+      if (typeof staffCanViewCiec === 'function') return !!staffCanViewCiec();
+      var sessionFn = g('staffCurrentSession');
+      var s = typeof sessionFn === 'function' ? sessionFn() : g('session');
+      var access = g('staffAccess') || (root && root.PulzzoStaffAccess);
+      if (s && access && typeof access.canViewCiec === 'function') return !!access.canViewCiec(s);
+      return canView();
+    } catch (e) { return false; }
+  }
+
+  function isCiecKey(key) {
+    return /ciec/i.test(String(key || ''));
+  }
+
+  function maskScalar(value, allowCiec) {
     if (value == null || value === '') return value;
     var s = String(value);
-    s = s.replace(/\bCIECdemo\d+\b/gi, '••••');
-    s = s.replace(/(ciec\s*[^:·]*[:]\s*)([^\s·;,]+)/gi, '$1••••');
+    if (!allowCiec) {
+      s = s.replace(/\bCIECdemo\d+\b/gi, '••••');
+      s = s.replace(/(ciec\s*[^:·]*[:]\s*)([^\s·;,]+)/gi, '$1••••');
+    }
     return s;
   }
 
-  function maskAny(value, key) {
+  function maskAny(value, key, allowCiec) {
     if (value == null || value === '') return value;
-    if (key && SECRET_KEY.test(String(key))) return '••••';
-    if (Array.isArray(value)) return value.map(function (item) { return maskAny(item); });
+    if (key && SECRET_KEY.test(String(key))) {
+      if (allowCiec && isCiecKey(key)) return value;
+      return '••••';
+    }
+    if (Array.isArray(value)) return value.map(function (item) { return maskAny(item, null, allowCiec); });
     if (typeof value === 'object') {
       var out = {};
-      Object.keys(value).forEach(function (k) { out[k] = maskAny(value[k], k); });
+      Object.keys(value).forEach(function (k) { out[k] = maskAny(value[k], k, allowCiec); });
       return out;
     }
-    return maskScalar(value);
+    return maskScalar(value, allowCiec);
   }
 
   function isEmpty(value) {
@@ -118,8 +138,9 @@
     if (!match) match = comment.match(/de\s+(.+?)\s+a\s+(.+)$/i);
     if (before == null && match) before = match[1];
     if (after == null && match) after = match[2];
-    before = maskAny(before);
-    after = maskAny(after);
+    var allowCiec = canViewCiec();
+    before = maskAny(before, null, allowCiec);
+    after = maskAny(after, null, allowCiec);
     if (isEmpty(before) && isEmpty(after)) return { before: '—', after: '—' };
     return {
       before: isEmpty(before) ? '—' : stringify(before),
@@ -194,7 +215,7 @@
     if (Array.isArray(role)) role = role.join(', ');
     var action = ev.action || ev.evento || ev.type || 'Acción';
     var entity = ev.entity || ev.subject || ev.contactId || ev.referencia || '';
-    var comment = maskScalar(String(ev.comment || ev.details || ev.detalle || ''));
+    var comment = maskScalar(String(ev.comment || ev.details || ev.detalle || ''), canViewCiec());
     return {
       id: ev.id || [source, ev.createdAt || ev.at || '', action, entity, user].join('|'),
       source: source,

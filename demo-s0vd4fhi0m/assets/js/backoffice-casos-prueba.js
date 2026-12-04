@@ -365,5 +365,5 @@
 
  Object.assign(globalThis,{carteraCasosPruebaData,carteraSeedCasosPrueba,isCasoPrueba,carteraCasoPruebaInfo,carteraCasoPruebaBuild,carteraCasosPruebaSpecs,carteraCasosPruebaShift,carteraModoPruebasActivo,carteraModoPruebasState:casosState,carteraSetModoPruebas,carteraBorrarPruebas,carteraConfirmBorrarPruebas,carteraRegenerarPruebas,carteraModoPruebasCard,carteraDatosFicticios,carteraFicticioHuella:text=>ficticioSha256(ficticioNorm(text))});
  try{carteraDatosFicticios();}catch(error){console.warn('Datos ficticios v69',error);}
- try{carteraSeedCasosPrueba();}catch(error){console.warn('Casos de prueba v68',error);}
+ try{if(typeof pulzzoIsLiveClient!=='function'||!pulzzoIsLiveClient())carteraSeedCasosPrueba();}catch(error){console.warn('Casos de prueba v68',error);}
 })();

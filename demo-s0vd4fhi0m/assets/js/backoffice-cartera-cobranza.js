@@ -1196,7 +1196,7 @@ if(typeof renderSettings==='function'){
  const carteraOriginalRenderSettings=renderSettings;
  renderSettings=function(){const result=carteraOriginalRenderSettings.apply(this,arguments);try{if(typeof configTab!=='undefined'&&configTab==='collections'){const body=document.querySelector&&document.querySelector('#settings .card-body');if(body&&!body.querySelector('#carteraCobranzaSettings')){const section=document.createElement('section');section.id='carteraCobranzaSettings';section.innerHTML=carteraCobranzaSettingsHtml();body.appendChild(section);}}}catch(error){}return result;};
 }
-try{carteraSeedStageCredits();}catch(error){}
+try{if(typeof pulzzoIsLiveClient!=='function'||!pulzzoIsLiveClient()){carteraSeedStageCredits();}}catch(error){}
 try{carteraRunAutomaticMail({source:'load'});}catch(error){}
 Object.assign(globalThis,{carteraMailDisplayLabel,CARTERA_MAIL_STORED_SENT,carteraCollectionModel,carteraStageShort});
 Object.assign(globalThis,{carteraMailSummaryHtml,carteraCollectionsWriteDenied});

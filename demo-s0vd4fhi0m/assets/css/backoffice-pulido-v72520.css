@@ -1,0 +1,216 @@
+/* v72.5.20: primitivos visuales de todo el backoffice. Solo estilo; PDF, impresión y login no cambian.
+   Sombra aprobada: 0 1px 3px rgba(7,20,47,.06), 0 1px 2px rgba(7,20,47,.04)
+   Peso máximo 600. Noche solo en pantalla. */
+@media screen{
+:root{--pz-accent:#20C7D4}
+html body.backoffice-typography .app :is(.card,.chart-card,.metric-card,.kpi,.dashboard-block,.funnel-step,.portfolio-metric,.portfolio-chart,.portfolio-sheet-block,.portfolio-today-card,.cartera-sheet-wrap,.cartera-campaign-bar,.cfg-policy,.cfg-area-card,.tray,.sheet-card,.patient-detail-panel,.patient-header-card,.patient-profile-hero,.detail-hero,.insights-table-wrap,.insights-activity-form,.insights-activity-item,.insights-stall-list li,.pz-logs-card,.transfer-card,.crm-agenda,.crm-kam-board,.modal){
+  border:1px solid transparent;
+  border-radius:16px;
+  box-shadow:0 1px 3px rgba(7,20,47,.06), 0 1px 2px rgba(7,20,47,.04);
+}
+html body.backoffice-typography .app .modal{background:#fff}
+html body.backoffice-typography .app :is(.card,.chart-card,.metric-card,.kpi,.dashboard-block,.portfolio-metric,.portfolio-chart,.portfolio-sheet-block,.portfolio-today-card,.cfg-area-card,.patient-detail-panel,.patient-header-card){background:#fff}
+
+/* Encabezado de página o bloque: título a la izquierda, controles a la derecha; se dobla en iPad estrecho. */
+html body.backoffice-typography :is(.dashboard-block-head,.section-head,.chart-card-head,.metric-card-head,.insight-card-head,.patient-profiles-head,.patient-request-list-head,.insights-activity-head,.portfolio-sheet-head,.portfolio-head,.pz-logs-toolbar,.pz-page-head,#crmAgenda .dashboard-block-head){
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px 16px;
+  margin:0 0 16px;
+}
+html body.backoffice-typography #dashboard .dashboard-block-head{
+  align-items:flex-start;
+}
+html body.backoffice-typography :is(.dashboard-block-head,.section-head,.chart-card-head,.portfolio-sheet-head) > :first-child{
+  flex:1 1 12rem;
+  min-width:min(100%,12rem);
+}
+html body.backoffice-typography :is(.dashboard-block-head,.section-head,.chart-card-head) h2,
+html body.backoffice-typography :is(.dashboard-block-head,.section-head,.chart-card-head) h3{
+  margin:0;
+  font-weight:600;
+}
+html body.backoffice-typography .insights-actions,
+html body.backoffice-typography .portfolio-cut-controls,
+html body.backoffice-typography .pz-page-controls{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:flex-end;
+  gap:10px;
+  margin-left:auto;
+}
+
+/* Control segmentado: gana a tipografía y al estilo pastilla con borde. */
+html body.backoffice-typography .period-tabs,
+html body.backoffice-typography #dashboard .period-tabs,
+html body.backoffice-typography .portfolio-cut-controls .period-tabs{
+  display:inline-flex;
+  flex-wrap:wrap;
+  align-items:stretch;
+  gap:2px;
+  padding:4px;
+  background:#fff;
+  border:1px solid #E8EEF4;
+  border-radius:14px;
+  box-shadow:0 1px 3px rgba(7,20,47,.06), 0 1px 2px rgba(7,20,47,.04);
+}
+html body.backoffice-typography .period-tabs .period-btn,
+html body.backoffice-typography .period-tabs button,
+html body.backoffice-typography #dashboard .period-tabs .period-btn,
+html body.backoffice-typography .portfolio-cut-controls .period-btn{
+  min-height:44px;
+  min-width:44px;
+  margin:0;
+  padding:0 14px;
+  border:0!important;
+  border-width:0!important;
+  border-style:none!important;
+  border-color:transparent!important;
+  border-radius:10px!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:var(--navy,#07142F)!important;
+  font-weight:500!important;
+  overflow-wrap:normal!important;
+  white-space:nowrap!important;
+}
+html body.backoffice-typography .period-tabs .period-btn.active,
+html body.backoffice-typography .period-tabs button.active,
+html body.backoffice-typography #dashboard .period-tabs .period-btn.active,
+html body.backoffice-typography .portfolio-cut-controls .period-btn.active,
+html body.backoffice-typography .period-tabs .period-btn[aria-pressed="true"],
+html body.backoffice-typography .period-tabs .period-btn[aria-selected="true"]{
+  background:var(--pz-accent,#20C7D4)!important;
+  color:#07142F!important;
+  border:0!important;
+  font-weight:600!important;
+}
+
+/* Selects e inputs alineados con el encabezado. */
+html body.backoffice-typography .app :is(select,input[type="text"],input[type="search"],input[type="date"],input[type="number"],input[type="email"],input:not([type]),textarea){
+  min-height:44px;
+  border:1px solid var(--line,#E2E8F0);
+  border-radius:10px;
+  background:#fff;
+  color:var(--navy,#07142F);
+  font-weight:400;
+}
+html body.backoffice-typography .crm-agenda-owner,
+html body.backoffice-typography label.field.crm-agenda-owner{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  margin:0;
+  min-height:44px;
+  min-width:160px;
+}
+html body.backoffice-typography .crm-agenda-owner span{font-size:12px;font-weight:500;color:var(--muted,#64748B)}
+html body.backoffice-typography .crm-agenda-owner select{min-height:44px;margin:0}
+
+/* Tablas compactas y consistentes: no se estiran de más. */
+html body.backoffice-typography .app :is(.insights-table-wrap,.table-wrap,.pz-logs-wrap,.crm-ind-scroll,.portfolio-sheet-wrap){
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+  max-width:100%;
+}
+html body.backoffice-typography .app :is(table.table,table.insights-table,table.pz-logs-table,table.crm-ind-table,.portfolio-sheet table){
+  width:100%;
+  min-width:0;
+  table-layout:auto;
+  border-collapse:collapse;
+  font-size:13px;
+}
+html body.backoffice-typography .app :is(table.table,table.insights-table,table.pz-logs-table,table.crm-ind-table,.portfolio-sheet table) :is(th,td){
+  padding:8px 10px;
+  vertical-align:middle;
+}
+html body.backoffice-typography .app :is(table.table,table.insights-table) th{
+  font-weight:600;
+  color:var(--muted,#64748B);
+  background:transparent;
+}
+
+/* Acciones secundarias de fila: livianas, no botón pesado. El primario (pago) no cambia. */
+html body.backoffice-typography .app :is(table, .insights-stall-list, .crm-agenda) .btn.btn-sm.btn-secondary,
+html body.backoffice-typography .app .pz-action-light{
+  min-height:44px;
+  min-width:44px;
+  padding:0 8px;
+  background:transparent!important;
+  border:0!important;
+  border-width:0!important;
+  box-shadow:none!important;
+  color:var(--navy,#07142F)!important;
+  font-weight:500!important;
+  text-decoration:underline;
+  text-underline-offset:3px;
+  border-radius:8px!important;
+}
+
+/* Nota larga detrás del ícono i (accesible, 44px, no solo hover). */
+html body.backoffice-typography .pz-info{position:relative;display:inline-flex;align-items:center;vertical-align:middle}
+html body.backoffice-typography .dashboard-block-head .pz-info{margin-left:8px;align-self:center}
+html body.backoffice-typography .pz-info-btn{
+  min-width:44px;min-height:44px;margin:0;padding:0;
+  border:0;border-radius:50%;background:transparent;cursor:pointer;
+  color:var(--muted,#64748B);font-weight:600;
+}
+html body.backoffice-typography :is(.dashboard-block-head,.section-head,.chart-card-head) .pz-info + p,
+html body.backoffice-typography :is(.dashboard-block-head,.section-head,.chart-card-head) p.pz-info-hidden{display:none}
+
+@media(max-width:820px){
+  html body.backoffice-typography .period-tabs{max-width:100%}
+  html body.backoffice-typography .insights-actions,
+  html body.backoffice-typography .portfolio-cut-controls{justify-content:flex-start;margin-left:0;width:100%}
+}
+
+html[data-pz-theme="dark"] body.backoffice-typography .app :is(.card,.chart-card,.metric-card,.kpi,.dashboard-block,.portfolio-metric,.portfolio-chart,.portfolio-sheet-block,.portfolio-today-card,.cfg-area-card,.patient-detail-panel,.patient-header-card,.insights-table-wrap,.insights-activity-form,.insights-activity-item,.modal){
+  background:#0D1F3F;
+  border-color:transparent;
+  box-shadow:0 1px 3px rgba(7,20,47,.06), 0 1px 2px rgba(7,20,47,.04);
+}
+html[data-pz-theme="dark"] body.backoffice-typography .period-tabs,
+html[data-pz-theme="dark"] body.backoffice-typography #dashboard .period-tabs{
+  background:#0D1F3F;
+  border-color:#2B3F63;
+  box-shadow:0 1px 3px rgba(7,20,47,.06), 0 1px 2px rgba(7,20,47,.04);
+}
+html[data-pz-theme="dark"] body.backoffice-typography .period-tabs .period-btn,
+html[data-pz-theme="dark"] body.backoffice-typography .period-tabs button,
+html[data-pz-theme="dark"] body.backoffice-typography #dashboard .period-tabs .period-btn{
+  color:#EAF0F8!important;
+  background:transparent!important;
+}
+html[data-pz-theme="dark"] body.backoffice-typography .period-tabs .period-btn.active,
+html[data-pz-theme="dark"] body.backoffice-typography .period-tabs button.active,
+html[data-pz-theme="dark"] body.backoffice-typography .period-tabs .period-btn[aria-pressed="true"],
+html[data-pz-theme="dark"] body.backoffice-typography .period-tabs .period-btn[aria-selected="true"]{
+  background:#20C7D4!important;
+  color:#07142F!important;
+}
+html[data-pz-theme="dark"] body.backoffice-typography .app :is(select,input[type="text"],input[type="search"],input[type="date"],input[type="number"],input[type="email"],input:not([type]),textarea){
+  background:#0D1F3F;color:#EAF0F8;border-color:#2B3F63;
+}
+html[data-pz-theme="dark"] body.backoffice-typography .app :is(table.table,table.insights-table) th{color:#A9B8CD}
+html[data-pz-theme="dark"] body.backoffice-typography .app :is(table, .insights-stall-list, .crm-agenda) .btn.btn-sm.btn-secondary,
+html[data-pz-theme="dark"] body.backoffice-typography .app .pz-action-light{color:#EAF0F8!important;background:transparent!important}
+html[data-pz-theme="dark"] body.backoffice-typography .pz-info-btn{color:#A9B8CD}
+html[data-pz-theme="dark"] body.backoffice-typography .crm-agenda-owner span{color:#A9B8CD}
+}
+
+/* iPad 821–1180: the default grid is 282px but a mid-width rule shrunk it to 240px,
+   so titles and content sat under the fixed sidebar. */
+@media (max-width:1180px) and (min-width:821px){
+  #appView.app,
+  #appView,
+  .app{grid-template-columns:282px minmax(0,1fr)}
+}
+@media print{
+  .period-tabs,.card,.chart-card,.kpi,.modal,.cfg-area-card{box-shadow:none}
+  .pz-info{display:block}
+  .pz-info-btn{display:none}
+  .pz-info-panel{position:static;max-width:none;box-shadow:none;padding:0}
+}

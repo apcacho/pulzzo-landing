@@ -146,6 +146,10 @@
 
  function datosEjemploCargar(){
   if(!isAdmin())return deny();
+  if(typeof modoPruebasActivo==='function'&&!modoPruebasActivo()){
+   if(typeof toast==='function')toast('Prende el modo pruebas en Configuración para cargar datos de ejemplo.');
+   return {ok:false,error:'Modo pruebas apagado'};
+  }
   if(!ready()){if(typeof toast==='function')toast('Los datos de ejemplo no están disponibles en esta pantalla.');return {ok:false,error:'Motor no disponible.'};}
   if(!Array.isArray(db.providers))db.providers=[];
   const used=existing(),kamList=kams();
@@ -219,8 +223,8 @@
   const c=counts();
   const estado=c.total?`Hay ${c.clientes} clientes y ${c.doctores} doctores o clínicas de ejemplo cargados.`:'Todavía no hay datos de ejemplo cargados.';
   return `<section class="cfg-area-card datos-ejemplo-card" aria-label="Datos de ejemplo"><h3>Datos de ejemplo</h3>
-<p class="cfg-helper">Agrega 6 clientes ficticios con sus doctores o clínicas, repartidos entre dos KAM: un prospecto nuevo, uno con oferta, uno firmado y dispersado, uno al corriente con pagos, uno en mora con promesa de pago y bitácora, y uno liquidado. Se ven con la etiqueta «Prueba». No borra ni cambia nada de lo que ya tienes y, si lo vuelves a pulsar, no se duplica.</p>
-<div class="casos-modo-actions" style="display:flex;flex-wrap:wrap;gap:10px"><button type="button" class="btn btn-primary" style="min-height:44px" id="datosEjemploCargar" onclick="datosEjemploCargar()">Cargar datos de ejemplo</button><button type="button" class="btn btn-danger" style="min-height:44px" id="datosEjemploBorrar" onclick="datosEjemploConfirmBorrar()">Borrar datos de ejemplo</button></div>
+<p class="cfg-helper">Con el modo pruebas prendido, agrega 6 clientes ficticios con sus doctores o clínicas, repartidos entre dos KAM: un prospecto nuevo, uno con oferta, uno firmado y dispersado, uno al corriente con pagos, uno en mora con promesa de pago y bitácora, y uno liquidado. Se ven con la etiqueta «Prueba». No borra ni cambia nada de lo que ya tienes y, si lo vuelves a pulsar, no se duplica.</p>
+<div class="casos-modo-actions" style="display:flex;flex-wrap:wrap;gap:10px"><button type="button" class="btn btn-primary" style="min-height:44px" id="datosEjemploCargar" onclick="datosEjemploCargar()"${(typeof modoPruebasActivo==='function'&&!modoPruebasActivo())?' disabled aria-disabled="true"':''}>Cargar datos de ejemplo</button><button type="button" class="btn btn-danger" style="min-height:44px" id="datosEjemploBorrar" onclick="datosEjemploConfirmBorrar()">Borrar datos de ejemplo</button></div>
 <p class="cfg-helper" id="datosEjemploEstado">${esc(estado)}</p></section>`;
  }
 

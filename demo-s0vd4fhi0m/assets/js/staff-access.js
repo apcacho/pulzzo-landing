@@ -58,9 +58,9 @@
   }
   const seeds = [
     ['admin_demo', 'admin@pulzzo.mx', 'Admin Pulzzo', 'admin'],
-    ['kam_ana', 'ana.kam@pulzzo.mx', 'Ana · KAM demo', 'kam'],
-    ['kam_luis', 'luis.kam@pulzzo.mx', 'Luis · KAM demo', 'kam'],
-    ['leader_demo', 'lider.kam@pulzzo.mx', 'Líder KAM demo', 'leader'],
+    ['kam_ana', 'ana.kam@pulzzo.mx', 'Ana', 'kam'],
+    ['kam_luis', 'luis.kam@pulzzo.mx', 'Luis', 'kam'],
+    ['leader_demo', 'lider.kam@pulzzo.mx', 'Líder KAM', 'leader'],
     ['operations_demo', 'operaciones@pulzzo.mx', 'Operaciones Pulzzo', 'operations'],
     ['risk_demo', 'riesgo@pulzzo.mx', 'Riesgo Pulzzo', 'risk'],
     ['portfolio_demo', 'cartera@pulzzo.mx', 'Cartera Pulzzo', 'portfolio'],
@@ -544,7 +544,15 @@
         if (roles.includes('leader')) return amount <= cap + 1e-9 ? { allowed: true, level: 'leader', cap, escalateTo: null } : { allowed: false, level: 'leader', cap, escalateTo: 'admin', reason: 'El monto supera el tope del gerente; se escala a Administración.' };
         return { allowed: false, level: null, cap, escalateTo: 'admin', reason: roles.includes('kam') ? 'Un KAM nunca condona. Requiere autorización de Administración.' : 'La condonación la autoriza un gerente (hasta su tope) o Administración.' };
       },
-      listAudit(reference) { const state = load(); assertActor(state, reference, 'users'); return clone(state.audit).reverse(); }
+      listAudit(reference) { const state = load(); assertActor(state, reference, 'users'); return clone(state.audit).reverse(); },
+      canViewCiec(reference) {
+        const session = current(reference) || (reference && typeof reference === 'object' ? reference : null);
+        if (!session) return false;
+        const roles = [].concat(session.roles || []);
+        const id = String(session.roleId || session.role || '').toLowerCase();
+        const label = String(session.label || session.roleLabel || '').toLowerCase();
+        return roles.includes('admin') || roles.includes('risk') || id === 'admin' || id === 'risk' || label === 'administrador' || label === 'riesgo';
+      }
     };
     return Object.freeze(api);
   }

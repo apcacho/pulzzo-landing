@@ -17,7 +17,7 @@
     <button class="quiet" id="loadExamples" type="button">Cargar ejemplos ficticios</button>
     <button class="primary" id="newContact" type="button">＋ Nuevo prospecto</button>
   </div>
-  <label class="actor-label">Simulación CRM <select id="actorSelect" aria-describedby="demoWarning"><option value="kam_ana">Ana · KAM demo</option><option value="kam_luis">Luis · KAM demo</option><option value="leader_demo">Líder KAM · Solo consulta</option><option value="admin_demo">Administración demo</option></select></label>
+  <label class="actor-label">Simulación CRM <select id="actorSelect" aria-describedby="demoWarning"><option value="kam_ana">Ana</option><option value="kam_luis">Luis</option><option value="leader_demo">Líder KAM · Solo consulta</option><option value="admin_demo">Administración</option></select></label>
 </div>
 <div class="demo-warning" id="demoWarning"><strong>Solo datos ficticios.</strong> Almacenamiento local sin seguridad ni autenticación real. No agregues información sensible, credenciales ni documentos reales. Cambiar de usuario simula un rol. No se envían correos.</div>
 <p id="readOnlyRoleNotice" class="role-readonly-notice" role="status" hidden>Líder KAM · Consulta de todas las carteras. Sin edición ni reasignación.</p>
@@ -43,5 +43,5 @@
 </div>
   <dialog id="contactProfileDialog" class="contact-profile-dialog" aria-labelledby="contactProfileTitle"><div class="dialog-heading"><h2 id="contactProfileTitle">Ficha del contacto</h2><button id="closeProfile" class="icon-button" type="button" data-action="close-profile" aria-label="Cerrar ficha y volver al tablero">×</button></div><div id="contactProfileContent"></div></dialog>
   <dialog id="editorDialog" aria-labelledby="dialogTitle"><div class="dialog-heading"><h2 id="dialogTitle">Editar</h2><button class="icon-button" type="button" id="closeDialog" aria-label="Cerrar">×</button></div><div id="dialogContent"></div></dialog>
-<footer class="app-footer"><span>Guardado local · El registro de contacto es manual. Gmail está separado e inactivo.</span><a class="holder-entry" href="asistido-demo.html" target="_blank" rel="noopener noreferrer">Portal del titular demo ↗</a></footer>`;
+<footer class="app-footer"><span>Guardado local · El registro de contacto es manual. Gmail está separado e inactivo.</span><a class="holder-entry" href="asistido-demo.html" target="_blank" rel="noopener noreferrer">Portal del titular ↗</a></footer>`;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
