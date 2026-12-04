@@ -1,7 +1,7 @@
 {
-  "version": "v72.5.27",
+  "version": "v72.5.27.1",
   "previous_version": "v72.5.4",
-  "note": "v72.5.27 · local. Interruptor de IVA en Configuración, encendido por omisión al 16%. Solo créditos nuevos con moneyRulesVersion v72.5.27 guardan el estado y la tasa de IVA al alta. Con el interruptor apagado, esos créditos no llevan IVA en intereses, moratorios ni comisiones. Los créditos existentes no cambian. Incluye v72.5.26.",
+  "note": "v72.5.27.1 · local. El interruptor y la tasa de IVA solo aplican a créditos nuevos, aunque en «Aplicar a» se elija «Créditos existentes y nuevos» o «Solo créditos seleccionados». Los créditos existentes conservan su IVA. Incluye v72.5.27.",
   "status": "demo_local",
   "files": {
     ".gitignore": "2c62d94803eae85a53d70e6fa7d0ac64104081bc934648dfd8b0830a589eae12",
