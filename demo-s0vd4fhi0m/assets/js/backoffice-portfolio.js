@@ -678,7 +678,8 @@ function pzInfoNoteEnhance(root){
   for(const node of nodes){
     if(!node||node.closest('.pz-info')||node.closest('.chart-empty,.portfolio-empty,.crm-agenda-empty')||node.getAttribute('data-pz-info')==='0')continue;
     const text=(node.textContent||'').replace(/\s+/g,' ').trim();
-    if(text.length<72)continue;
+    const inHead=!!node.closest('.dashboard-block-head,.section-head,.chart-card-head,.insights-activity-head,.portfolio-sheet-head');
+    if(text.length<(inHead?8:72))continue;
     const wrap=document.createElement('details');
     wrap.className='pz-info';
     const summary=document.createElement('summary');
@@ -687,7 +688,10 @@ function pzInfoNoteEnhance(root){
     summary.innerHTML='<span aria-hidden="true">i</span>';
     const panel=document.createElement('div');
     panel.className='pz-info-panel';
-    node.parentNode.insertBefore(wrap,node);
+    const head=node.closest('.dashboard-block-head,.section-head,.chart-card-head,.insights-activity-head,.portfolio-sheet-head');
+    const title=head&&head.querySelector('h1,h2,h3');
+    if(title)title.appendChild(wrap);
+    else node.parentNode.insertBefore(wrap,node);
     wrap.appendChild(summary);
     wrap.appendChild(panel);
     panel.appendChild(node);

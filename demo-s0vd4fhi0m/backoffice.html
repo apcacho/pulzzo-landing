@@ -3985,6 +3985,7 @@
 <link rel="stylesheet" href="assets/css/backoffice-pulido-v72517.css">
 <link rel="stylesheet" href="assets/css/backoffice-logs.css">
 <link rel="stylesheet" href="assets/css/backoffice-pulido-v72520.css">
+<link rel="stylesheet" href="assets/css/backoffice-pulido-v72522.css">
 <script src="assets/js/backoffice-tema.js"></script>
 
 </head>
@@ -4018,13 +4019,13 @@
   <aside id="sidebar" class="sidebar" aria-label="Navegación de administración">
     <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-controls="sidebar" aria-expanded="true" aria-label="Contraer menú lateral"><span aria-hidden="true">‹</span></button>
     <button class="sidebar-close" id="sidebarClose" aria-label="Cerrar menú" onclick="setSidebarOpen(false, true)">×</button>
-    <div class="side-brand" aria-label="Pulzzo">
+    <button type="button" class="side-brand" id="sideBrandHome" aria-label="Ir a Inicio" onclick="setView('dashboard')">
       <picture>
         <source srcset="assets/images/logo-pulzzo.webp" type="image/webp">
-        <img src="assets/images/logo-pulzzo.png" alt="Pulzzo" class="brand-symbol">
+        <img src="assets/images/logo-pulzzo.png" alt="" class="brand-symbol">
       </picture>
       <span class="brand-word">pulzzo</span>
-    </div>
+    </button>
     <span class="internal-pill">Administración operativa</span>
     <nav class="nav" id="nav" aria-label="Secciones de administración"></nav>
     <div class="side-footer">
@@ -4036,7 +4037,13 @@
     <header class="topbar">
       <button class="btn btn-soft mobile-menu" id="mobileMenu" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false">☰</button>
       <div><h1 id="pageTitle">Resumen Pulzzo</h1><p id="pageSub">Resumen ejecutivo operativo de Pulzzo.</p></div>
-      <div class="top-actions"><div class="pz-account" id="pzAccountMenu"><button type="button" class="role-badge pz-account-btn" id="pzAccountBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="pzAccountPanel"><span id="roleBadge">Administrador</span><svg class="pz-account-caret" aria-hidden="true" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button><div class="pz-account-panel" id="pzAccountPanel" role="menu" hidden aria-labelledby="pzAccountBtn"><p class="pz-account-heading" id="pzThemeGroupLabel">Tema</p><div role="group" aria-labelledby="pzThemeGroupLabel"><button type="button" class="pz-theme-item" role="menuitemradio" data-pz-theme-choice="light" aria-checked="true"><svg class="pz-theme-icon" aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="2.6"/><path d="M8 1.6v1.6M8 12.8v1.6M1.6 8h1.6M12.8 8h1.6M3.3 3.3l1.1 1.1M11.6 11.6l1.1 1.1M3.3 12.7l1.1-1.1M11.6 4.4l1.1-1.1"/></svg><span>Día</span><span class="pz-theme-check" aria-hidden="true">✓</span></button><button type="button" class="pz-theme-item" role="menuitemradio" data-pz-theme-choice="dark" aria-checked="false"><svg class="pz-theme-icon" aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12.6 10.2A5.3 5.3 0 0 1 6.3 3.4 5.4 5.4 0 1 0 12.6 10.2Z"/></svg><span>Noche</span><span class="pz-theme-check" aria-hidden="true">✓</span></button></div><span id="pzThemeStatus" class="pz-sr-only" role="status" aria-live="polite"></span></div></div></div>
+      <div class="top-actions"><div class="pz-avisos" id="pzAvisosMenu">
+        <button type="button" class="pz-avisos-btn" id="pzAvisosBtn" aria-label="Avisos" aria-haspopup="menu" aria-expanded="false" aria-controls="pzAvisosPanel">
+          <svg class="pz-avisos-icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 17.5H6.5a1 1 0 0 1-.87-1.5 7 7 0 0 0 1.12-3.8V10a5.25 5.25 0 0 1 10.5 0v2.2c0 1.33.4 2.63 1.12 3.8a1 1 0 0 1-.87 1.5Z"/><path d="M10 17.5v.7a2 2 0 0 0 4 0v-.7"/></svg>
+          <span class="pz-avisos-badge" id="pzAvisosBadge" hidden></span>
+        </button>
+        <div class="pz-avisos-panel" id="pzAvisosPanel" role="menu" hidden aria-labelledby="pzAvisosBtn"></div>
+      </div><div class="pz-account" id="pzAccountMenu"><button type="button" class="role-badge pz-account-btn" id="pzAccountBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="pzAccountPanel"><span id="roleBadge">Administrador</span><svg class="pz-account-caret" aria-hidden="true" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button><div class="pz-account-panel" id="pzAccountPanel" role="menu" hidden aria-labelledby="pzAccountBtn"><p class="pz-account-heading" id="pzThemeGroupLabel">Tema</p><div role="group" aria-labelledby="pzThemeGroupLabel"><button type="button" class="pz-theme-item" role="menuitemradio" data-pz-theme-choice="light" aria-checked="true"><svg class="pz-theme-icon" aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="2.6"/><path d="M8 1.6v1.6M8 12.8v1.6M1.6 8h1.6M12.8 8h1.6M3.3 3.3l1.1 1.1M11.6 11.6l1.1 1.1M3.3 12.7l1.1-1.1M11.6 4.4l1.1-1.1"/></svg><span>Día</span><span class="pz-theme-check" aria-hidden="true">✓</span></button><button type="button" class="pz-theme-item" role="menuitemradio" data-pz-theme-choice="dark" aria-checked="false"><svg class="pz-theme-icon" aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12.6 10.2A5.3 5.3 0 0 1 6.3 3.4 5.4 5.4 0 1 0 12.6 10.2Z"/></svg><span>Noche</span><span class="pz-theme-check" aria-hidden="true">✓</span></button></div><span id="pzThemeStatus" class="pz-sr-only" role="status" aria-live="polite"></span></div></div></div>
     </header>
     <div class="content">
       <section id="dashboard" class="view active"></section>
@@ -4133,7 +4140,7 @@ const baseState=()=>({
  audit:events(['Demo inicializada','Dashboard cargado']),
  corrections:[]
 });
-function docs(source,names,statuses){return names.map((name,i)=>({id:(source==='patient'?'PDOC':'DDOC')+'-'+Math.random().toString(16).slice(2,8),type:name,status:statuses[i]||'pending',rejectionReason:statuses[i]==='rejected'?'Documento ilegible o incompleto':statuses[i]==='correction_required'?'Se requiere versión actualizada':'',reviewedBy:statuses[i]==='approved'?' Pulzzo':'',reviewedAt:statuses[i]==='approved'?'2026-05-28 12:00':'',correctionRequestedAt:statuses[i]==='correction_required'?'2026-05-29 10:40':'',source,fileName:name.toLowerCase().replaceAll(' ','_')+'_demo.pdf',simulatedPreview:'Vista simulada. No contiene documentos reales.'}))}
+function docs(source,names,statuses){return names.map((name,i)=>({id:(source==='patient'?'PDOC':'DDOC')+'-'+Math.random().toString(16).slice(2,8),type:name,status:statuses[i]||'pending',rejectionReason:statuses[i]==='rejected'?'Documento ilegible o incompleto':statuses[i]==='correction_required'?'Se requiere versión actualizada':'',reviewedBy:statuses[i]==='approved'?' Pulzzo':'',reviewedAt:statuses[i]==='approved'?'2026-05-28 12:00':'',correctionRequestedAt:statuses[i]==='correction_required'?'2026-05-29 10:40':'',source,fileName:name.toLowerCase().replaceAll(' ','_')+'.pdf',simulatedPreview:'Vista simulada. No contiene documentos reales.'}))}
 function events(labels){return labels.map((action,i)=>({at:new Date(Date.now()-(labels.length-i)*3600*1000).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'}),user:i%2?'operaciones@pulzzo.mx':'sistema-demo',role:i%2?'':'Sistema',action,entity:'Pulzzo demo',comment:''}))}
 const DEMO_VERSION='pulzzo_backoffice_v171_state_reset';
 const DEMO_STORAGE_KEY='pulzzo_backoffice_demo';
@@ -4420,8 +4427,8 @@ const OFFER_STATUS_LABELS={
 const DOCUMENT_STATUS_LABELS={
   pending:'Pendiente',pendiente:'Pendiente',uploaded:'Enviado',submitted:'Enviado',enviado:'Enviado',
   in_review:'En revisión',review:'En revisión',revision:'En revisión',en_revision:'En revisión',
-  approved:'Aprobado',aprobado:'Aprobado',rejected:'Rechazado',rechazado:'Rechazado',
-  correction_required:'Corrección requerida',correction:'Corrección requerida',correccion_required:'Corrección requerida',correccion_requerida:'Corrección requerida',
+  approved:'Aprobado',aprobado:'Aprobado',rejected:'Rechazado · No válido',rechazado:'Rechazado · No válido',
+  correction_required:'Rechazado · Para corregir',correction:'Rechazado · Para corregir',correccion_required:'Rechazado · Para corregir',correccion_requerida:'Rechazado · Para corregir',
   missing:'Faltante',faltante:'Faltante',not_required:'No requerido',no_requerido:'No requerido',locked:'Bloqueado'
 };
 const BUREAU_STATUS_LABELS={
@@ -6723,7 +6730,45 @@ function makeExpectedDoc(key,name,description,status='pending'){
   return {type:key,key,name,label:name,description,status,expectedOnly:true};
 }
 function documentStatusLabel(doc){
-  return labelStatus(doc.status||doc.documentStatus||'pending');
+  return formatOperationalStatus(doc.status||doc.documentStatus||'pending','documents');
+}
+function documentDecisionLabel(status){
+  return formatOperationalStatus(status,'documents');
+}
+function documentRejectReasonFromStatus(status){
+  const key=typeof normalizeStatusKey==='function'?normalizeStatusKey(status):String(status||'').toLowerCase();
+  if(key==='correction_required'||key==='correction'||key==='correccion_requerida'||key==='correccion_required')return 'Para corregir';
+  if(key==='rejected'||key==='rechazado')return 'No válido';
+  return '';
+}
+function documentAllowsReupload(doc){
+  const key=typeof normalizeStatusKey==='function'?normalizeStatusKey(doc&&doc.status):String(doc&&doc.status||'').toLowerCase();
+  return key==='correction_required'||key==='correction'||key==='correccion_requerida'||key==='correccion_required';
+}
+function documentReviewSnapshot(doc,file){
+  const src=file||doc||{};
+  const status=src.status||doc.status||'';
+  return {
+    estatus:documentDecisionLabel(status),
+    motivo:src.rejectReasonType||doc.rejectReasonType||documentRejectReasonFromStatus(status),
+    comentario:src.rejectionReason||src.correctionReason||src.rejectReasonMessage||doc.rejectionReason||doc.correctionReason||''
+  };
+}
+function applyDocumentDecisionFields(target,status,reason,reasonType){
+  target.status=status;
+  if(status==='approved')return target;
+  if(reasonType)target.rejectReasonType=reasonType;
+  else if(status==='correction_required')target.rejectReasonType='Para corregir';
+  else if(status==='rejected')target.rejectReasonType='No válido';
+  if(status==='correction_required'){
+    target.correctionReason=reason||'';
+    target.rejectionReason=reason||'';
+    target.correctionRequestedAt=now();
+  }else if(status==='rejected'){
+    target.rejectionReason=reason||'';
+    if(reason)target.rejectReasonMessage=reason;
+  }
+  return target;
 }
 function docPillClass(status){
   const s=String(status||'pending').toLowerCase();
@@ -6786,7 +6831,7 @@ function renderCiecDocumentRow(patientId,doc){
   return `<div class="document-op-row document-sensitive-row" id="docrow-${escapeProcedureValue(String(id)).replace(/[^a-zA-Z0-9_-]/g,'')}">
     <div class="document-op-main">
       <strong>${escapeHtml(String(doc.label||doc.name||'Contraseña del SAT / CIEC'))}</strong>
-      <small>${escapeHtml(String(doc.description||'No es tu e.firma (FIEL). Solo es la contraseña para visualizar tu información fiscal y será almacenada de forma encriptada.'))}</small>
+      <small>${escapeHtml(String(doc.description||'No es la e.firma (FIEL). Pulzzo solo usa la CIEC para consultar la información fiscal del paciente con el SAT.'))}</small>
       ${reason?`<div class="document-reason"><b>Motivo de corrección/rechazo:</b> ${escapeHtml(String(reason))}</div>`:''}
     </div>
     <div class="document-sensitive-value">${canReveal?`<span data-secret="${escapeProcedureValue(secret)}">••••••••</span><button type="button" class="document-eye-btn" aria-label="Mostrar u ocultar contraseña SAT / CIEC" onclick="toggleDocumentSecret(this)">${eyeIconSvg()}</button>`:`<span>••••••••</span>`}</div>
@@ -6900,7 +6945,7 @@ function patientExpectedFinancialDocs(p){
   if(isIndependentIncome(d)){
     if(sharesCiec){
       return [
-        {...makeExpectedDoc('ciec','Contraseña del SAT / CIEC','No es tu e.firma (FIEL). Solo es la contraseña para visualizar tu información fiscal y será almacenada de forma encriptada.',d.ciecPassword?'review':'pending'),sensitive:true,secretValue:d.ciecPassword||''},
+        {...makeExpectedDoc('ciec','Contraseña del SAT / CIEC','No es la e.firma (FIEL). Pulzzo solo usa la CIEC para consultar la información fiscal del paciente con el SAT.',d.ciecPassword?'review':'pending'),sensitive:true,secretValue:d.ciecPassword||''},
         makeExpectedDoc('bankStatements','Estados de cuenta','Sube tus 3 estados de cuenta más recientes en PDF.')
       ];
     }
@@ -6975,26 +7020,24 @@ function findPatientDocument(p,docId){
   }
   return doc;
 }
-function backofficePatientDocAction(patientId,docId,status,reason=''){
+function backofficePatientDocAction(patientId,docId,status,reason='',reasonType=''){
   if(reviewContext&&!reviewTargetValid('patient',patientId,docId,null))return false;
   if(!requireCapability('patientActions')||!requireCapability('docs'))return false;
   const p=db.patients.find(x=>x.id===patientId);
-  if(!p)return;
+  if(!p)return false;
   const d=findPatientDocument(p,docId);
-  d.status=status;
-  d.rejectionReason=reason || (status==='rejected'?'Documento rechazado por backoffice':'');
-  if(status==='correction_required'){
-    d.correctionReason=reason;
-    d.rejectionReason=reason;
-    d.correctionRequestedAt=now();
-  }
+  if(!d)return false;
+  const before=documentReviewSnapshot(d);
+  applyDocumentDecisionFields(d,status,reason,reasonType);
   d.reviewedBy=session?.email||'backoffice';
   d.reviewedAt=now();
-  addEntityEvent(p,`${d.type||docId}: ${labelStatus(status)}`,d.rejectionReason);
+  const after=documentReviewSnapshot(d);
+  addEntityEvent(p,`${d.type||docId}: ${documentDecisionLabel(status)}`,d.rejectionReason||d.correctionReason||'',before,after);
   persist();
   patientTab='documentos';
   renderPatientDetail();
-  toast(status==='correction_required'?'Corrección solicitada':`${d.type||docId}: ${labelStatus(status)}`);
+  toast(`${d.type||docId}: ${documentDecisionLabel(status)}`);
+  return true;
 }
 function openPatientDocCorrection(patientId,docId){
   modal(`<div class="modal-head"><div><h3>Pedir corrección</h3><p>Escribe la razón que verá el cliente en su perfil para volver a subir este documento.</p></div><button class="x" onclick="closeModal()">×</button></div><div class="modal-body"><div class="field"><label>Razón de corrección</label><textarea id="modalCorrectionReason" placeholder="Ej. El documento no corresponde al periodo solicitado o no se ve completo."></textarea></div></div><div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="savePatientDocCorrection('${patientId}','${docId}')">Guardar corrección</button></div>`);
@@ -7049,7 +7092,7 @@ function getPatientRejectModalValues(){
   return {reasonType,message};
 }
 function backofficePatientDocReject(patientId,docId){
-  modal(renderPatientRejectModal('Rechazar documento','Selecciona el motivo y ajusta el mensaje que verá el cliente para volver a subir este documento.',`savePatientDocReject('${patientId}','${docId}')`));
+  openDocumentRejectModal({kind:'patient',ownerId:patientId,docId,fileIndex:null});
 }
 function savePatientDocReject(patientId,docId){
   if(reviewContext&&!reviewTargetValid('patient',patientId,docId,null))return false;
@@ -7089,29 +7132,30 @@ function refreshDocumentGroupStatus(doc){
   else if(statuses.some(s=>s==='review'||s.includes('revision')||s.includes('revisión')))doc.status='review';
   else doc.status='pending';
 }
-function backofficePatientDocFileAction(patientId,docId,fileIndex,status,reason=''){
+function backofficePatientDocFileAction(patientId,docId,fileIndex,status,reason='',reasonType=''){
   if(reviewContext&&!reviewTargetValid('patient',patientId,docId,fileIndex))return false;
   if(!requireCapability('patientActions')||!requireCapability('docs'))return false;
   const p=db.patients.find(x=>x.id===patientId);
-  if(!p)return;
+  if(!p)return false;
   const d=findPatientDocument(p,docId);
   const files=ensurePatientDocumentFiles(d);
   const f=files[fileIndex];
-  if(!f)return toast('No encontré el archivo','err');
-  f.status=status;
-  f.rejectionReason=reason||'';
+  if(!f){toast('No encontré el archivo','err');return false;}
+  const before=documentReviewSnapshot(d,f);
+  applyDocumentDecisionFields(f,status,reason,reasonType);
   f.reviewedBy=session?.email||'backoffice';
   f.reviewedAt=now();
-  if(status==='correction_required')f.correctionRequestedAt=now();
   refreshDocumentGroupStatus(d);
-  addEntityEvent(p,`${f.name||f.fileName}: ${labelStatus(status)}`,f.rejectionReason);
+  const after=documentReviewSnapshot(d,f);
+  addEntityEvent(p,`${f.name||f.fileName}: ${documentDecisionLabel(status)}`,f.rejectionReason||f.correctionReason||'',before,after);
   persist();
   patientTab='documentos';
   renderPatientDetail();
-  toast(status==='approved'?'Archivo aprobado':'Archivo rechazado');
+  toast(status==='approved'?'Archivo aprobado':`Archivo: ${documentDecisionLabel(status)}`);
+  return true;
 }
 function backofficePatientDocFileReject(patientId,docId,fileIndex){
-  modal(renderPatientRejectModal('Rechazar archivo','Selecciona el motivo y ajusta el mensaje que verá el cliente para volver a subir este archivo.',`savePatientDocFileReject('${patientId}','${docId}',${fileIndex})`));
+  openDocumentRejectModal({kind:'patient',ownerId:patientId,docId,fileIndex});
 }
 function savePatientDocFileReject(patientId,docId,fileIndex){
   if(reviewContext&&!reviewTargetValid('patient',patientId,docId,fileIndex))return false;
@@ -12978,7 +13022,7 @@ function simplePatient(id,action,type){
 function reuseBureau(id){
   if(!requireCapability('riskActions'))return false;const p=db.patients.find(x=>x.id===id);p.application.creditAuthReusable=true;p.application.requiresBureauNip=false;p.application.bureauAuthorizationStatus='authorized_reused';addEntityEvent(p,'Buró reutilizado','Autorización vigente: no pedir NIP');persist();render();toast('Buró marcado como reutilizado')}
 // One review surface. Resolving context never creates a document or attachment.
-let reviewContext=null,reviewNested=false,reviewEvidenceEpoch=0,reviewEvidenceURL=null;
+let reviewContext=null,reviewNested=false,reviewEvidenceEpoch=0,reviewEvidenceURL=null,documentRejectContext=null;
 function clearReviewEvidence(){reviewEvidenceEpoch++;if(reviewEvidenceURL){URL.revokeObjectURL(reviewEvidenceURL);reviewEvidenceURL=null;}}
 async function loadReviewEvidence(file,c){
  const epoch=reviewEvidenceEpoch,host=document.getElementById('reviewSharedEvidence');if(!host)return;
@@ -12987,7 +13031,7 @@ async function loadReviewEvidence(file,c){
  if(epoch!==reviewEvidenceEpoch||reviewContext!==c||!host.isConnected)return;
  const mime=item.mimeType;if(!/^(image\/(png|jpeg|webp|gif)|application\/pdf|video\/(mp4|webm))$/.test(mime))throw Error('Formato no disponible para vista previa.');
  reviewEvidenceURL=URL.createObjectURL(item.blob);const el=document.createElement(mime.startsWith('image/')?'img':mime.startsWith('video/')?'video':'iframe');
- if(el.tagName==='IFRAME'){el.setAttribute('sandbox','');el.title='Documento ficticio del expediente';el.className='review-preview-pdf';}else{el.className='review-preview-image';if(mime.startsWith('video/'))el.controls=true;else el.alt='Documento ficticio del expediente';}
+ if(el.tagName==='IFRAME'){el.setAttribute('sandbox','');el.title='Vista previa del archivo';el.className='review-preview-pdf';}else{el.className='review-preview-image';if(mime.startsWith('video/'))el.controls=true;else el.alt='Vista previa del archivo';}
  el.src=reviewEvidenceURL;host.replaceChildren(el);
  }catch(error){if(epoch===reviewEvidenceEpoch&&host.isConnected)host.textContent=error.message;}
 }
@@ -13019,13 +13063,13 @@ function reviewCanAct(r){return !!r&&!r.missing&&!!r.doc&&(!!r.doc.fileName||!!r
 function reviewCorrectionRow(){const c=reviewContext,r=resolveReviewContext(c);if(!c||!r||r.missing)return null;return correctionQueueRows().find(row=>row.kind===c.kind&&row.ref===c.entityId&&(row.doc?.id||row.correction?.docId||null)===(c.docId||null)&&(!c.correctionId||row.correction===r.correction));}
 function reviewPreviewHtml(file){
   if(!file)return '<div class="preview review-preview-empty">No hay un archivo registrado para este documento.</div>';
-  if(file.evidenceId)return '<div id="reviewSharedEvidence" class="preview" role="status">Cargando archivo ficticio del expediente…</div>';
+  if(file.evidenceId)return '<div id="reviewSharedEvidence" class="preview" role="status">Cargando el archivo…</div>';
   const url=file.dataUrl||file.previewUrl||file.url||file.fileUrl||'',mime=file.mimeType||file.type||'';
   // Only locally embedded image/PDF bytes are rendered. No remote URL is fetched automatically.
   if(/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/.test(url))return `<img class="review-preview-image" src="${escapeAttr(url)}" alt="Vista previa del archivo registrado">`;
   if(/^data:video\/(webm|mp4);base64,[A-Za-z0-9+/=]+$/.test(url))return `<video controls preload="metadata" class="review-preview-image" src="${escapeAttr(url)}"></video>`;
   if(/^data:application\/pdf;base64,[A-Za-z0-9+/=\s]+$/.test(url))return `<iframe class="review-preview-pdf" sandbox title="Vista previa del PDF registrado" src="${escapeAttr(url)}"></iframe>`;
-  return `<div class="preview review-preview-empty"><strong>Vista previa no disponible</strong><p>Este registro no contiene bytes de un archivo que podamos mostrar.</p>${url?'<p>El enlace registrado no se abre automáticamente.</p>':''}</div>`;
+  return `<div class="preview review-preview-empty" role="status">Vista previa no disponible para este archivo.</div>`;
 }
 function renderDocumentReview(){
   clearReviewEvidence();
@@ -13036,7 +13080,7 @@ function renderDocumentReview(){
   const reason=file?.rejectionReason||file?.correctionReason||r.doc?.rejectionReason||r.doc?.correctionReason||row?.motive;
   const act=reviewCanAct(r),workflow=row&&correctionCanEdit(row);
   const step=row?({pending:row.doc?null:['in_review','Revisar datos'],received:['in_review','Iniciar revisión'],in_review:row.doc?null:['resolved','Resolver corrección'],resolved:['pending','Reabrir corrección']})[row.status]:null;
-  modal(`<div class="modal-head"><div><h3 id="documentReviewTitle">${escapeHtml(r.doc?.type||r.doc?.name||row?.field||'Revisión documental')}</h3><p>${escapeHtml(name)} · ${escapeHtml(c.entityId)} · ${c.kind==='patient'?'Paciente':'Doctor / clínica'}</p></div><button class="x" onclick="closeDocumentReview()" aria-label="Cerrar revisión">×</button></div><div class="modal-body review-body">${r.missing?'<div class="empty">El expediente, documento o archivo ya no está disponible. No se ha modificado ningún registro.</div>':`${r.doc?docStatusPill(file?.status||r.doc.status):''}${reason?`<div class="document-reason"><strong>Motivo registrado</strong><p>${escapeHtml(reason)}</p></div>`:''}${r.doc?`${r.files.length?`<div class="review-attachments" aria-label="Archivos del documento">${r.files.map(({file:f,index})=>`<button class="btn btn-sm review-attachment ${index===c.attachmentIndex?'active':''}" onclick="selectReviewAttachment(${index})">${escapeHtml(f.fileName||f.name||'Archivo '+(index+1))}</button>`).join('')}</div>`:''}${r.files.length&&c.attachmentIndex===null?'<div class="preview review-preview-empty">Selecciona un archivo para revisarlo y tomar una decisión.</div>':reviewPreviewHtml(file)}${file?`<div class="review-file-info"><strong>${escapeHtml(file.fileName||file.name||'Archivo registrado')}</strong>${file.mimeType?`<span>${escapeHtml(file.mimeType)}</span>`:''}${file.size?`<span>${escapeHtml(String(file.size))}</span>`:''}</div>`:''}`:'<div class="preview">Corrección de datos del perfil. Esta solicitud no tiene un archivo adjunto.</div>'}${row?`<section class="review-workflow"><h4>Seguimiento de corrección</h4><p>${correctionLabels[row.status]} · ${escapeHtml(correctionAge(row.date))}</p>${row.responsible?`<p>Responsable: ${escapeHtml(row.responsible)}</p>`:''}<p>${correctionNextActor(row)}</p><small>${row.doc?'Importa el archivo nuevo para enviarlo a revisión.':'Revisa los datos del expediente antes de resolver.'} No sincroniza los portales ni envía mensajes al cliente.</small>${workflow?`<div class="operational-actions">${step?`<button class="btn btn-secondary" onclick="reviewCorrectionAction('${step[0]}')">${step[1]}</button>`:''}${row.status!=='resolved'?'<button class="btn btn-secondary" onclick="reviewCorrectionAction(\'assign\')">Asignar responsable</button>':''}</div>`:''}</section>`:''}`}</div><div class="modal-actions">${!r.missing?`<button class="btn btn-secondary" onclick="openReviewCase('${r.doc?'historial':'perfil'}')">${r.doc?'Historial del expediente':'Ver datos del expediente'}</button>`:''}${reviewCanImport(r)?'<button class="btn btn-secondary" onclick="chooseReviewVersion()">Importar nueva versión local</button><input id="reviewVersionFile" type="file" accept="application/pdf,image/png,image/jpeg,image/webp,image/gif" hidden>':''}${act?((c.kind!=='provider'||(file?.status||r.doc?.status)!=='approved')?'<button class="btn btn-approve" onclick="reviewDocumentAction(\'approved\')">Aprobar documento</button>':'')+'<button class="btn btn-warning" onclick="reviewDocumentAction(\'correction_required\')">Pedir corrección</button>'+((c.kind!=='provider'||!['approved','rejected'].includes(file?.status||r.doc?.status))?'<button class="btn btn-danger" onclick="reviewDocumentAction(\'rejected\')">Rechazar documento</button>':''):''}<button class="btn btn-secondary" onclick="closeDocumentReview()">Cerrar</button></div>`);
+  modal(`<div class="modal-head"><div><h3 id="documentReviewTitle">${escapeHtml(r.doc?.type||r.doc?.name||row?.field||'Revisión documental')}</h3><p>${escapeHtml(name)} · ${escapeHtml(c.entityId)} · ${c.kind==='patient'?'Paciente':'Doctor / clínica'}</p></div><button class="x" onclick="closeDocumentReview()" aria-label="Cerrar revisión">×</button></div><div class="modal-body review-body">${r.missing?'<div class="empty">El expediente, documento o archivo ya no está disponible. No se ha modificado ningún registro.</div>':`${r.doc?docStatusPill(file?.status||r.doc.status):''}${reason?`<div class="document-reason"><strong>Motivo registrado</strong><p>${escapeHtml(reason)}</p></div>`:''}${r.doc?`${r.files.length?`<div class="review-attachments" aria-label="Archivos del documento">${r.files.map(({file:f,index})=>`<button class="btn btn-sm review-attachment ${index===c.attachmentIndex?'active':''}" onclick="selectReviewAttachment(${index})">${escapeHtml(f.fileName||f.name||'Archivo '+(index+1))}</button>`).join('')}</div>`:''}${r.files.length&&c.attachmentIndex===null?'<div class="preview review-preview-empty">Selecciona un archivo para revisarlo y tomar una decisión.</div>':reviewPreviewHtml(file)}${file?`<div class="review-file-info"><strong>${escapeHtml(file.fileName||file.name||'Archivo registrado')}</strong>${file.mimeType?`<span>${escapeHtml(file.mimeType)}</span>`:''}${file.size?`<span>${escapeHtml(String(file.size))}</span>`:''}</div>`:''}`:'<div class="preview">Corrección de datos del perfil. Esta solicitud no tiene un archivo adjunto.</div>'}${row?`<section class="review-workflow"><h4>Seguimiento de corrección</h4><p>${correctionLabels[row.status]} · ${escapeHtml(correctionAge(row.date))}</p>${row.responsible?`<p>Responsable: ${escapeHtml(row.responsible)}</p>`:''}<p>${correctionNextActor(row)}</p><small>${row.doc?'Importa el archivo nuevo para enviarlo a revisión.':'Revisa los datos del expediente antes de resolver.'} No sincroniza los portales ni envía mensajes al cliente.</small>${workflow?`<div class="operational-actions">${step?`<button class="btn btn-secondary" onclick="reviewCorrectionAction('${step[0]}')">${step[1]}</button>`:''}${row.status!=='resolved'?'<button class="btn btn-secondary" onclick="reviewCorrectionAction(\'assign\')">Asignar responsable</button>':''}</div>`:''}</section>`:''}`}</div><div class="modal-actions">${!r.missing?`<button class="btn btn-secondary" onclick="openReviewCase('${r.doc?'historial':'perfil'}')">${r.doc?'Historial del expediente':'Ver datos del expediente'}</button>`:''}${reviewCanImport(r)?'<button class="btn btn-secondary" onclick="chooseReviewVersion()">Importar nueva versión local</button><input id="reviewVersionFile" type="file" accept="application/pdf,image/png,image/jpeg,image/webp,image/gif" hidden>':''}${act?((c.kind!=='provider'||(file?.status||r.doc?.status)!=='approved')?'<button class="btn btn-approve" onclick="reviewDocumentAction(\'approved\')">Aprobar documento</button>':'')+((c.kind!=='provider'||!['approved','rejected'].includes(file?.status||r.doc?.status))?'<button class="btn btn-danger" onclick="reviewDocumentAction(\'rejected\')">Rechazar documento</button>':''):''}<button class="btn btn-secondary" onclick="closeDocumentReview()">Cerrar</button></div>`);
   if(file?.evidenceId&&!r.missing)loadReviewEvidence(file,c);
   const el=$('#modal');el.classList.add('document-review-modal');if(c.kind==='provider')el.classList.add('review-provider');el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','documentReviewTitle');el.setAttribute('tabindex','-1');el.focus?.({preventScroll:true});
 }
@@ -13049,7 +13093,7 @@ function chooseReviewVersion(){
   const input=$('#reviewVersionFile'),target=c.attachmentIndex===null?r.doc:r.file,stamp=reviewVersionStamp(c,target),actor=session;
   input.value='';input.onchange=()=>{
     const file=input.files?.[0];if(!file)return;
-    if(!window.confirm('¿Importar este archivo ficticio como nueva versión en este navegador? Quedará pendiente de revisión. No se sincroniza con los portales ni con un servidor.'))return;
+    if(!window.confirm('¿Importar este archivo como nueva versión en este navegador? Quedará pendiente de revisión. No se sincroniza con los portales ni con un servidor.'))return;
     if(!['application/pdf','image/png','image/jpeg','image/webp','image/gif'].includes(file.type)||file.size<=0||file.size>524288){toast('Usa un PDF o imagen de hasta 512 KB.');return;}
     const reader=new FileReader();
     reader.onerror=()=>toast('No se pudo leer el archivo. No se modificó el documento.');
@@ -13099,11 +13143,50 @@ function reviewDocumentAction(action){
     reviewRestoreOrigin();render();renderDocumentReview();return true;
   }
   reviewNested=true;
-  if(c.kind==='patient'&&action==='rejected'){if(c.attachmentIndex!==null)backofficePatientDocFileReject(c.entityId,c.docId,c.attachmentIndex);else backofficePatientDocReject(c.entityId,c.docId);}
-  else if(c.kind==='patient'&&c.attachmentIndex===null)openPatientDocCorrection(c.entityId,c.docId);
-  else if(c.kind==='provider'&&action==='rejected')openDocReject(c.kind,c.entityId,c.docId);
-  else modal(`<div class="modal-head"><h3>Pedir corrección</h3><button class="x" onclick="closeModal()" aria-label="Volver a revisión">×</button></div><div class="modal-body"><div class="field"><label for="reviewCorrectionReason">Motivo de corrección</label><textarea id="reviewCorrectionReason"></textarea></div></div><div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="saveReviewCorrection()">Guardar corrección</button></div>`);
+  openDocumentRejectModal({kind:c.kind,ownerId:c.entityId,docId:c.docId,fileIndex:c.attachmentIndex,preset:action==='correction_required'?'para_corregir':''});
   return true;
+}
+function renderDocumentRejectModalHtml(kind,preset){
+  const commentLabel=kind==='provider'?'Comentario':'Comentario para el paciente';
+  const selected=v=>preset===v?' selected':'';
+  const required=preset==='para_corregir';
+  const hint=required?'Obligatorio para «Para corregir». Máximo 200 caracteres.':'Opcional si el motivo es «No válido». Máximo 200 caracteres.';
+  return `<div class="modal-head"><div><h3>Rechazar documento</h3><p>Elige un motivo. «Para corregir» permite que se vuelva a subir el archivo; «No válido» es un rechazo definitivo.</p></div><button class="x" onclick="closeModal()" aria-label="Cerrar">×</button></div><div class="modal-body"><div class="field"><label for="modalRejectReasonType">Motivo</label><select id="modalRejectReasonType" required onchange="updateDocumentRejectCommentRequirement()"><option value="">Selecciona un motivo</option><option value="para_corregir"${selected('para_corregir')}>Para corregir</option><option value="no_valido"${selected('no_valido')}>No válido</option></select></div><div class="field"><label for="modalRejectMessage">${commentLabel}</label><textarea id="modalRejectMessage" maxlength="200" rows="3" ${required?'required':''} oninput="updateDocumentRejectCommentRequirement()"></textarea><small id="modalRejectHint">${hint}</small></div></div><div class="modal-actions"><button class="btn btn-secondary" type="button" onclick="closeModal()">Cancelar</button><button class="btn btn-danger" type="button" onclick="saveDocumentRejectModal()">Rechazar documento</button></div>`;
+}
+function updateDocumentRejectCommentRequirement(){
+  const type=($('#modalRejectReasonType')||{}).value||'';
+  const hint=$('#modalRejectHint');
+  const area=$('#modalRejectMessage');
+  if(area&&String(area.value||'').length>200)area.value=String(area.value).slice(0,200);
+  if(hint)hint.textContent=type==='para_corregir'?'Obligatorio para «Para corregir». Máximo 200 caracteres.':'Opcional si el motivo es «No válido». Máximo 200 caracteres.';
+}
+function getDocumentRejectModalValues(){
+  const reasonType=(($('#modalRejectReasonType')||{}).value||'').trim();
+  const message=String(($('#modalRejectMessage')||{}).value||'').trim().slice(0,200);
+  if(reasonType!=='para_corregir'&&reasonType!=='no_valido'){toast('Selecciona un motivo');return null;}
+  if(reasonType==='para_corregir'&&!message){toast('Escribe el comentario para el paciente');return null;}
+  return {reasonType,message};
+}
+function openDocumentRejectModal(ctx={}){
+  const c=ctx||{};
+  documentRejectContext={kind:c.kind,ownerId:c.ownerId,docId:c.docId,fileIndex:c.fileIndex??null};
+  modal(renderDocumentRejectModalHtml(documentRejectContext.kind,c.preset||''));
+  updateDocumentRejectCommentRequirement();
+}
+function saveDocumentRejectModal(){
+  const ctx=documentRejectContext||{};
+  const values=getDocumentRejectModalValues();
+  if(!values)return false;
+  const status=values.reasonType==='para_corregir'?'correction_required':'rejected';
+  const reasonType=values.reasonType==='para_corregir'?'Para corregir':'No válido';
+  const kind=ctx.kind,ownerId=ctx.ownerId,docId=ctx.docId,fileIndex=ctx.fileIndex;
+  let ok=false;
+  if(kind==='patient'){
+    if(fileIndex!==null&&fileIndex!==undefined)ok=backofficePatientDocFileAction(ownerId,docId,fileIndex,status,values.message,reasonType)!==false;
+    else ok=backofficePatientDocAction(ownerId,docId,status,values.message,reasonType)!==false;
+  }else ok=docAction(kind,ownerId,docId,status,values.message,reasonType)!==false;
+  if(ok)closeModal();
+  return ok;
 }
 function saveReviewCorrection(){const c=reviewContext,r=resolveReviewContext(c),reason=$('#reviewCorrectionReason').value.trim();if(!reviewCanAct(r))return false;if(!reason){toast('Escribe el motivo de corrección');return false;}if(c.kind==='patient')backofficePatientDocFileAction(c.entityId,c.docId,c.attachmentIndex,'correction_required',reason);else docAction(c.kind,c.entityId,c.docId,'correction_required',reason);closeModal();return true;}
 function reviewCorrectionAction(action){const row=reviewCorrectionRow();if(!row||!correctionCanEdit(row))return false;if(action==='assign'){reviewNested=true;openCorrectionAssignment(row);return true;}const ok=changeCorrection(row,action);if(ok){reviewRestoreOrigin();render();renderDocumentReview();}return ok;}
@@ -13123,17 +13206,20 @@ function downloadSimulatedDoc(name){
   a.remove();
   URL.revokeObjectURL(url);
 }
-function docAction(kind,ownerId,docId,status,reason=''){
+function docAction(kind,ownerId,docId,status,reason='',reasonType=''){
   if(reviewContext&&!reviewTargetValid(kind,ownerId,docId,reviewContext.attachmentIndex))return false;
   if(!requireCapability(kind==='patient'?'patientActions':'providerActions')||!requireCapability('docs'))return false;
   const ent=correctionRecord(kind,ownerId),d=(kind==='patient'?ent?.documents:ent?.files)?.find(x=>x.id===docId);if(!d)return false;
   const index=reviewContext?.attachmentIndex;
   const target=index!==null&&index!==undefined?ensurePatientDocumentFiles(d)[index]:d;if(!target)return false;
-  target.status=status;target.rejectionReason=reason||(status==='rejected'?'Documento rechazado por backoffice':status==='correction_required'?'Corrección solicitada':'');target.reviewedBy=session.email;target.reviewedAt=now();if(status==='correction_required')target.correctionRequestedAt=now();
+  const before=documentReviewSnapshot(d,target!==d?target:undefined);
+  applyDocumentDecisionFields(target,status,reason,reasonType);
+  target.reviewedBy=session.email;target.reviewedAt=now();
   if(target!==d){refreshDocumentGroupStatus(d);d.reviewedBy=session.email;d.reviewedAt=now();}
-  addEntityEvent(ent,`${target.type||target.fileName||d.type}: ${labelStatus(status)}`,target.rejectionReason);persist();render();toast(`${d.type}: ${labelStatus(status)}`);return true;
+  const after=documentReviewSnapshot(d,target!==d?target:undefined);
+  addEntityEvent(ent,`${target.type||target.fileName||d.type}: ${documentDecisionLabel(status)}`,target.rejectionReason||target.correctionReason||'',before,after);persist();render();toast(`${d.type}: ${documentDecisionLabel(status)}`);return true;
 }
-function openDocReject(kind,ownerId,docId){modal(`<div class="modal-head"><div><h3>Rechazar documento</h3><p>Selecciona motivo de rechazo.</p></div><button class="x" onclick="closeModal()">×</button></div><div class="modal-body"><div class="field"><label>Motivo</label><select id="modalReason"><option>Documento ilegible</option><option>Documento incompleto</option><option>Datos no coinciden</option><option>Documento vencido</option></select></div><div class="field"><label>Comentario</label><textarea id="modalText"></textarea></div></div><div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Cancelar</button><button class="btn btn-danger" onclick="docAction('${kind}','${ownerId}','${docId}','rejected',$('#modalReason').value+' '+$('#modalText').value);closeModal()">Rechazar</button></div>`)}
+function openDocReject(kind,ownerId,docId){openDocumentRejectModal({kind,ownerId,docId,fileIndex:reviewContext&&reviewContext.kind===kind&&reviewContext.entityId===ownerId&&reviewContext.docId===docId?reviewContext.attachmentIndex:null});}
 function providerApprove(id){
   if(!requireCapability('providerActions'))return false;
   const original=db.providers.find(x=>x.id===id),p=original?JSON.parse(JSON.stringify(original)):null;if(!p||p.status==='aprobado'&&providerIsApproved(p))return false;
@@ -13472,6 +13558,7 @@ window.openPatientProfileRequest=openPatientProfileRequest;
 <script src="assets/js/backoffice-datos-ejemplo.js"></script>
 <script src="assets/js/backoffice-logs.js"></script>
 <script src="assets/js/backoffice-pulido-v72520.js"></script>
+<script src="assets/js/backoffice-pulido-v72522.js"></script>
 <script src="assets/js/pulzzo-backend-adapter.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
@@ -13479,5 +13566,5 @@ document.addEventListener('DOMContentLoaded',()=>{
   try{session=staffAccess?.getSession()||null;if(session){$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden');initApp();}}catch(error){session=null;staffShowLoggedOut();}
 });
 </script>
-<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.21</aside></body>
+<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.22</aside></body>
 </html>

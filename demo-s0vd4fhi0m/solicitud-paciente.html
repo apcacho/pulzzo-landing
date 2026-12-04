@@ -4045,10 +4045,10 @@ function getDocumentItems(){
     items.push(makeDocRequirement('payroll',{small:'Empleado con nómina',title:'Recibos de nómina',desc:'Sube tus 3 recibos de nómina más recientes.',min:3,button:'Subir recibos de nómina'}));
   } else if(state.incomeType==='independiente'){
     const sharedCapture=isSharedPatientCapture();
-    items.push(sharedCapture?{type:'choice',stateKey:'ciecChoice',title:'Consulta fiscal de demostración',question:'¿Qué recorrido de demostración quieres revisar?',text:'Demo: no se conecta al SAT ni se solicitan, capturan o guardan contraseñas. Utiliza únicamente datos y documentos ficticios.',options:[['yes','Simular consulta fiscal sin credenciales'],['no','Simular carga de documentos']]}:{type:'choice',stateKey:'ciecChoice',title:'Consulta fiscal con contraseña del SAT (antes CIEC)',question:'¿Puedes compartir tu contraseña del SAT para consultar tu información fiscal?',text:'Esto puede ayudarnos a revisar tu perfil más rápido y con menos documentos. Tu contraseña solo es un visualizador y será encriptada.',options:[['yes','Sí, quiero compartir mi contraseña del SAT'],['no','No, prefiero subir documentos']]});
+    items.push(sharedCapture?{type:'choice',stateKey:'ciecChoice',title:'Consulta fiscal de demostración',question:'¿Qué recorrido de demostración quieres revisar?',text:'Demo: no se conecta al SAT ni se solicitan, capturan o guardan contraseñas. Utiliza únicamente datos y documentos ficticios.',options:[['yes','Simular consulta fiscal sin credenciales'],['no','Simular carga de documentos']]}:{type:'choice',stateKey:'ciecChoice',title:'Consulta fiscal con contraseña del SAT (antes CIEC)',question:'¿Puedes compartir tu contraseña del SAT para consultar tu información fiscal?',text:'Esto puede ayudarnos a revisar tu perfil más rápido y con menos documentos. Tu CIEC solo la usa Pulzzo para consultar tu información fiscal con el SAT.',options:[['yes','Sí, quiero compartir mi contraseña del SAT'],['no','No, prefiero subir documentos']]});
     if(state.ciecChoice==='yes'){
       if(sharedCapture)items.push({type:'note',text:'Consulta fiscal simulada. No ingreses una contraseña del SAT. La integración real está pendiente y esta demostración no consulta información fiscal.'});
-      else items.push({type:'field',id:'ciecPassword',title:'Contraseña del SAT (antes CIEC)',label:'Ingresa tu contraseña del SAT',placeholder:'Contraseña del SAT',maxLength:8,desc:'No es tu e.firma (FIEL). Solo es la contraseña para visualizar tu información fiscal y será almacenada de forma encriptada.'});
+      else items.push({type:'field',id:'ciecPassword',title:'Contraseña del SAT (antes CIEC)',label:'Ingresa tu contraseña del SAT',placeholder:'Contraseña del SAT',maxLength:8,desc:'No es tu e.firma (FIEL). Tu CIEC solo la usa Pulzzo para consultar tu información fiscal con el SAT.'});
       items.push(makeDocRequirement('bank',{small:'Documentación bancaria',title:'Estados de cuenta',desc:'Sube tus 3 estados de cuenta más recientes en PDF.',min:3,button:'Subir estados de cuenta'}));
     } else if(state.ciecChoice==='no'){
       items.push({type:'note',text:sharedCapture?'En este recorrido de demostración utiliza documentos ficticios para representar tu actividad e ingresos.':'Si prefieres no compartir tu contraseña del SAT, necesitaremos estos documentos para revisar tu actividad e ingresos.'});
@@ -4250,12 +4250,16 @@ function getUploadedCountForKey(key){
 function uploadedEnough(key,min){ return getUploadedCountForKey(key) >= min; }
 
 function statusClass(s){ return s==='Aprobado'?'ready':s==='En revisión'?'active':s==='Rechazado'?'rejected':s==='Corrección requerida'?'correction':s==='Opcional'?'':'locked'; }
+function classifyPortalDocStatus(s){
+  const raw=String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  if(raw.includes('aprobad')) return {label:'Aprobado', canResubmit:false};
+  if(raw.includes('correcci') || raw.includes('correction') || raw.includes('para corregir')) return {label:'Rechazado', canResubmit:true};
+  if(raw.includes('no valido') || raw==='rejected' || raw.includes('rechaz')) return {label:'Rechazado', canResubmit:false};
+  if(raw.includes('revision') || raw.includes('listo')) return {label:'En revisión', canResubmit:false};
+  return {label:'Pendiente', canResubmit:false};
+}
 function normalizeDocStatus(s){
-  const raw=String(s||'').toLowerCase();
-  if(raw.includes('aprobad')) return 'Aprobado';
-  if(raw.includes('rechaz') || raw.includes('correcci')) return 'Rechazado';
-  if(raw.includes('revision') || raw.includes('revisión') || raw.includes('listo')) return 'En revisión';
-  return 'Pendiente';
+  return classifyPortalDocStatus(s).label;
 }
 function fileLabelForDoc(title,index){
   if(/estado/i.test(title)) return `Estado de cuenta ${index+1}`;
@@ -4271,7 +4275,8 @@ function getFilesForPortal(key,title,min,forceRejected=false){
     name:f.name||fileLabelForDoc(title,i),
     type:f.type||'application/pdf',
     size:f.size||0,
-    status:normalizeDocStatus(f.status),
+    status:classifyPortalDocStatus(f.status).label,
+    canResubmit:classifyPortalDocStatus(f.status).canResubmit,
     reason:f.reason||''
   })):[];
   if(!files.length && getUploadedCountForKey(key)>0){
@@ -4281,6 +4286,7 @@ function getFilesForPortal(key,title,min,forceRejected=false){
   const hasBeenResubmitted=!!state.portalResubmitted?.[demoKey];
   if(forceRejected && files.length && !hasBeenResubmitted){
     files[0].status='Rechazado';
+    files[0].canResubmit=true;
     files[0].reason=files[0].reason || 'El archivo no corresponde al periodo solicitado o no se ve completo. Vuelve a subir el documento correcto.';
   }
   return files;
@@ -4288,7 +4294,8 @@ function getFilesForPortal(key,title,min,forceRejected=false){
 function groupStatus(files,min,optional=false){
   if(optional && (!files || !files.length)) return 'Opcional';
   if((files||[]).length < min) return 'Pendiente';
-  if(files.some(f=>f.status==='Rechazado' || f.status==='Corrección requerida')) return 'Corrección requerida';
+  if(files.some(f=>f.canResubmit || f.status==='Corrección requerida')) return 'Corrección requerida';
+  if(files.some(f=>f.status==='Rechazado')) return 'Rechazado';
   if(files.some(f=>f.status==='En revisión')) return 'En revisión';
   if(files.length && files.every(f=>f.status==='Aprobado')) return 'Aprobado';
   return 'Pendiente';
@@ -4352,10 +4359,11 @@ function renderPortalDocRow(d){
 function renderPortalFileRow(group,file,index){
   const st=file.status||'Pendiente';
   const rejected=st==='Rechazado' || st==='Corrección requerida';
+  const canResubmit=file.canResubmit===true || st==='Corrección requerida';
   const name=file.name || fileLabelForDoc(group.name,index)+'.pdf';
   const meta=[file.type||'application/pdf', file.size?formatFileSize(file.size):''].filter(Boolean).join(' · ');
   const reason=file.reason || 'El archivo no corresponde al periodo solicitado o no se ve completo. Vuelve a subir el documento correcto.';
-  return `<div class="portal-doc-file ${rejected?'rejected':''}" data-portal-file="${escapeHtml(group.key)}:${index}"><div><b>${escapeHtml(name)}</b><small>${escapeHtml(meta||fileLabelForDoc(group.name,index))}</small>${rejected?`<div class="portal-reject-reason"><strong>Motivo del rechazo:</strong> ${escapeHtml(reason)}</div>`:''}</div><span class="chip ${statusClass(st)}">${escapeHtml(st)}</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="doc-action ui-action-secondary" type="button" data-view-portal-file="${escapeHtml(group.key)}" data-file-index="${index}">Ver</button>${rejected?`<button class="doc-action danger ui-action-primary" type="button" data-resubmit-portal-file="${escapeHtml(group.key)}" data-file-index="${index}">Volver a subir</button><input class="hidden-input" type="file" data-portal-resubmit-key="${escapeHtml(group.key)}" data-file-index="${index}" accept=".pdf,image/*">`:''}</div></div>`;
+  return `<div class="portal-doc-file ${rejected?'rejected':''}" data-portal-file="${escapeHtml(group.key)}:${index}"><div><b>${escapeHtml(name)}</b><small>${escapeHtml(meta||fileLabelForDoc(group.name,index))}</small>${rejected?`<div class="portal-reject-reason"><strong>Motivo del rechazo:</strong> ${escapeHtml(reason)}</div>`:''}</div><span class="chip ${statusClass(st)}">${escapeHtml(st)}</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="doc-action ui-action-secondary" type="button" data-view-portal-file="${escapeHtml(group.key)}" data-file-index="${index}">Ver</button>${canResubmit?`<button class="doc-action danger ui-action-primary" type="button" data-resubmit-portal-file="${escapeHtml(group.key)}" data-file-index="${index}">Volver a subir</button><input class="hidden-input" type="file" data-portal-resubmit-key="${escapeHtml(group.key)}" data-file-index="${index}" accept=".pdf,image/*">`:''}</div></div>`;
 }
 function openPortalDocModalByKey(key,index){
   const docs=getPortalDocsByProfile();
@@ -5372,11 +5380,11 @@ function renderPortalNotifications(){
   const docs=getPortalDocsByProfile();
   const rejected=[];
   docs.forEach(d=>{
-    if(d.status==='Corrección requerida' || d.status==='Rechazado') rejected.push(d.name);
+    if(d.status==='Corrección requerida' || d.canResubmit) rejected.push(d.name);
     if(d.kind==='group' && Array.isArray(d.files)){
       d.files.forEach(f=>{
         const st=f.status||'';
-        if(st==='Corrección requerida' || st==='Rechazado') rejected.push(d.name);
+        if(st==='Corrección requerida' || f.canResubmit) rejected.push(d.name);
       });
     }
   });

@@ -1267,6 +1267,42 @@
       return summary.total;
     } catch (ignore) { return 0; }
   }
+  function notificationItems(storage, actor, now) {
+    const empty = {pending:0, leads:0, overdue:0, total:0, items:[]};
+    const store = crmAdmin(storage);
+    if (!store) return empty;
+    try {
+      actor = actor || {role:'admin'};
+      const stamp = now || new Date().toISOString();
+      const contacts = store.listContacts({}) || [];
+      const tasks = store.listTasks({}) || [];
+      const summary = notificationSummary(contacts, tasks, actor, stamp);
+      const rows = (contacts || []).filter(contact => !contact.deletedAt && (actor.role !== 'kam' || contact.assignedKam === actor.id));
+      const byId = {};
+      rows.forEach(contact => { byId[contact.id] = contact; });
+      const ids = new Set(rows.map(contact => contact.id));
+      const nowMs = Date.parse(stamp);
+      const open = (tasks || []).filter(task => task.status !== 'closed' && ids.has(task.contactId));
+      const overdue = open.filter(task => task.dueAt && Date.parse(task.dueAt) < nowMs);
+      const overdueIds = new Set(overdue.map(task => task.id));
+      const pending = open.filter(task => !overdueIds.has(task.id));
+      const leads = rows.filter(contact => contact.stage === 'new');
+      const crmType = contact => contact && contact.type === 'doctor' ? 'doctor' : 'patient';
+      const items = [];
+      overdue.forEach(task => {
+        const contact = byId[task.contactId];
+        items.push({kind:'overdue', id:task.id, contactId:task.contactId, text:(task.title || 'Tarea vencida') + (contact ? ' · ' + contact.name : ''), href:'#crm/' + crmType(contact) + '/tasks/' + encodeURIComponent(task.contactId)});
+      });
+      pending.forEach(task => {
+        const contact = byId[task.contactId];
+        items.push({kind:'pending', id:task.id, contactId:task.contactId, text:(task.title || 'Tarea pendiente') + (contact ? ' · ' + contact.name : ''), href:'#crm/' + crmType(contact) + '/tasks/' + encodeURIComponent(task.contactId)});
+      });
+      leads.forEach(contact => {
+        items.push({kind:'lead', id:contact.id, contactId:contact.id, text:'Lead nuevo · ' + (contact.name || 'Sin nombre'), href:'#crm/' + crmType(contact) + '/contacts/' + encodeURIComponent(contact.id)});
+      });
+      return {pending:summary.pending, leads:summary.leads, overdue:summary.overdue, total:summary.total, items:items};
+    } catch (ignore) { return empty; }
+  }
 
   const api = {
     OPS_KEY:OPS_KEY, REF_KEY:REF_KEY, NOTICE:NOTICE, UNAFFILIATED_MARK:UNAFFILIATED_MARK, LEGAL_NOTE:LEGAL_NOTE,
@@ -1279,7 +1315,7 @@
     validatePhases:validatePhases, phaseAmounts:phaseAmounts, phasesFor:phasesFor, savePhases:savePhases, releasePhase:releasePhase, phasePanelHtml:phasePanelHtml, syncPhasePanel:syncPhasePanel, defaultPhaseBook:defaultPhaseBook,
     punctualSettings:punctualSettings, savePunctualSettings:savePunctualSettings, isPunctual:isPunctual, preferentialAnnualRate:preferentialAnnualRate, recordPunctualNotice:recordPunctualNotice,
     offerCapDecision:offerCapDecision, extensionMotivo:extensionMotivo, notificationSummary:notificationSummary, toCsv:toCsv, downloadCsv:downloadCsv,
-    currentDoctor:currentDoctor, doctorProjection:doctorProjection, doctorPanelHtml:doctorPanelHtml, punctualSettingsCard:punctualSettingsCard, paintPunctualBadge:paintPunctualBadge, suggestedOfferRate:suggestedOfferRate, alertCount:alertCount,
+    currentDoctor:currentDoctor, doctorProjection:doctorProjection, doctorPanelHtml:doctorPanelHtml, punctualSettingsCard:punctualSettingsCard, paintPunctualBadge:paintPunctualBadge, suggestedOfferRate:suggestedOfferRate, alertCount:alertCount, notificationItems:notificationItems,
     downloadDoctorQr:function (token) { const row = resolveDoctorReferral(token); return downloadSvg('pulzzo-referido-' + token + '.svg', qrSvg(referralUrl(token || (row && row.token)))); },
     releasePhaseFromDom:function (node) {
       const box = phaseRoot(node);

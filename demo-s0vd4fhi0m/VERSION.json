@@ -1,7 +1,7 @@
 {
-  "version": "v72.5.21",
+  "version": "v72.5.22",
   "previous_version": "v72.5.4",
-  "note": "v72.5.21 · local. Se quita «Demo local» del encabezado CSV y de avisos visibles del portal de paciente. Incluye todo lo de v72.5.20. Sin servicios reales.",
+  "note": "v72.5.22 · local. Pulido visual de todo el backoffice, logo a Inicio, avisos en campanita, documentos sin textos «demo» visibles, rechazo con motivo Para corregir o No válido, anchos de celular, texto de la CIEC sin promesa de cifrado, y reglas visuales comprobadas en automático. Incluye todo lo de v72.5.21. Sin servicios reales.",
   "status": "demo_local",
   "files": {
     ".gitignore": "2c62d94803eae85a53d70e6fa7d0ac64104081bc934648dfd8b0830a589eae12",

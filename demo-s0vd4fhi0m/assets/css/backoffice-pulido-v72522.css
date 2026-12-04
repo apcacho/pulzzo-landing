@@ -1,0 +1,309 @@
+/* v72.5.22: primitivos de encabezado, vacío centrado e ícono i junto al título. Solo visual. */
+/* Encabezado de sección: título + i a la izquierda, controles a la derecha, sin hueco debajo. */
+html body.backoffice-typography :is(.dashboard-block-head,.section-head,.chart-card-head,.insights-activity-head,.portfolio-sheet-head,.pz-section-head){
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:8px 16px;
+  margin-bottom:14px;
+}
+html body.backoffice-typography :is(.dashboard-block-head,.section-head,.chart-card-head,.insights-activity-head,.portfolio-sheet-head,.pz-section-head) > :first-child{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  min-width:0;
+  flex:1 1 auto;
+}
+html body.backoffice-typography :is(.dashboard-block-head,.chart-card-head,.insights-activity-head,.pz-section-head) :is(h2,h3,#crmAgendaTitle,#insightsFunnelTitle,#insightsMetricsTitle,#crmCobranzaIndicatorsTitle,#crmKamBoardTitle){
+  display:inline-flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:0;
+}
+html body.backoffice-typography :is(.dashboard-block-head,.chart-card-head,.section-head,.insights-activity-head) .pz-info{
+  display:inline-flex;
+  margin:0;
+  vertical-align:middle;
+  flex:0 0 auto;
+}
+/* Barra de periodo del tablero: el ícono i queda en la misma fila que las pestañas. */
+html body.backoffice-typography .dashboard-toolbar,
+html body.backoffice-typography .dashboard-toolbar > div{
+  display:flex;
+  flex-wrap:nowrap;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  max-width:100%;
+}
+html body.backoffice-typography .dashboard-toolbar .period-tabs{
+  flex:1 1 auto;
+  min-width:0;
+}
+html body.backoffice-typography .dashboard-toolbar .pz-info{
+  flex:0 0 auto;
+  margin:0;
+}
+/* Estado vacío compartido */
+.pz-empty,
+.crm-agenda-empty,
+.crm-ind-empty-state{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  width:100%;
+  box-sizing:border-box;
+  margin:0;
+  padding:28px 24px;
+  min-height:96px;
+  border:1px solid var(--tb-line-soft,#E8EEF4);
+  border-radius:12px;
+  background:var(--tb-surface,#fff);
+  box-shadow:0 1px 3px rgba(7,20,47,.06), 0 1px 2px rgba(7,20,47,.04);
+  color:var(--tb-muted,#64748B);
+  font-size:14px;
+  font-weight:400;
+  line-height:1.45;
+}
+/* Un chart-empty suelto (ya no dentro de una tabla) se ve igual. */
+.chart-body > .chart-empty,
+.insights-table-wrap > .chart-empty,
+.insights-table-wrap > .pz-empty,
+.crm-ind-detail > .pz-empty{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  width:100%;
+  box-sizing:border-box;
+  margin:0;
+  padding:28px 24px;
+  min-height:96px;
+  border:1px solid var(--tb-line-soft,#E8EEF4);
+  border-radius:12px;
+  background:var(--tb-surface,#fff);
+  box-shadow:0 1px 3px rgba(7,20,47,.06), 0 1px 2px rgba(7,20,47,.04);
+  color:var(--tb-muted,#64748B);
+  font-size:14px;
+  font-weight:400;
+}
+/* Indicadores: cuatro tarjetas de la misma altura */
+.crm-ind-summary{align-items:stretch}
+.crm-ind-stat{
+  height:100%;
+  min-height:118px;
+  padding:16px 18px;
+  box-sizing:border-box;
+  justify-content:flex-start;
+}
+.crm-ind-stat span{font-size:12px;font-weight:500;line-height:1.35}
+.crm-ind-stat strong{font-size:24px;font-weight:600;line-height:1.2;margin-top:4px}
+.crm-ind-stat small{margin-top:auto;font-size:12px;font-weight:400;line-height:1.4}
+.crm-ind-detail.is-empty{grid-template-columns:1fr}
+button.side-brand,
+#sidebar button.side-brand{
+  border:0;
+  background:transparent;
+  color:inherit;
+  font:inherit;
+  width:100%;
+  text-align:left;
+  cursor:pointer;
+}
+#sidebar button.side-brand:focus-visible{
+  outline:2px solid #20C7D4;
+  outline-offset:2px;
+}
+@media screen{
+  html[data-pz-theme="dark"] .pz-empty,
+  html[data-pz-theme="dark"] .crm-agenda-empty,
+  html[data-pz-theme="dark"] .crm-ind-empty-state,
+  html[data-pz-theme="dark"] .chart-body > .chart-empty,
+  html[data-pz-theme="dark"] .insights-table-wrap > .pz-empty{
+    background:#0D1F3F;
+    border-color:#2B3F63;
+    color:#A9B8CD;
+    box-shadow:none;
+  }
+}
+@media print{
+  .pz-info-btn{display:none}
+  .pz-info-panel{position:static;box-shadow:none}
+}
+
+/* Campanita de avisos, a la izquierda del menú de Administrador. */
+.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.pz-avisos{position:relative;flex:none}
+.pz-avisos-btn{
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:44px;
+  height:44px;
+  min-width:44px;
+  min-height:44px;
+  padding:0;
+  border:1px solid var(--line,#D7E1EE);
+  border-radius:12px;
+  background:#fff;
+  color:var(--navy,#07142F);
+  cursor:pointer;
+}
+.pz-avisos-btn:focus-visible{outline:2px solid var(--aqua,#20C7D4);outline-offset:2px}
+.pz-avisos-badge{
+  position:absolute;
+  top:2px;
+  right:2px;
+  min-width:18px;
+  height:18px;
+  padding:0 5px;
+  border-radius:999px;
+  background:var(--coral,#FF8A5B);
+  color:#fff;
+  font-size:10px;
+  font-weight:600;
+  line-height:18px;
+  text-align:center;
+  box-sizing:border-box;
+}
+.pz-avisos-badge[hidden]{display:none!important}
+.pz-avisos-panel{
+  position:absolute;
+  top:calc(100% + 6px);
+  right:0;
+  z-index:80;
+  width:min(360px,calc(100vw - 16px));
+  max-height:min(70vh,420px);
+  overflow:auto;
+  padding:8px;
+  border:1px solid var(--line,#D7E1EE);
+  border-radius:12px;
+  background:#fff;
+  color:var(--navy,#07142F);
+  box-shadow:0 1px 3px rgba(7,20,47,.06), 0 1px 2px rgba(7,20,47,.04);
+}
+.pz-avisos-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.pz-avisos-item{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:2px;
+  width:100%;
+  box-sizing:border-box;
+  min-height:44px;
+  padding:8px 10px;
+  border:0;
+  border-radius:10px;
+  background:transparent;
+  color:inherit;
+  text-align:left;
+  cursor:pointer;
+  font:inherit;
+}
+.pz-avisos-item:hover,.pz-avisos-item:focus-visible{background:#F8FAFC}
+.pz-avisos-item-kind{font-size:11px;font-weight:600;color:var(--muted,#64748B);letter-spacing:.04em;text-transform:uppercase}
+.pz-avisos-item-text{font-size:13px;font-weight:400;line-height:1.35}
+.pz-avisos-all{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:44px;
+  width:100%;
+  margin-top:6px;
+  border:0;
+  border-top:1px solid var(--line2,#E8EEF4);
+  border-radius:0 0 8px 8px;
+  background:transparent;
+  color:var(--navy,#07142F);
+  font-size:13px;
+  font-weight:600;
+  cursor:pointer;
+}
+@media (max-width:820px){
+  .pz-avisos-panel{width:min(300px,calc(100vw - 16px));}
+  .top-actions{gap:6px}
+}
+@media screen{
+  html[data-pz-theme="dark"] .pz-avisos-btn{background:#0D1F3F;border-color:#2B3F63;color:#EAF0F8}
+  html[data-pz-theme="dark"] .pz-avisos-panel{background:#0D1F3F;border-color:#2B3F63;color:#EAF0F8;box-shadow:none}
+  html[data-pz-theme="dark"] .pz-avisos-item:hover,
+  html[data-pz-theme="dark"] .pz-avisos-item:focus-visible{background:#102140}
+  html[data-pz-theme="dark"] .pz-avisos-item-kind{color:#A9B8CD}
+  html[data-pz-theme="dark"] .pz-avisos-all{border-top-color:#2B3F63;color:#EAF0F8}
+}
+
+#modalRejectHint{display:block;margin-top:6px;color:#64748B;font-size:12px;font-weight:400;line-height:1.4}
+#modalRejectMessage{min-height:72px;max-width:100%}
+@media screen{
+  html[data-pz-theme="dark"] #modalRejectHint{color:#94A3B8}
+}
+
+/* v72.5.22: anchos de celular (360 / 390 / 430). Solo visual. */
+@media (max-width:430px){
+  .main,.content,.view,.dashboard-block,.chart-card,.card,.card-body,
+  .portfolio-sheet,.section-head,.filters,.kpi-grid,.insights-block{
+    min-width:0;
+    max-width:100%;
+  }
+  .table-wrap,.amortization-table-wrap,.amortization-manage-table-wrap,
+  .dashboard-block,.chart-card,.card-body,.portfolio-sheet,.insights-block,
+  #documents .table-wrap,#corrections .table-wrap,#offers .table-wrap{
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  #mobileMenu,.mobile-menu{
+    min-width:44px;
+    min-height:44px;
+    padding:0;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    flex:0 0 44px;
+  }
+  .topbar{gap:8px;padding:8px 12px;}
+  .topbar h1{font-size:18px;letter-spacing:-.04em;}
+  .topbar p{font-size:12px;}
+  .top-actions{gap:4px;min-width:0;}
+  .pz-avisos-panel{width:min(360px,calc(100vw - 12px));}
+  .modal{
+    width:calc(100vw - 16px);
+    max-width:calc(100vw - 16px);
+    max-height:calc(100dvh - 12px);
+  }
+  .modal-actions .btn,.modal-head .x{min-height:44px;min-width:44px;}
+  .btn-sm,.tab,.period-btn,[role="tab"],.sx-tab{min-height:44px;}
+  .sx-tabs,.cfg-sub-tabs,.cfg-main-tabs,.tabs,.period-tabs,
+  .patient-detail-tabs,.portfolio-tabs,[role="tablist"]{
+    display:flex;
+    flex-wrap:nowrap;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    overflow-x:auto!important;
+    -webkit-overflow-scrolling:touch;
+    box-sizing:border-box;
+  }
+  .dashboard-toolbar,.dashboard-toolbar>div{
+    display:flex;
+    flex-wrap:nowrap;
+    align-items:center;
+    gap:8px;
+    min-width:0;
+    max-width:100%;
+  }
+  .dashboard-toolbar .period-tabs{
+    flex:1 1 0;
+    min-width:0;
+  }
+  .dashboard-toolbar .pz-info{flex:0 0 auto;margin:0;}
+  body.backoffice-typography #carteraFase1Launch.cartera-fase1>.btn,
+  body.backoffice-typography .v1-phases .v1-phase-footer>.btn{
+    min-height:44px!important;
+    height:auto!important;
+  }
+}

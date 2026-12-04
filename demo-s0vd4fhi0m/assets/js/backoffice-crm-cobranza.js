@@ -176,7 +176,7 @@ function crmAgendaHtml(){
   const rows=crmAgendaItems();
   const owners=crmAgendaOwners(scoped);
   const filters=[['proximas','Próximas'],['vencidas','Vencidas'],['todas','Todas']];
-  const empty=rows.length?'':`<p class="insights-muted crm-agenda-empty">${crmAgendaFilter==='vencidas'?'No hay acciones vencidas.':crmAgendaFilter==='proximas'?'No hay acciones próximas.':'No hay acciones de seguimiento.'}</p>`;
+  const empty=rows.length?'':`<div class="pz-empty crm-agenda-empty" role="status">${crmAgendaFilter==='vencidas'?'No hay acciones vencidas.':crmAgendaFilter==='proximas'?'No hay acciones próximas.':'No hay acciones de seguimiento.'}</div>`;
   const body=rows.map(it=>`<tr class="${it.overdue?'is-overdue':''}"><td>${crmEsc(crmDMY(it.date)||'Sin fecha')}</td><td>${crmEsc(it.client)}</td><td>${crmEsc(it.title)}${it.text?`<small>${crmEsc(it.text)}</small>`:''}</td><td class="insights-num">${it.amount?crmMoney(it.amount):'—'}</td><td>${crmEsc(crmDisplayUser(it.owner)||'Sin responsable')}</td><td>${it.overdue?'Vencida':'Pendiente'}</td><td>${it.patientId?`<button type="button" class="btn btn-sm btn-secondary" onclick="crmAgendaOpen('${crmEsc(it.patientId)}')">Abrir expediente</button>`:'—'}</td></tr>`).join('');
   return `<section class="dashboard-block insights-block crm-agenda" id="crmAgenda" aria-labelledby="crmAgendaTitle">
     <div class="dashboard-block-head"><div><h3 id="crmAgendaTitle">Agenda de seguimiento</h3><p>Próximas acciones, vencidas y por responsable. Un clic abre el expediente. Fechas en DD/MM/AAAA (Ciudad de México). El sistema no envía recordatorios.</p></div>
@@ -305,7 +305,7 @@ function crmKamBoardRows(patients,options){
   }
   return rows.sort((a,b)=>(a.id?0:1)-(b.id?0:1)||b.assignedAmount-a.assignedAmount||a.label.localeCompare(b.label,'es'));
 }
-function crmIndEmpty(text){return `<p class="crm-ind-empty">${crmEsc(text)}</p>`;}
+function crmIndEmpty(text){return `<div class="pz-empty crm-ind-empty" role="status">${crmEsc(text)}</div>`;}
 function crmIndTable(head,body){return `<div class="crm-ind-scroll"><table class="table insights-table crm-ind-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;}
 function crmKamBoardHtml(patients,options){
   if(!(crmCan('viewKamPerformance')||crmCan('crmView')))return '';
@@ -379,23 +379,24 @@ function crmCobranzaIndicatorsHtml(patients){
   const promisesZero=!data.promises;
   const gestZero=!data.gestiones.length||data.gestiones.every(g=>!g.count);
   const current=data.tramos.find(s=>s.min===0);
-  const chips=overdueZero?'<span>Sin casos en atraso</span>':overdue.map(s=>`<span class="crm-ind-chip"><span>${crmEsc(s.label)}</span><strong>${s.count}</strong></span>`).join('');
+  const tramoDetail=overdueZero?('Sin casos en atraso'+(current?' · Al corriente: '+current.count:'')):overdue.map(s=>crmEsc(s.label)+': '+s.count).join(' · ')+(current?' · Al corriente: '+current.count:'');
   const tramosBody=data.tramos.map(s=>`<tr><td>${crmEsc(s.label)}</td><td class="insights-num">${s.count}</td><td class="insights-num">${s.amount?crmMoney(s.amount):'—'}</td></tr>`).join('');
   const gest=data.gestiones.map(g=>`<tr><td>${crmEsc(crmDisplayUser(g.label)||g.label)}</td><td class="insights-num">${g.count}</td></tr>`).join('');
   const scope=crmCan('viewKamPerformance')?'Toda la cartera visible.':'Solo tu cartera asignada.';
+  const allQuiet=tramosZero&&gestZero;
+  const detail=allQuiet?`<div class="pz-empty crm-ind-empty-state" role="status">Sin casos en atraso, promesas ni gestiones en esta vista.</div>`:(
+    (tramosZero?'':`<div class="crm-ind-panel"><h4>Tramo de atraso</h4>${crmIndTable('<th>Tramo de atraso</th><th class="insights-num">Créditos</th><th class="insights-num">Monto en mora</th>',tramosBody)}</div>`)+
+    (gestZero?'':`<div class="crm-ind-panel"><h4>Gestiones por KAM</h4>${crmIndTable('<th>KAM</th><th class="insights-num">Gestiones</th>',gest)}</div>`)
+  );
   return `<section class="dashboard-block insights-block crm-cobranza-indicators" id="crmCobranzaIndicators" aria-labelledby="crmCobranzaIndicatorsTitle">
     <div class="dashboard-block-head"><div><h3 id="crmCobranzaIndicatorsTitle">Indicadores de cobranza</h3><p>Mora por tramo, promesas cumplidas (solo con pagos) y gestiones por KAM. ${crmEsc(scope)} No cambia saldos.</p></div></div>
     <div class="crm-ind-summary" aria-label="Resumen de cobranza">
       <article class="crm-ind-stat"><span>Total en mora</span><strong>${crmMoney(moraAmount)}</strong><small>${moraCount} crédito${moraCount===1?'':'s'}</small></article>
       <article class="crm-ind-stat"><span>Promesas cumplidas</span><strong>${crmEsc(rate)}</strong><small>${data.kept} / ${data.promises}</small></article>
       <article class="crm-ind-stat"><span>Gestiones del periodo</span><strong>${gestTotal}</strong><small>${gestTotal?data.gestiones.length+' KAM':'Sin gestiones'}</small></article>
-      <article class="crm-ind-stat crm-ind-stat-tramos"><span>Casos por tramo</span><div class="crm-ind-chips">${chips}</div>${current?`<small>Al corriente: ${current.count}</small>`:''}</article>
+      <article class="crm-ind-stat"><span>Casos por tramo</span><strong>${moraCount}</strong><small>${tramoDetail}</small></article>
     </div>
-    <div class="crm-ind-detail">
-      <div class="crm-ind-panel"><h4>Tramo de atraso</h4>${tramosZero?crmIndEmpty('Sin casos en atraso'):crmIndTable('<th>Tramo de atraso</th><th class="insights-num">Créditos</th><th class="insights-num">Monto en mora</th>',tramosBody)}</div>
-      <div class="crm-ind-panel"><h4>Promesas cumplidas</h4>${promisesZero?crmIndEmpty('Sin promesas registradas'):crmIndTable('<th>Promesas cumplidas</th><th class="insights-num">Resultado</th>',`<tr><td>Cumplidas / registradas</td><td class="insights-num">${data.kept} / ${data.promises}</td></tr><tr><td>Porcentaje cumplido</td><td class="insights-num">${crmEsc(rate)}</td></tr>`)}</div>
-      <div class="crm-ind-panel"><h4>Gestiones por KAM</h4>${gestZero?crmIndEmpty('Sin gestiones en esta vista'):crmIndTable('<th>KAM</th><th class="insights-num">Gestiones</th>',gest)}</div>
-    </div>
+    <div class="crm-ind-detail${allQuiet?' is-empty':''}">${detail}</div>
   </section>`;
 }
 

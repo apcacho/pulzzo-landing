@@ -35,14 +35,14 @@ function mount(w){
   const target=w.document.querySelector('#modal .review-preview-empty');if(!target)return;
   const actor=office.actorId(),actorEmail=office.actor(),loggedSession=typeof session!=='undefined'?session:null,raw=w.localStorage.getItem('pulzzo_backoffice_demo'),kind=c.kind==='patient'?'patient':'doctor';
   function current(){try{office.assertCurrent();const latest=resolveReviewContext(c);return turn===epoch&&reviewContext===c&&office.actorId()===actor&&office.actor()===actorEmail&&(typeof session==='undefined'||session===loggedSession)&&(office.canReadDocument?office.canReadDocument(kind):office.canReviewDocument(kind))&&w.localStorage.getItem('pulzzo_backoffice_demo')===raw&&!latest.missing&&(latest.file||latest.doc)===meta&&target.isConnected!==false;}catch(_){return false;}}
-  if(!current())return;activeTarget=target;target.textContent='Abriendo el archivo ficticio guardado…';
+  if(!current())return;activeTarget=target;target.textContent='Abriendo el archivo…';
   const service=w.PulzzoCRMEvidence.createEvidenceStore({isCurrent:current});
   try{
    const file=await resolveBinary({metadata:meta,record:row.record,storage:w.localStorage,evidence:service,validateBlob:w.PulzzoCRMEvidence.validateBlob,isCurrent:current});if(!current())return;
    url=w.URL.createObjectURL(file.blob);target.replaceChildren();
    const view=w.document.createElement(file.mimeType.startsWith('image/')?'img':file.mimeType.startsWith('video/')?'video':'iframe');view.src=url;
-   if(view.tagName==='IFRAME'){view.setAttribute('sandbox','');view.title='Documento ficticio';view.className='review-preview-pdf';}else{view.className='review-preview-image';if(file.mimeType.startsWith('video/'))view.controls=true;else view.alt='Documento ficticio '+file.name;}
-   activeMedia=view;target.appendChild(view);if(file.mimeType==='application/pdf')void w.PulzzoCRMEvidence.renderPDFFrame?.(view,file.blob,current);const link=w.document.createElement('a');link.href=url;link.download=file.name;link.textContent='Descargar archivo ficticio';target.appendChild(link);
+   if(view.tagName==='IFRAME'){view.setAttribute('sandbox','');view.title='Vista previa del archivo';view.className='review-preview-pdf';}else{view.className='review-preview-image';if(file.mimeType.startsWith('video/'))view.controls=true;else view.alt='Vista previa de '+file.name;}
+   activeMedia=view;target.appendChild(view);if(file.mimeType==='application/pdf')void w.PulzzoCRMEvidence.renderPDFFrame?.(view,file.blob,current);const link=w.document.createElement('a');link.href=url;link.download=file.name;link.textContent='Descargar archivo';target.appendChild(link);
   }catch(error){if(current())target.textContent=error.message;}
   finally{await service.close();}
  }

@@ -1774,16 +1774,7 @@ if(typeof renderNav==='function'&&!globalThis.__pulzzoV1Nav){
  const v1OriginalNav=renderNav;
  renderNav=function(){
   v1OriginalNav();
-  try{
-   const nav=document.getElementById&&document.getElementById('nav');
-   if(!nav||!nav.appendChild||nav.querySelector&&nav.querySelector('[data-v1-alerts]'))return;
-   const count=globalThis.PulzzoV1&&PulzzoV1.alertCount?PulzzoV1.alertCount(typeof localStorage!=='undefined'?localStorage:null,v1Session()):0;
-   const button=document.createElement('button');
-   button.type='button';button.className='nav-alert';button.textContent='Avisos '+count;
-   if(button.dataset)button.dataset.v1Alerts='1';else button.setAttribute&&button.setAttribute('data-v1-alerts','1');
-   if(button.addEventListener)button.addEventListener('click',function(event){if(event&&event.stopPropagation)event.stopPropagation();if(typeof toast==='function')toast('Avisos demo: '+count+'. Abre el CRM para el detalle. No se envió ningún mensaje.');});
-   nav.appendChild(button);
-  }catch(ignore){}
+  /* v72.5.22: Avisos salen del menú lateral y se muestran en la campanita de la barra. */
  };
  globalThis.__pulzzoV1Nav=true;
 }
