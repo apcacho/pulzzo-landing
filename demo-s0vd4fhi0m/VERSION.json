@@ -1,7 +1,7 @@
 {
   "version": "v72.5.26",
   "previous_version": "v72.5.4",
-  "note": "v72.5.26. PIP-26: CSP en el backoffice y lista de funciones permitidas en los manejadores en línea; el texto inyectado no se ejecuta. Señal de desplazamiento en el menú lateral en iPad horizontal. Los bloques catch vacíos registran el error en consola. Las gráficas de Cartera usan colores de noche y tienen alternativa en texto. Etiquetas accesibles en filtros de Solicitudes y en el inicio de sesión. Otras altas de créditos nuevos sin firma, sin tabla y sin pagos quedan con moneyRulesVersion v72.5.25. Los créditos existentes no cambian. Incluye v72.5.25. Sin servicios reales.",
+  "note": "v72.5.26 · local. PIP-26: CSP en el backoffice y lista de funciones permitidas en los manejadores en línea; el texto inyectado no se ejecuta. Señal de desplazamiento en el menú lateral en iPad horizontal. Los bloques catch vacíos registran el error en consola. Las gráficas de Cartera usan colores de noche y tienen alternativa en texto. Etiquetas accesibles en filtros de Solicitudes y en el inicio de sesión. Otras altas de créditos nuevos sin firma, sin tabla y sin pagos quedan con moneyRulesVersion v72.5.25. Los créditos existentes no cambian. Incluye v72.5.25. Sin servicios reales.",
   "status": "demo_local",
   "files": {
     ".gitignore": "2c62d94803eae85a53d70e6fa7d0ac64104081bc934648dfd8b0830a589eae12",
