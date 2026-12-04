@@ -1,0 +1,39 @@
+{
+  "source": "/tmp/v725",
+  "inlineScripts": [
+    {
+      "name": "inline-1.js",
+      "bytes": 893827,
+      "sha256": "4db25e46411d960acd7448cdd9f51435f9ca9846cad10c2d103e6c4c40de79ec"
+    },
+    {
+      "name": "inline-2.js",
+      "bytes": 325,
+      "sha256": "a0451a7d3bfafca7deb7f60b78f54c6f66bc654adb31833538f6bb7950c88c7b"
+    }
+  ],
+  "inlineStyles": [
+    {
+      "name": "style-1.css",
+      "bytes": 162182,
+      "id": null
+    },
+    {
+      "name": "style-2.css",
+      "bytes": 3026,
+      "id": "provider-consistency-styles"
+    },
+    {
+      "name": "style-3.css",
+      "bytes": 3552,
+      "id": "provider-intake-consistency-styles"
+    },
+    {
+      "name": "style-4.css",
+      "bytes": 1217,
+      "id": null
+    }
+  ],
+  "staticHandlers": 3,
+  "staticStyles": 1
+}

@@ -1,0 +1,77 @@
+/* GENERADO por scripts/tema-noche-generador.py a partir de las hojas reales del backoffice. No editar a mano: los ajustes van en backoffice-tema.css. Solo @media screen: PDF e impresión siguen en claro. */
+@media screen{
+:host([data-pz-theme="dark"]),:host([data-pz-theme="dark"]){--ui-surface-border:#152a52;--ui-surface-canvas:#102140;--ui-surface-white:#0f1e3b;--ui-focus-ink:#dae5f3;--ui-patient-tint:#122447;--ui-provider-tint:#3a271c}
+:host([data-pz-theme="dark"]) .pz-switch-track{background:#273a50}
+:host([data-pz-theme="dark"]) .pz-switch-track::after{background:var(--ui-surface-white,#0f1e3b)}
+:host([data-pz-theme="dark"]){--ink:#d9e4ec;--canvas:#102141;--card:#0f1e3b;--soft:#112344;--danger-soft:#112242}
+:host([data-pz-theme="dark"]) body[data-context="doctor"]{--soft:#37271d}
+:host([data-pz-theme="dark"]) input,:host([data-pz-theme="dark"]) select,:host([data-pz-theme="dark"]) textarea{background:#0f1e3b}
+:host([data-pz-theme="dark"]) label{color:#96a3ad}
+:host([data-pz-theme="dark"]) .skip-link{background:#0f1e3b}
+:host([data-pz-theme="dark"]) .app-header{background:#0f1e3b}
+:host([data-pz-theme="dark"]) .brand{color:#d6e0e8}
+:host([data-pz-theme="dark"]) .demo-badge{border:1px solid #6b6448;background:#102242;color:#e8dbbb}
+:host([data-pz-theme="dark"]) .demo-warning{background:#112243;border-bottom:1px solid #534e3d;color:#aaa085}
+:host([data-pz-theme="dark"]) .sidebar{background:#0f1e3b}
+:host([data-pz-theme="dark"]) .sidebar-note strong{color:#cbd2d7}
+:host([data-pz-theme="dark"]) .notice{border:1px solid #51665b;color:#c6dcd0;background:#112242}
+:host([data-pz-theme="dark"]) .notice.error{border-color:#62443f}
+:host([data-pz-theme="dark"]) .panel{background:#0f1e3b}
+:host([data-pz-theme="dark"]) .directory-summary{background:#0f203e}
+:host([data-pz-theme="dark"]) .contact-row{background:#0f1e3b}
+:host([data-pz-theme="dark"]) .avatar{background:#0f1e3b}
+:host([data-pz-theme="dark"]) .badge{background:#0f1e3b;color:#95a3ae}
+:host([data-pz-theme="dark"]) .badge.accent{border-color:color-mix(in srgb,var(--accent) 24%,#1d273a)}
+:host([data-pz-theme="dark"]) .badge.warning{background:#3a311c;color:#cf9934;border-color:#695c39}
+:host([data-pz-theme="dark"]) .badge.closed{background:#112243;color:#9ba1a7}
+:host([data-pz-theme="dark"]) .badge.danger{background:#112243;border-color:#5c413c}
+:host([data-pz-theme="dark"]) .inline-note{background:#0f203e}
+:host([data-pz-theme="dark"]) .timeline-row p{color:#96a2ac}
+:host([data-pz-theme="dark"]) .task-column h3{background:#102140}
+:host([data-pz-theme="dark"]) .task-column.overdue h3{background:#102140}
+:host([data-pz-theme="dark"]) .count-row{color:#97a4ae}
+:host([data-pz-theme="dark"]) .dashboard-note{background:#0f203e}
+:host([data-pz-theme="dark"]) .app-footer{background:#0f1e3b}
+:host([data-pz-theme="dark"]) dialog{background:#0f1e3b}
+:host([data-pz-theme="dark"]) .phone-guide{background:#0f203e}
+:host([data-pz-theme="dark"]) .public-photo-alert{border:1px solid #6a6043;background:#102242;color:#e7dabb}
+:host([data-pz-theme="dark"]) .task-contact-results .task-contact-result{background:var(--surface,#0f1e3b)}
+:host([data-pz-theme="dark"]) .task-contact-results .task-contact-result.is-selected{background:#122446}
+:host([data-pz-theme="dark"]) .task-contact-result.is-selected .task-contact-result-state{color:#cbf2e8}
+:host([data-pz-theme="dark"]) .contact-pagination{border-top:1px solid var(--line,#2a3a56)}
+:host([data-pz-theme="dark"]) .contact-pagination p{color:var(--muted,#cfd3d1)}
+:host([data-pz-theme="dark"]) .kanban-page-status{color:var(--muted,#cfd3d1)}
+:host([data-pz-theme="dark"]) .role-readonly-notice{border:1px solid var(--line,#2a3a56);background:var(--surface,#0f1e3b);color:var(--muted,#cfd3d1)}
+:host([data-pz-theme="dark"]) .crm-campaign-tools,:host([data-pz-theme="dark"]) .crm-campaign-fold{background:#0f1e3b;color:#97a3b4}
+:host([data-pz-theme="dark"]) .crm-campaign-pick{color:#e3ebfb}
+:host([data-pz-theme="dark"]) .crm-contact-line{border-bottom:1px solid #26344d}
+:host([data-pz-theme="dark"]) .crm-campaign-fold summary{color:#e3ebfb}
+:host([data-pz-theme="dark"]) .crm-campaign-preview{background:#0f1e3b}
+:host([data-pz-theme="dark"]) .crm-surface{--crm-accent-ink:#10b3c3}
+:host([data-pz-theme="dark"]) .crm-surface[data-context="doctor"]{--crm-accent-ink:#eec7b4;--crm-selection-line:#6a493a}
+:host([data-pz-theme="dark"]) .crm-surface :is(button, .button-link).primary{color:#030A18}
+:host([data-pz-theme="dark"]) .crm-surface :is(button, .button-link):not(:disabled):hover{background:#112242}
+:host([data-pz-theme="dark"]) .crm-surface .demo-warning{border:1px solid #5c533e;background:#38331d;color:#e1d6c1}
+:host([data-pz-theme="dark"]) .crm-surface .directory-filters{background:#0f1f3d}
+:host([data-pz-theme="dark"]) .crm-surface :is(.inline-note, .dashboard-note, .phone-guide){background:#0f1f3d}
+:host([data-pz-theme="dark"]) .crm-surface .badge{background:#102242;color:#c9d0d9}
+:host([data-pz-theme="dark"]) .crm-surface .badge.warning{background:#38331d;border-color:#7f6639;color:#f7c8ab}
+:host([data-pz-theme="dark"]) .crm-surface .badge.danger{border-color:#603030;color:#f1b1b1}
+:host([data-pz-theme="dark"]) .crm-surface .notice.error{border-color:#603030;color:#f1b1b1}
+:host([data-pz-theme="dark"]) .crm-surface .task-column.overdue h3{background:#102141;color:#f1b1b1}
+:host([data-pz-theme="dark"]) .crm-surface .analytics-pending-item.is-overdue{background:#112243;border-color:#613c29}
+:host([data-pz-theme="dark"]) .crm-surface .analytics-pending-item.is-overdue dd{color:#eec7b4}
+:host([data-pz-theme="dark"]) .crm-surface .kanban-next.overdue time{color:#f1b1b1}
+:host([data-pz-theme="dark"]) .crm-surface .public-photo-alert{border-color:#6a5c40;background:#102242;color:#e7d8bb}
+:host([data-pz-theme="dark"]) .crm-surface .invitation-email-frame{background:#102242}
+:host([data-pz-theme="dark"]) .crm-surface .email-plain-preview pre{background:var(--surface-soft,#102242)}
+:host([data-pz-theme="dark"]) .crm-surface .task-cal-day.is-today{border-color:var(--crm-selection-line,#44676a);background:#112242}
+:host([data-pz-theme="dark"]) .crm-surface .task-cal-item{background:#102140}
+:host([data-pz-theme="dark"]) .crm-surface .task-cal-item.is-overdue{background:#102140;border-color:#5f382e}
+:host([data-pz-theme="dark"]) .crm-surface .crm-campaign-tools,:host([data-pz-theme="dark"]) .crm-surface .crm-campaign-fold{background:#0f1e3b}
+:host([data-pz-theme="dark"]) .crm-surface .crm-campaign-pick{color:var(--navy,#e3ebfb)}
+:host([data-pz-theme="dark"]) .crm-surface .crm-contact-line{border-bottom:1px solid var(--line2,#26344d)}
+:host([data-pz-theme="dark"]) .crm-surface .crm-campaign-fold summary{color:var(--navy,#e3ebfb)}
+:host([data-pz-theme="dark"]) .crm-surface .crm-campaign-preview{background:#0f1e3b}
+:host([data-pz-theme="dark"]) .crm-surface .role-readonly-notice{background:var(--ui-surface-white,#0f1e3b)}
+}

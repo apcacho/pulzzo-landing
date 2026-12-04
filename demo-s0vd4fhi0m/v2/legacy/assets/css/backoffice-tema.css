@@ -1,0 +1,52 @@
+/* v72.5.16: el selector Día / Noche vive en el menú del nombre/rol de la barra superior.
+   El modo día es el predeterminado y no se toca. El modo noche solo existe en pantalla
+   (@media screen): PDF e impresión siguen en claro. Peso de fuente máximo 600. */
+
+.pz-sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.pz-account{position:relative;display:inline-flex;align-items:stretch;flex:none}
+.pz-account-btn{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pz-account-caret{flex:none}
+.pz-account-btn[aria-expanded="true"] .pz-account-caret{transform:rotate(180deg)}
+.pz-account-btn:focus-visible{outline:2px solid var(--aqua,#20C7D4);outline-offset:2px}
+.pz-account-panel{position:absolute;top:calc(100% + 6px);right:0;z-index:80;min-width:168px;padding:6px;border:1px solid var(--line,#D7E1EE);border-radius:12px;background:#fff;color:var(--navy,#07142F);box-shadow:var(--ui-surface-shadow,none)}
+.pz-account-heading{margin:4px 8px 6px;color:var(--muted,#64748B);font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;line-height:1.3}
+.pz-theme-item{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:var(--navy,#07142F);font:inherit;font-size:14px;font-weight:600;line-height:1.3;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pz-theme-item:hover,.pz-theme-item:focus-visible{background:#F1F5F9}
+.pz-theme-item:focus-visible{outline:2px solid var(--aqua,#20C7D4);outline-offset:-2px}
+.pz-theme-item[aria-checked="true"]{background:transparent;color:inherit}
+.pz-theme-icon{flex:none}
+.pz-theme-item span{flex:1}
+.pz-theme-check{flex:none;visibility:hidden;font-weight:600;color:var(--aqua,#20C7D4);font-size:12px}
+.pz-theme-item[aria-checked="true"] .pz-theme-check{visibility:visible}
+@media(max-width:520px){
+  .top-actions .pz-account,.top-actions .pz-account-btn{display:inline-flex!important}
+}
+
+/* ---- Modo noche (solo en pantalla) ---- */
+@media screen{
+html[data-pz-theme="dark"]{
+  color-scheme:dark;
+  --pz-night-base:#07142F;
+  --bg:#07142F;
+  --white:#0D1F3F;
+  --navy:#EAF0F8;
+  --slate:#D5DEEB;
+  --muted:#A9B8CD;
+  --line:#2B3F63;
+  --line2:#1E3052;
+  --aqua-bg:#0C3A47;--coral-s:#3B2622;--green-bg:#0F3B2C;--amber-bg:#3D300F;--red-bg:#451C25;--blue-bg:#15325F;
+  --ui-surface-canvas:#07142F;--ui-surface-white:#0D1F3F;--ui-surface-border:#2B3F63;
+}
+html[data-pz-theme="dark"]{background-color:#07142F}
+html[data-pz-theme="dark"] body{background:var(--bg);color:var(--navy)}
+html[data-pz-theme="dark"] body.backoffice-typography{--bo-control-ink:#EAF0F8;--bo-control-light:#0C3A47;--bo-control-line:#2E6B72;--bo-control-focus:#F5F8FC}
+html[data-pz-theme="dark"] .app{background:var(--bg)}
+html[data-pz-theme="dark"] aside[aria-label="Estado de revisión"]{background:#0D1F3F!important;color:#D5DEEB!important;border-color:#2B3F63!important}
+html[data-pz-theme="dark"] .pz-account-panel{background:#0D1F3F;border-color:#2B3F63;color:#EAF0F8;box-shadow:var(--ui-surface-shadow,none)}
+html[data-pz-theme="dark"] .pz-account-heading{color:#A9B8CD}
+html[data-pz-theme="dark"] .pz-theme-item{color:#EAF0F8}
+html[data-pz-theme="dark"] .pz-theme-item:hover,html[data-pz-theme="dark"] .pz-theme-item:focus-visible{background:#1E3052}
+html[data-pz-theme="dark"] .pz-theme-item[aria-checked="true"]{background:transparent;color:#EAF0F8}
+html[data-pz-theme="dark"] .pz-theme-check{color:#20C7D4}
+}
+

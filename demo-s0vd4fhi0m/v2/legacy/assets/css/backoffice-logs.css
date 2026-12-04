@@ -1,0 +1,57 @@
+/* v72.5.18: vista Logs (solo lectura). Pesos ≤600. Sombra solo la aprobada. */
+#logs{padding:0}
+#logs .pz-logs-toolbar{
+  display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;
+  margin:0 0 14px;padding:14px 16px;border-radius:10px;
+  background:var(--ui-surface,#fff);
+  box-shadow:0 1px 3px rgba(7,20,47,.06), 0 1px 2px rgba(7,20,47,.04);
+}
+#logs .pz-logs-field{display:flex;flex-direction:column;gap:4px;min-width:min(100%,160px);flex:1 1 160px}
+#logs .pz-logs-field label{
+  font-size:12px;font-weight:600;letter-spacing:.01em;color:var(--ui-muted,#64748B);
+}
+#logs .pz-logs-field select,
+#logs .pz-logs-field input[type="date"]{
+  min-height:44px;padding:8px 10px;border:1px solid var(--ui-border,#E2E8F0);
+  border-radius:8px;background:var(--ui-surface,#fff);color:inherit;
+  font:inherit;font-weight:500;
+}
+#logs .pz-logs-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
+#logs .pz-logs-actions .btn,
+#logs #pzLogsExport{
+  min-height:44px;min-width:44px;font-weight:600;
+}
+#logs .pz-logs-meta{font-size:13px;color:var(--ui-muted,#64748B);margin:0 0 10px}
+#logs .pz-logs-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px;
+  background:var(--ui-surface,#fff);
+  box-shadow:0 1px 3px rgba(7,20,47,.06), 0 1px 2px rgba(7,20,47,.04);
+}
+#logs .pz-logs-table{width:100%;border-collapse:collapse;font-size:13px}
+#logs .pz-logs-table th,#logs .pz-logs-table td{
+  padding:10px 12px;text-align:left;vertical-align:top;
+  border-bottom:1px solid var(--ui-border,#E2E8F0);
+  overflow-wrap:break-word;word-break:normal;
+}
+#logs .pz-logs-table th{font-weight:600;color:var(--ui-muted,#64748B);white-space:nowrap}
+#logs .pz-logs-table td.pz-logs-when{white-space:nowrap;font-variant-numeric:tabular-nums}
+#logs .pz-logs-pair{display:block}
+#logs .pz-logs-pair .pz-logs-arrow{color:var(--ui-muted,#64748B);padding:0 4px}
+#logs .pz-logs-empty{padding:24px 16px;color:var(--ui-muted,#64748B);text-align:center}
+
+@media screen{
+  html[data-pz-theme="dark"] #logs .pz-logs-toolbar,
+  html[data-pz-theme="dark"] #logs .pz-logs-wrap{
+    background:#0B1A3A;
+    box-shadow:0 1px 3px rgba(7,20,47,.06), 0 1px 2px rgba(7,20,47,.04);
+  }
+  html[data-pz-theme="dark"] #logs .pz-logs-field label,
+  html[data-pz-theme="dark"] #logs .pz-logs-meta,
+  html[data-pz-theme="dark"] #logs .pz-logs-table th,
+  html[data-pz-theme="dark"] #logs .pz-logs-empty{color:#94A3B8}
+  html[data-pz-theme="dark"] #logs .pz-logs-field select,
+  html[data-pz-theme="dark"] #logs .pz-logs-field input[type="date"]{
+    background:#07142F;border-color:#1E3A5F;color:#E2E8F0;
+  }
+  html[data-pz-theme="dark"] #logs .pz-logs-table th,
+  html[data-pz-theme="dark"] #logs .pz-logs-table td{border-bottom-color:#1E3A5F}
+}

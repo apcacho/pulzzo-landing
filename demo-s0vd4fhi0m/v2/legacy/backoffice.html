@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="robots" content="noindex,nofollow">
+  <script src="./bridge.js"></script>
+<link rel="stylesheet" href="assets/css/flat-design-tokens.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07142F">
+
+<title>Administración operativa | Pulzzo</title>
+<link rel="stylesheet" href="./style-1.css">
+
+  <link rel="icon" type="image/png" href="./assets/favicon/favicon-v1337.png">
+  <link rel="shortcut icon" type="image/png" href="./assets/favicon/favicon-v1337.png">
+  <link rel="apple-touch-icon" href="./assets/favicon/apple-touch-icon-v1337.png">
+
+
+<link rel="stylesheet" href="./style-2.css" id="provider-consistency-styles">
+<link rel="stylesheet" href="./style-3.css" id="provider-intake-consistency-styles">
+<link rel="stylesheet" href="./style-4.css">
+<link rel="stylesheet" href="assets/css/backoffice-responsive.css">
+<link rel="stylesheet" href="assets/css/backoffice-refinement.css">
+<link rel="stylesheet" href="assets/css/backoffice-work-queues.css">
+<link rel="stylesheet" href="assets/css/auth-headings.css">
+<link rel="stylesheet" href="assets/css/backoffice-sidebar.css">
+<link rel="stylesheet" href="assets/css/backoffice-portfolio-polish.css">
+<link rel="stylesheet" href="assets/css/crm-office.css">
+<link rel="stylesheet" href="assets/css/backoffice-crm.css">
+<link rel="stylesheet" href="assets/css/doctor-publication-backoffice.css">
+<link rel="stylesheet" href="assets/css/backoffice-insights.css">
+<link rel="stylesheet" href="assets/css/backoffice-tablas-v722.css">
+<link rel="stylesheet" href="assets/css/backoffice-resumen-v723.css">
+<link rel="stylesheet" href="assets/css/backoffice-tema-noche.css">
+<link rel="stylesheet" href="assets/css/backoffice-tema.css">
+<link rel="stylesheet" href="assets/css/backoffice-tablero-v72515.css">
+<link rel="stylesheet" href="assets/css/backoffice-pulido-v72517.css">
+<link rel="stylesheet" href="assets/css/backoffice-logs.css">
+<link rel="stylesheet" href="assets/css/backoffice-pulido-v72520.css">
+<link rel="stylesheet" href="assets/css/backoffice-pulido-v72522.css">
+<script src="assets/js/backoffice-tema.js"></script>
+
+</head>
+<body class="backoffice-typography">
+
+
+<div id="loginView" class="login-shell">
+  <div class="login-top-logo" aria-label="Pulzzo">
+    <picture>
+      <source srcset="assets/images/logo-pulzzo.webp" type="image/webp">
+      <img src="assets/images/logo-pulzzo.png" alt="Pulzzo">
+    </picture>
+  </div>
+
+  <section class="login-card">
+    <span class="eyebrow">Backoffice</span>
+    <h2>Iniciar sesión</h2>
+    <p id="crmLoginHint" class="crm-entry-note" hidden>Entra como KAM para trabajar tu cartera, como Líder KAM para consultar todas las carteras o como Admin para administrar. El acceso se guarda en este navegador; no es autenticación real.</p>
+    <div class="field"><label>Correo interno Pulzzo</label><input id="loginEmail" value="admin@pulzzo.mx" autocomplete="off"></div>
+    <div class="field"><label>Contraseña</label><input id="loginPass" type="password" value="pulzzo-demo"></div>
+    <button class="btn btn-primary btn-full" id="loginBtn">Iniciar sesión</button>
+    <p id="loginMessage" role="status" aria-live="polite"></p>
+    <button type="button" class="btn btn-secondary btn-full" id="recoverAccessBtn">Recuperar acceso</button>
+    <p id="recoverAccessHelp" class="crm-entry-note" hidden>Esta pantalla no envía correos ni restablece una contraseña real. Si olvidaste el acceso de prueba, pide al Admin una nueva invitación. Tus datos se conservan; no se borra nada.</p>
+    <div class="demo-users" id="demoUsers"></div>
+  </section>
+</div>
+
+<div id="appView" class="app hidden">
+  <button class="sidebar-shade" id="sidebarShade" tabindex="-1" aria-label="Cerrar menú" data-pz-onclick="setSidebarOpen(false, true)"></button>
+  <aside id="sidebar" class="sidebar" aria-label="Navegación de administración">
+    <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-controls="sidebar" aria-expanded="true" aria-label="Contraer menú lateral"><span aria-hidden="true">‹</span></button>
+    <button class="sidebar-close" id="sidebarClose" aria-label="Cerrar menú" data-pz-onclick="setSidebarOpen(false, true)">×</button>
+    <button type="button" class="side-brand" id="sideBrandHome" aria-label="Ir a Inicio" data-pz-onclick="setView('dashboard')">
+      <picture>
+        <source srcset="assets/images/logo-pulzzo.webp" type="image/webp">
+        <img src="assets/images/logo-pulzzo.png" alt="" class="brand-symbol">
+      </picture>
+      <span class="brand-word">pulzzo</span>
+    </button>
+    <span class="internal-pill">Administración operativa</span>
+    <nav class="nav" id="nav" aria-label="Secciones de administración"></nav>
+    <div class="side-footer">
+      <div class="user-card"><strong id="sideUser">Administrador</strong><span id="sideRole">Administrador</span><span id="sideEmail">admin@pulzzo.mx</span></div>
+      <button class="btn btn-secondary btn-full" id="logoutBtn" aria-label="Cerrar sesión"><span class="sidebar-logout-icon" aria-hidden="true">↪</span><span class="sidebar-label">Cerrar sesión</span></button>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <button class="btn btn-soft mobile-menu" id="mobileMenu" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false">☰</button>
+      <div><h1 id="pageTitle">Resumen Pulzzo</h1><p id="pageSub">Resumen ejecutivo operativo de Pulzzo.</p></div>
+      <div class="top-actions"><div class="pz-avisos" id="pzAvisosMenu">
+        <button type="button" class="pz-avisos-btn" id="pzAvisosBtn" aria-label="Avisos" aria-haspopup="menu" aria-expanded="false" aria-controls="pzAvisosPanel">
+          <svg class="pz-avisos-icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 17.5H6.5a1 1 0 0 1-.87-1.5 7 7 0 0 0 1.12-3.8V10a5.25 5.25 0 0 1 10.5 0v2.2c0 1.33.4 2.63 1.12 3.8a1 1 0 0 1-.87 1.5Z"/><path d="M10 17.5v.7a2 2 0 0 0 4 0v-.7"/></svg>
+          <span class="pz-avisos-badge" id="pzAvisosBadge" hidden></span>
+        </button>
+        <div class="pz-avisos-panel" id="pzAvisosPanel" role="menu" hidden aria-labelledby="pzAvisosBtn"></div>
+      </div><div class="pz-account" id="pzAccountMenu"><button type="button" class="role-badge pz-account-btn" id="pzAccountBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="pzAccountPanel"><span id="roleBadge">Administrador</span><svg class="pz-account-caret" aria-hidden="true" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button><div class="pz-account-panel" id="pzAccountPanel" role="menu" hidden aria-labelledby="pzAccountBtn"><p class="pz-account-heading" id="pzThemeGroupLabel">Tema</p><div role="group" aria-labelledby="pzThemeGroupLabel"><button type="button" class="pz-theme-item" role="menuitemradio" data-pz-theme-choice="light" aria-checked="true"><svg class="pz-theme-icon" aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="2.6"/><path d="M8 1.6v1.6M8 12.8v1.6M1.6 8h1.6M12.8 8h1.6M3.3 3.3l1.1 1.1M11.6 11.6l1.1 1.1M3.3 12.7l1.1-1.1M11.6 4.4l1.1-1.1"/></svg><span>Día</span><span class="pz-theme-check" aria-hidden="true">✓</span></button><button type="button" class="pz-theme-item" role="menuitemradio" data-pz-theme-choice="dark" aria-checked="false"><svg class="pz-theme-icon" aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12.6 10.2A5.3 5.3 0 0 1 6.3 3.4 5.4 5.4 0 1 0 12.6 10.2Z"/></svg><span>Noche</span><span class="pz-theme-check" aria-hidden="true">✓</span></button></div><span id="pzThemeStatus" class="pz-sr-only" role="status" aria-live="polite"></span></div></div></div>
+    </header>
+    <div class="content">
+      <section id="dashboard" class="view active"></section>
+      <section id="crm" class="view" aria-label="CRM"></section>
+      <section id="patients" class="view"></section>
+      <section id="patientProfiles" class="view"></section>
+      <section id="providerRequests" class="view"></section>
+      <section id="providers" class="view"></section>
+      <section id="documents" class="view"></section>
+      <section id="corrections" class="view"></section>
+      <section id="offers" class="view"></section>
+      <section id="history" class="view"></section>
+      <section id="portfolio" class="view"></section>
+      <section id="settings" class="view"></section>
+      <section id="logs" class="view" aria-label="Logs"></section>
+    </div>
+  </main>
+</div>
+
+<div id="modalBackdrop" class="modal-backdrop"><div class="modal" id="modal"></div></div>
+<div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<script src="assets/js/pulzzo-phone.js"></script>
+<script src="assets/js/pulzzo-money-core.js"></script>
+<script src="assets/js/staff-access.js"></script>
+<script src="assets/js/backoffice-audit-diff.js"></script>
+<script src="assets/js/backoffice-inicio-v72520.js"></script>
+<script src="./inline-1.js"></script>
+<script src="assets/js/doctor-publication-context.js"></script>
+<script src="assets/js/doctor-publication.js"></script>
+<script src="assets/js/doctor-publication-backoffice.js"></script>
+<script src="assets/js/staff-admin-ui.js"></script>
+<script src="assets/js/backoffice-configuration.js"></script>
+<script src="assets/js/backoffice-portfolio.js"></script>
+<script src="assets/js/backoffice-portfolio-payment.js"></script>
+<script src="assets/js/pulzzo-v1.js"></script>
+<script src="assets/js/backoffice-cartera-fase1.js"></script>
+<script src="assets/js/backoffice-cartera-cobranza.js"></script>
+<script src="assets/js/backoffice-casos-prueba-data.js"></script>
+<script src="assets/js/backoffice-casos-prueba.js"></script>
+<script src="assets/js/backoffice-modo-pruebas.js"></script>
+<script src="assets/js/backoffice-reglas-v71.js"></script>
+<script src="assets/js/payment-frequency.js"></script>
+<script src="assets/js/backoffice-frecuencia-v711.js"></script>
+<script src="assets/pulzzo-demo-bridge.js"></script>
+<div id="sidebarTooltip" class="sidebar-tooltip" role="tooltip" hidden></div>
+<script src="assets/js/backoffice-sidebar.js"></script>
+<script src="assets/js/demo-servicing.js"></script>
+<script src="assets/js/crm-demo-store.js"></script>
+<script src="assets/js/patient-demo.js"></script>
+<script src="assets/js/crm-demo-corrections.js"></script>
+<script src="assets/js/crm-demo-evidence.js"></script>
+<script src="assets/js/profile-change-requests.js"></script><script src="assets/js/profile-change-ui.js"></script><script src="assets/js/crm-office-adapter.js"></script>
+<script src="assets/js/crm-demo-office.js"></script>
+<script src="assets/js/crm-assisted.js"></script>
+<script src="assets/js/crm-onboarding-session.js"></script>
+<script src="assets/js/crm-demo-template.js"></script>
+<script src="assets/js/crm-demo-embed.js"></script>
+<script src="assets/js/crm-demo-analytics.js"></script>
+<script src="assets/js/crm-invitation-email.js"></script>
+<script src="assets/js/crm-demo-ui.js"></script>
+<script src="assets/js/backoffice-crm.js"></script>
+<script src="assets/js/crm-document-preview.js"></script>
+<script src="assets/js/backoffice-insights.js"></script>
+<script src="assets/js/backoffice-crm-cobranza.js"></script>
+<script src="assets/js/backoffice-usuarios-v72.js"></script>
+<script src="assets/js/date-input-mx.js"></script>
+<script src="assets/js/backoffice-transferencias.js"></script>
+<script src="assets/js/backoffice-datos-ejemplo.js"></script>
+<script src="assets/js/backoffice-logs.js"></script>
+<script src="assets/js/backoffice-pulido-v72520.js"></script>
+<script src="assets/js/backoffice-pulido-v72522.js"></script>
+<script src="assets/js/pulzzo-backend-adapter.js"></script>
+<script src="./inline-2.js"></script>
+<aside aria-label="Estado de revisión" data-pz-style-static="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.25</aside></body>
+</html>

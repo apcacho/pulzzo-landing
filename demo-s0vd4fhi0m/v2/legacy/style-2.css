@@ -1,0 +1,38 @@
+
+/* Authorized doctor/clinic presentation only; reuse patient directory/detail structure. */
+#providers .provider-filter-row{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:12px}
+#providers .provider-filter-row input,#providers .provider-filter-row select{width:100%;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px;color:var(--navy)}
+#providers .provider-filter-row :focus-visible,#providers button:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
+#providers .provider-identity,#providers .patient-request-count{background:var(--coral-s);border:1px solid rgba(255,138,91,.4);color:#9A431D}
+#providers .patient-back-link{color:#9A431D}
+#providers .btn-primary,#providers .patient-profile-tabbar .tab.active{background:var(--coral);color:var(--navy)}
+#providers .btn-primary:hover{background:#FFAD8A}
+#providers .btn-secondary{border-color:rgba(255,138,91,.5)}
+#providers .btn-secondary:hover{background:var(--coral-s);border-color:var(--coral)}
+#providers .patient-profile-view-btn{background:var(--coral-s)!important;border-color:var(--coral)!important}
+#providers .patient-profile-view-btn:hover{background:#FFE2D4!important}
+#providers .provider-row:hover{background:#FFFAF7;border-color:rgba(255,138,91,.5)}
+#providers .provider-approve{background:var(--green-bg);border:1px solid var(--green);color:#166534}
+#providers .provider-approve:hover{background:#BBF7D0}
+#providers .patient-profile-kpis .mini,#providers .info{min-width:0;overflow-wrap:anywhere}
+#providers .patient-profile-identity,#providers .patient-profile-detail-header,#providers .patient-profile-hero{min-width:0}
+#providers .patient-profile-kpis .mini strong{white-space:normal;overflow-wrap:anywhere}
+#providers .patient-profile-name-line{flex-wrap:wrap}
+#providers .patient-profile-tabbar{max-width:100%;overflow-x:auto}
+#providers .action-bar,#providers .doc-actions{display:flex;flex-wrap:wrap;gap:8px}
+#providers .doc-card{min-width:0;overflow-wrap:anywhere}
+#providers .doc-card>div{min-width:0}
+#providers .doc-actions .btn{white-space:normal}
+#providers .tab-body{min-width:0}
+#providers .event::before{background:var(--coral);box-shadow:var(--ui-surface-shadow,none)}
+.nav-btn[data-id="providers"].active{background:rgba(255,138,91,.14);color:#FFD9C7;border:1px solid rgba(255,138,91,.35)}
+@media(max-width:1100px){#providers .patient-profile-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+  #providers .provider-filter-row,#providers .patient-profile-kpis,#providers .info-grid{grid-template-columns:minmax(0,1fr)}
+  #providers .patient-profile-hero-top,#providers .doc-card{display:flex;flex-direction:column;align-items:stretch}
+  #providers .patient-detail-panel{padding:16px}
+  #providers .patient-profile-hero{padding:16px}
+  #providers .action-bar .btn{white-space:normal;min-height:44px}
+  #providers .patient-profile-actions{align-items:stretch}
+  #providers .patient-profile-view-btn{width:100%}
+}
