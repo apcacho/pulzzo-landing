@@ -89,7 +89,9 @@
     record.application.referencesSaved=!!record.application.referencesSaved&&completeReferences(record.references);
     record.application.identityDone=!!record.application.identityDone&&hasEvidence(object(record.application.identity));
     record.application.documentsDone=false;
-    db.patients.push(record);return record;
+    db.patients.push(record);
+    if(typeof v72525StampNewCredit==='function')v72525StampNewCredit(record);
+    return record;
   }
   function makeReply(record){
     if(!record?.demoBridge)throw Error('Selecciona el caso importado del paciente demo.');

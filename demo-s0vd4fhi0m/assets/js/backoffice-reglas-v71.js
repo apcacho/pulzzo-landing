@@ -528,5 +528,233 @@ function v71Boot(){
  v71WrapRetroPayment();
 }
 v71Boot();
+
+/* v72.5.25 (ítems 5 y 6, PIP-23). Solo créditos nuevos con moneyRulesVersion = 'v72.5.25'.
+   No cambia el cálculo de créditos sin esa bandera. */
+var V72525_RULES='v72.5.25';
+var V72525_NOTE='Tu tabla final se calcula con la fecha en que se deposita el crédito. Puede variar unos pesos.';
+function v72525RulesVersion(p){
+ if(!p)return '';
+ return String(p.moneyRulesVersion||(p.application&&p.application.moneyRulesVersion)||(p.offer&&p.offer.moneyRulesVersion)||'');
+}
+function v72525IsNewRules(p){return v72525RulesVersion(p)===V72525_RULES;}
+function v72525StampNewCredit(p){
+ if(!p||v72525IsNewRules(p))return p;
+ const signed=p.contract&&p.contract.signedAt||p.application&&(p.application.signedAt||p.application.contractSignedAt||p.application.dispersionDate||p.application.disbursedAt);
+ const hasSchedule=Array.isArray(p.paymentSchedule)&&p.paymentSchedule.length;
+ const hasPayments=Array.isArray(p.payments)&&p.payments.length;
+ if(signed||hasSchedule||hasPayments)return p;
+ p.moneyRulesVersion=V72525_RULES;
+ const a=p.application||(p.application={});
+ a.moneyRulesVersion=V72525_RULES;
+ if(p.offer)p.offer.moneyRulesVersion=V72525_RULES;
+ return p;
+}
+function v72525DispersionDate(p){
+ const a=p&&p.application||{};
+ return v71Date(a.dispersionDate||a.disbursedAt||a.dispersedAt||'');
+}
+function v72525CapitalEvents(p,row){
+ const events=[];
+ for(const m of (Array.isArray(p.payments)?p.payments:[])){
+  const md=v71Date(m&&(m.effectiveDate||m.date));
+  for(const a of (m&&Array.isArray(m.allocations)?m.allocations:[])){
+   if(!a||a.rowId!==row.id||a.concept!=='capital')continue;
+   if(md)events.push({date:md,amount:v71Num(a.amount)});
+  }
+ }
+ return events;
+}
+function v72525RateCuts(p,from,to){
+ const cuts=[from];
+ try{
+  if(typeof configRead==='function'){
+   for(const v of (configRead().versions||[])){
+    const d=v71Date(v&&v.effectiveDate);
+    if(d>from&&d<to&&typeof configVersionApplies==='function'&&configVersionApplies(v,p,d))cuts.push(d);
+   }
+  }
+ }catch(error){}
+ cuts.push(to);
+ return cuts.filter((d,i,a)=>a.indexOf(d)===i).sort();
+}
+// Generaliza v71RetroMoraRaw: parte el tramo en abonos y en cambios de tasa vigentes.
+function v72525MoraRaw(p,row,events,from,to){
+ const capNow=v71RowCapitalPending(row);let raw=0;
+ const cuts=[...v72525RateCuts(p,from,to),...events.map(e=>e.date).filter(d=>d>from&&d<to)].filter((d,i,a)=>a.indexOf(d)===i).sort();
+ for(let i=0;i<cuts.length-1;i++){
+  const a=cuts[i],b=cuts[i+1];
+  const cap=capNow+events.filter(e=>e.date>a).reduce((t,e)=>t+e.amount,0);
+  const annual=v71MoraRate(p,a).annual;
+  raw+=cap*annual/360*Math.max(v71Days(a,b),0);
+ }
+ return Math.round(raw*1e6)/1e6;
+}
+function v72525AccrueCredit(p,date){
+ if(!v71Eligible(p))return {changed:false,delta:0};
+ const app=p.application||(p.application={}),asOf=v71Date(date||v71AccrualDate());
+ const state=app.v71MoraAccrual||(app.v71MoraAccrual={}),freeze=v71Date(app.preventiveMoraFreezeUntil);
+ let changed=false,delta=0;
+ for(const row of p.paymentSchedule){
+  if(!row||!row.id)continue;
+  const due=v71RowDue(row);if(!due||due>=asOf)continue;
+  const st=state[row.id]||{raw:0,booked:0,bookedIva:0,through:''};
+  const from=[due,freeze].filter(Boolean).sort().pop();
+  if(v71RowClosed(row)||v71RowCapitalPending(row)<=0){if(st.through!==asOf&&from<asOf){st.through=asOf;state[row.id]=st;changed=true;}continue;}
+  if(!(from<asOf))continue;
+  const events=v72525CapitalEvents(p,row);
+  const raw=v72525MoraRaw(p,row,events,from,asOf);
+  const factor=v71MoraIvaFactor(v71Rules(p,due));
+  const booked=v71Round(raw),bookedIva=v71Round(booked*factor);
+  const dMora=v71Round(booked-v71Num(st.booked)),dIva=v71Round(bookedIva-v71Num(st.bookedIva));
+  st.raw=raw;st.through=asOf;st.booked=booked;st.bookedIva=bookedIva;st.label=v71MoraLabel(p,from);state[row.id]=st;changed=true;
+  if(dMora||dIva){
+   const nextM=v71Round(v71Num(row.moratory)+dMora),nextI=v71Round(v71Num(row.moratoryIva)+dIva);
+   if(nextM<-0.004||nextI<-0.004)continue;
+   row.moratory=nextM;row.interesMora=row.moratory;
+   row.moratoryIva=nextI;row.ivaMora=row.moratoryIva;
+   row.totalPayment=v71Round(v71Num(row.totalPayment)+dMora+dIva);
+   row.v71MoraLabel=st.label;
+   if(typeof dispersionRecalculateRowTotals==='function')dispersionRecalculateRowTotals(row);
+   delta=v71Round(delta+dMora+dIva);
+  }
+ }
+ return {changed,delta};
+}
+function v72525WrapAccrual(){
+ if(typeof v71AccrueCredit!=='function'||v71AccrueCredit.__v72525)return;
+ const original=v71AccrueCredit;
+ v71AccrueCredit=function(p,date){
+  if(v72525IsNewRules(p))return v72525AccrueCredit(p,date);
+  return original.apply(this,arguments);
+ };
+ v71AccrueCredit.__v72525=true;
+}
+function v72525EstimatedRows(p){
+ try{
+  if(typeof dispersionBuildSchedule!=='function')return [];
+  const candidate=JSON.parse(JSON.stringify(p));
+  candidate.application={...(candidate.application||{}),contractSigned:true};
+  candidate.contract={...(candidate.contract||{}),signedAt:(candidate.contract&&candidate.contract.signedAt)||(candidate.application&&candidate.application.signedAt)||dispersionBusinessDateMX()};
+  candidate.paymentSchedule=[];
+  const rows=dispersionBuildSchedule(candidate);
+  return Array.isArray(rows)?rows:[];
+ }catch(error){return [];}
+}
+function v72525EstimatedTableHtml(p){
+ if(!v72525IsNewRules(p))return '';
+ const rows=v72525EstimatedRows(p);
+ const body=rows.map(r=>`<tr><td>${v71Esc(r.number||'')}</td><td>${v71Esc(v71Dmy(r.dueDate||r.currentDueDate))}</td><td>${v71Money(r.payment||r.totalPayment||0)}</td></tr>`).join('');
+ return `<div class="v72525-estimated" data-v72525-estimated><h4>Tabla de amortización estimada</h4><p class="cfg-helper">${v71Esc(V72525_NOTE)}</p>${rows.length?`<table class="amortization-table"><thead><tr><th>#</th><th>Fecha</th><th>Pago</th></tr></thead><tbody>${body}</tbody></table>`:'<p class="cfg-helper">La tabla estimada se muestra cuando la oferta tiene monto, plazo y calendario.</p>'}</div>`;
+}
+function v72525ScheduleBannerHtml(p){
+ if(!v72525IsNewRules(p))return '';
+ if(p.offer&&p.offer.finalScheduleFrozen)return '<div class="payment-prepay-note" data-v72525-final>Tabla final congelada con la fecha real de dispersión. Es la tabla que se cobra.</div>';
+ return `<div class="payment-prepay-note" data-v72525-estimated><strong>estimada</strong> · ${v71Esc(V72525_NOTE)}</div>`;
+}
+function v72525WrapOfferPreview(){
+ if(typeof renderOfferClientPreview!=='function'||renderOfferClientPreview.__v72525)return;
+ const original=renderOfferClientPreview;
+ renderOfferClientPreview=function(p,o,procedures){
+  const html=original.apply(this,arguments);
+  const extra=v72525EstimatedTableHtml(p);
+  if(!extra)return html;
+  const idx=html.lastIndexOf('</div>');
+  if(idx<0)return html+extra;
+  return html.slice(0,idx)+extra+html.slice(idx);
+ };
+ renderOfferClientPreview.__v72525=true;
+}
+function v72525LogSimulatedSend(p,date){
+ const who=(typeof session!=='undefined'&&session&&(session.email||session.label))||'sistema-demo';
+ const comment=`Envío simulado al paciente de la tabla final congelada. Folio ${p.id}. Fecha de dispersión ${v71Dmy(date)}. Sin envío real. Registrado por ${who}.`;
+ // Sin persist(): la dispersión todavía no confirma el guardado y un persist intermedio la revierte.
+ const ev={at:typeof now==='function'?now():new Date().toISOString(),createdAt:new Date().toISOString(),user:who,action:'Envío simulado de tabla final',entity:p.id,comment,simulated:true};
+ if(!Array.isArray(p.timeline))p.timeline=[];
+ p.timeline.unshift(ev);
+ if(typeof db!=='undefined'&&db){if(!Array.isArray(db.audit))db.audit=[];db.audit.unshift({...ev,entityKind:'patient'});}
+}
+function v72525FreezeFinalSchedule(p){
+ if(!v72525IsNewRules(p))return false;
+ const o=p.offer||(p.offer={});
+ if(o.finalScheduleFrozen)return false;
+ const date=v72525DispersionDate(p);
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return false;
+ let rows=Array.isArray(p.paymentSchedule)?JSON.parse(JSON.stringify(p.paymentSchedule)):[];
+ try{
+  const candidate=JSON.parse(JSON.stringify(p));
+  candidate.application={...(candidate.application||{}),dispersionDate:date,disbursedAt:date,contractSigned:true};
+  candidate.paymentSchedule=[];
+  if(candidate.offer&&candidate.offer.disbursementSchedulePolicyVersion!==1){
+   // Global y ofertas sin política v1: el calendario final nace de la fecha real de depósito.
+   delete candidate.offer.contractedSchedule;
+  }
+  const built=dispersionBuildSchedule(candidate);
+  if(Array.isArray(built)&&built.length)rows=JSON.parse(JSON.stringify(built));
+ }catch(error){}
+ if(!rows.length)return false;
+ if(o.contractedSchedule&&!o.estimatedSchedule)o.estimatedSchedule=JSON.parse(JSON.stringify(o.contractedSchedule));
+ const dueDates=rows.map(r=>v71Date(r.currentDueDate||r.dueDate)).filter(Boolean);
+ const base=o.contractedSchedule&&typeof o.contractedSchedule==='object'?o.contractedSchedule:{};
+ o.contractedSchedule=Object.assign({},base,{
+  version:1,
+  startDate:date,
+  dueDates:dueDates.length?dueDates:base.dueDates,
+  rows,
+  frozenAtDispersion:true,
+  frozenAt:new Date().toISOString()
+ });
+ o.finalScheduleFrozen=true;
+ const hasPay=(Array.isArray(p.payments)?p.payments:[]).some(m=>m&&!['commission_upfront','reversal'].includes(m.paymentType));
+ if(!hasPay)p.paymentSchedule=JSON.parse(JSON.stringify(rows));
+ v72525LogSimulatedSend(p,date);
+ return true;
+}
+function v72525WrapEnsureSchedule(){
+ if(typeof dispersionEnsureSchedule!=='function'||dispersionEnsureSchedule.__v72525)return;
+ const original=dispersionEnsureSchedule;
+ dispersionEnsureSchedule=function(p){
+  const rows=original.apply(this,arguments);
+  try{v72525FreezeFinalSchedule(p);}catch(error){}
+  return rows;
+ };
+ dispersionEnsureSchedule.__v72525=true;
+}
+function v72525WrapBuildSchedule(){
+ if(typeof dispersionBuildSchedule!=='function'||dispersionBuildSchedule.__v72525)return;
+ const original=dispersionBuildSchedule;
+ dispersionBuildSchedule=function(p){
+  if(v72525IsNewRules(p)&&p.offer&&p.offer.finalScheduleFrozen){
+   const existing=Array.isArray(p.paymentSchedule)?p.paymentSchedule:[];
+   if(existing.length&&typeof dispersionRetainContractedRows==='function')return dispersionRetainContractedRows(existing);
+   const frozen=p.offer.contractedSchedule&&p.offer.contractedSchedule.rows;
+   if(Array.isArray(frozen)&&frozen.length)return JSON.parse(JSON.stringify(frozen));
+  }
+  return original.apply(this,arguments);
+ };
+ dispersionBuildSchedule.__v72525=true;
+}
+function v72525WrapDispersionTab(){
+ if(typeof renderDispersionTab!=='function'||renderDispersionTab.__v72525)return;
+ const original=renderDispersionTab;
+ renderDispersionTab=function(p){
+  const html=original.apply(this,arguments);
+  const banner=v72525ScheduleBannerHtml(p);
+  if(!banner||typeof html!=='string')return html;
+  const needle='<h5>Tabla de amortización</h5>';
+  if(!html.includes(needle)||html.includes('data-v72525-'))return html;
+  return html.replace(needle,needle+banner);
+ };
+ renderDispersionTab.__v72525=true;
+}
+function v72525Boot(){
+ v72525WrapAccrual();
+ v72525WrapEnsureSchedule();
+ v72525WrapBuildSchedule();
+ v72525WrapOfferPreview();
+ v72525WrapDispersionTab();
+}
+v72525Boot();
+Object.assign(globalThis,{V72525_NOTE,v72525RulesVersion,v72525IsNewRules,v72525StampNewCredit,v72525FreezeFinalSchedule,v72525EstimatedTableHtml,v72525ScheduleBannerHtml,v72525MoraRaw});
 Object.assign(globalThis,{V71_DOCTOR,v71MoraRate,v71MoraLabel,v71MoraQuote,v71AccrueCredit,v71AccrueAll,v71AccrualDate,v71MigrateDoctor,v711Migrate1001,v711Fix1001,v71RenameDoctorIn,v71ProductForgivenessRules,v71ForgivenessGate,v71ForgivenessPending,v71ApplyForgiveness,v71EscalateForgiveness,v71RejectForgiveness,v71CanForgive,v71OpenForgiveness,v71SubmitForgiveness,v71ChooseForgiveness,v71ApproveForgivenessUi,v71RejectForgivenessUi,v71ForgivenessCapCard,v71SaveForgivenessCap,v71ExtensionOptions,v71PortalData,v71WrapProjection,v71OpenExtension});
 }

@@ -529,6 +529,7 @@
   db.patients.push(p);
   stampRecord(p);
   if(typeof configStampProductRules==='function')configStampProductRules(p,today);
+  if(typeof v72525StampNewCredit==='function')v72525StampNewCredit(p);
   if(typeof addEntityEvent==='function')addEntityEvent(p,'Solicitud de prueba creada','Expediente sin titular vinculado, aprobado para oferta. No acredita un trámite real.');
   if(typeof persist==='function')persist();
   if(typeof selectedPatientId!=='undefined')selectedPatientId=id;

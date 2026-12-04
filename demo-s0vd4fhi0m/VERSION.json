@@ -1,7 +1,7 @@
 {
-  "version": "v72.5.24",
+  "version": "v72.5.25",
   "previous_version": "v72.5.4",
-  "note": "v72.5.24 · local. Cartera › Resumen en tres bloques, todos los indicadores visibles. Cartera total y Cartera vigente = total − vencida. Límite de concentración solo en Configuración, Admin, con antes y después. Rangos de antigüedad 1–30, 31–60, 61–89 y 90+; cobranza conserva el desglose 1–7 y 8–30 dentro de 1–30, y los cortes configurables entre 1 y 29 siguen partiendo ese desglose. Cobranza del mes = aplicado a cuotas del mes / exigible del mes; adelantos, liquidaciones y recuperación de vencidos aparte. Incluye v72.5.23. Sin servicios reales.",
+  "note": "v72.5.25 · local. Créditos nuevos con moneyRulesVersion v72.5.25: la tabla de la oferta se muestra como estimada con la nota «Tu tabla final se calcula con la fecha en que se deposita el crédito. Puede variar unos pesos.» Al dispersar se congela la tabla final con la fecha real de depósito como contractedSchedule y el envío al paciente es simulado en Logs. Los moratorios de esos créditos empiezan el primer día de atraso, se parten si cambia la tasa y usan el saldo previo antes de un abono. Los créditos existentes no cambian. Incluye v72.5.24. Sin servicios reales.",
   "status": "demo_local",
   "files": {
     ".gitignore": "2c62d94803eae85a53d70e6fa7d0ac64104081bc934648dfd8b0830a589eae12",
