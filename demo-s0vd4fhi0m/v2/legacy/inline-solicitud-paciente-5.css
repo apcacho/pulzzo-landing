@@ -1,0 +1,154 @@
+
+@media (max-width:640px){
+  /* Indicador de avance más respirado: no toca el corte navy/blanco */
+  .app-shell{
+    background:linear-gradient(180deg,#07142F 0%,#07142F 430px,#F8FAFC 430px,#F8FAFC 100%)!important;
+  }
+  .flow-timeline{
+    margin:14px 0 44px!important;
+    padding:0 16px 20px!important;
+    width:100%!important;
+    overflow:visible!important;
+  }
+  .flow-timeline span.active::before{
+    text-align:left!important;
+    margin-bottom:8px!important;
+  }
+  .flow-timeline span.active::after{
+    display:none!important;
+    content:none!important;
+  }
+  .flow-timeline::before,
+  .flow-timeline::after{
+    left:16px!important;
+    right:16px!important;
+    bottom:0!important;
+    height:4px!important;
+  }
+  .flow-timeline::after{right:auto!important;}
+  .panel{margin-top:0!important;}
+
+  /* Perfil mobile: Notificaciones primero, luego Solicitud actual, Avance e Ingresos */
+  #view-portal .portal-summary-grid{
+    display:flex!important;
+    flex-direction:column!important;
+    gap:14px!important;
+  }
+  #view-portal .portal-summary-stack{
+    display:contents!important;
+  }
+  #view-portal .portal-summary-stack:nth-child(2) .portal-section-card:first-child{order:1!important;}
+  #view-portal .portal-summary-stack:nth-child(1) .portal-main-card{order:2!important;}
+  #view-portal .portal-summary-stack:nth-child(1) .portal-section-card{order:3!important;}
+  #view-portal .portal-summary-stack:nth-child(2) .portal-section-card:nth-child(2){order:4!important;}
+
+  /* Notificación más compacta y accionable en mobile */
+  #view-portal .portal-notifications{margin-top:10px!important;gap:10px!important;}
+  #view-portal .portal-notification{
+    padding:14px!important;
+    border-radius:17px!important;
+  }
+  #view-portal .portal-notification-head{
+    display:flex!important;
+    gap:10px!important;
+    align-items:flex-start!important;
+  }
+  #view-portal .portal-notification b{
+    font-size:16px!important;
+    line-height:1.25!important;
+  }
+  #view-portal .portal-notification p{
+    font-size:13px!important;
+    line-height:1.4!important;
+    margin-top:8px!important;
+  }
+  #view-portal .portal-notification .doc-action,
+  #view-portal .portal-notification button{
+    width:100%!important;
+    margin-top:10px!important;
+    min-height:44px!important;
+  }
+
+  /* Resumen más compacto en mobile para que Notificaciones domine */
+  #view-portal .portal-main-card .portal-copy{
+    font-size:13px!important;
+    line-height:1.4!important;
+    margin-bottom:12px!important;
+  }
+  #view-portal .portal-main-card,
+  #view-portal .portal-section-card{
+    scroll-margin-top:120px!important;
+  }
+}
+
+/* v118 cambios puntuales solicitados: jerarquía de plazo, video selfie responsive, acciones positivas y referencias */
+.estimate-card-term-first h3{font-size:34px!important;line-height:1.05!important;margin-bottom:8px!important;}
+.estimate-card-term-first p{font-size:14px!important;font-weight:700!important;color:var(--muted)!important;}
+.procedure-provider-input-wrap{grid-template-columns:minmax(0,1fr) minmax(180px,.7fr) auto;}
+.post-actions-positive-right{justify-content:flex-end!important;align-items:center;}
+.references-wrap{display:grid;gap:14px;margin-top:16px}.reference-card{border:1px solid #E6EEF7;border-radius:16px;background:#fff;padding:16px}.reference-card b{display:block;margin-bottom:12px}.reference-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}.reference-grid label{display:block;font-size:12px;font-weight:600;color:var(--navy);margin-bottom:7px}.reference-grid input{width:100%;min-height:48px;border:1px solid #D7E1EE;border-radius:13px;padding:0 13px;font-size:14px;font-weight:400;color:var(--navy)}
+@media(max-width:760px){.procedure-provider-input-wrap{grid-template-columns:1fr!important}.reference-grid{grid-template-columns:1fr}.camera-box{max-height:calc(100svh - 20px)!important;display:flex!important;flex-direction:column!important}.camera-stage{height:auto!important;min-height:0!important;aspect-ratio:3/4!important;max-height:58svh!important}.camera-stage video{height:100%!important;width:100%!important;object-fit:cover!important}.video-preview video{width:100%!important;max-height:260px!important;object-fit:contain!important;border-radius:14px!important}}
+
+
+
+/* v120 cambios puntuales: plazos full width, costos por procedimiento, referencias con teléfono y firma PDF */
+@media (min-width:901px){
+  #estimate-grid.estimate-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;width:100%!important;max-width:none!important;}
+  #estimate-grid .estimate-card{width:100%!important;min-width:0!important;}
+}
+.procedure-cost-row{margin-top:14px;display:grid;grid-template-columns:1fr;gap:8px;}
+.procedure-cost-row label,.procedure-provider-field label{display:block;font-size:12px;font-weight:600;color:var(--navy);margin-bottom:7px;}
+.procedure-cost-row input,.reference-grid select{width:100%;min-height:48px;border:1px solid #D7E1EE;border-radius:13px;padding:0 13px;font-size:14px;font-weight:400;color:var(--navy);background:#fff;}
+.procedure-provider-input-wrap.provider-different{grid-template-columns:minmax(0,1.1fr) minmax(170px,.7fr) minmax(170px,.7fr) auto!important;}
+.procedure-provider-input-wrap.provider-same{grid-template-columns:minmax(0,1fr) minmax(180px,.45fr)!important;}
+.procedure-provider-input-wrap.provider-unknown{grid-template-columns:minmax(0,1fr)!important;}
+.reference-grid.reference-grid-with-phone{grid-template-columns:1fr minmax(180px,.55fr) minmax(180px,.55fr)!important;}
+.reference-grid.reference-grid-with-phone .reference-other-field{grid-column:3 / 4;}
+.contract-pdf-card{border:1px solid #D7E1EE;border-radius:18px;background:#fff;padding:18px;margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:16px;}
+.contract-pdf-card b{display:block;color:var(--navy);font-size:16px;margin-bottom:4px;}
+.contract-pdf-card span{display:block;color:var(--muted);font-size:13px;line-height:1.45;}
+.contract-pdf-icon{width:48px;height:48px;border-radius:14px;background:var(--aqua-bg);display:flex;align-items:center;justify-content:center;font-size:22px;flex:0 0 auto;}
+.doctor-payment-list{display:grid;gap:12px;margin-top:14px;}
+.doctor-payment-item{border:1px solid #E6EEF7;border-radius:16px;background:#fff;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(120px,.35fr);gap:12px;align-items:center;}
+.doctor-payment-item small{display:block;color:var(--muted);font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px;}
+.doctor-payment-item b{display:block;color:var(--navy);font-size:15px;line-height:1.3;}
+@media(max-width:760px){
+  .procedure-provider-input-wrap.provider-different,.procedure-provider-input-wrap.provider-same,.procedure-provider-input-wrap.provider-unknown,.reference-grid.reference-grid-with-phone{grid-template-columns:1fr!important;}
+  .reference-grid.reference-grid-with-phone .reference-other-field{grid-column:auto!important;}
+  .contract-pdf-card{align-items:flex-start;flex-direction:column;}
+  .doctor-payment-item{grid-template-columns:1fr!important;}
+}
+
+
+/* v132 DESKTOP ONLY: video selfie overlays inside real camera frame */
+@media (min-width:901px){
+  .camera-modal.active{padding:24px!important;overflow:auto!important;align-items:center!important;}
+  .camera-box{width:min(1120px,calc(100vw - 48px))!important;max-height:calc(100svh - 48px)!important;display:flex!important;flex-direction:column!important;}
+  .camera-stage{position:relative!important;width:100%!important;aspect-ratio:16/9!important;min-height:0!important;overflow:hidden!important;background:#07142F!important;}
+  .camera-stage video{width:100%!important;height:100%!important;max-height:none!important;object-fit:contain!important;background:#07142F!important;}
+  .camera-instruction{
+    left:50%!important;right:auto!important;top:26px!important;
+    transform:translateX(-50%)!important;width:min(760px,74%)!important;max-width:760px!important;
+    box-sizing:border-box!important;padding:14px 18px!important;border-radius:16px!important;
+    z-index:5!important;text-align:left!important;
+  }
+  .recording-status{
+    left:50%!important;right:auto!important;bottom:26px!important;
+    transform:translateX(-50%)!important;width:min(760px,74%)!important;max-width:760px!important;
+    box-sizing:border-box!important;padding:14px 18px!important;border-radius:16px!important;
+    z-index:5!important;
+  }
+  .camera-modal.video-mode .selfie-guide{
+    display:block!important;left:50%!important;top:50%!important;
+    width:min(240px,24vw)!important;height:min(315px,32vw)!important;
+    max-height:calc(100% - 270px)!important;max-width:calc(100% - 420px)!important;
+    transform:translate(-50%,-50%)!important;border-width:4px!important;z-index:4!important;
+    box-shadow:0 0 0 9999px rgba(3,10,24,.18),0 0 0 10px rgba(32,199,216,.12)!important;
+  }
+}
+
+
+.portal-tab-panel[data-portal-panel="datos"] .portal-section-card + .portal-section-card{margin-top:22px;}
+.portal-tab-panel[data-portal-panel="datos"] .portal-income-grid .metric strong{font-size:16px;word-break:normal;overflow-wrap:break-word;line-height:1.22;}
+.portal-tab-panel[data-portal-panel="datos"] .portal-income-grid .metric span{font-size:12px;line-height:1.42;color:var(--muted);font-weight:500;}
+

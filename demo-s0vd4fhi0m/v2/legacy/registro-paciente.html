@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <script src="./bridge.js"></script>
+<meta name="robots" content="noindex,nofollow">
+<meta property="og:image" content="https://apcacho.github.io/pulzzo-landing/demo-s0vd4fhi0m/assets/social/og-pulzzo-demo.png?v=2">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://apcacho.github.io/pulzzo-landing/demo-s0vd4fhi0m/assets/social/og-pulzzo-demo.png?v=2">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/css/flat-design-tokens.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Crea tu registro en Pulzzo. El avance se guarda en este navegador.">
+<meta name="theme-color" content="#07142F">
+<link rel="icon" type="image/png" href="assets/favicon/favicon-v1337.png">
+<link rel="apple-touch-icon" href="assets/favicon/apple-touch-icon-v1337.png">
+<title>Registro de paciente | Pulzzo</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<!-- Pulzzo login screens v12: refined UX/UI versions -->
+
+<link rel="stylesheet" href="./inline-registro-paciente-1.css">
+
+<link rel="stylesheet" href="./inline-registro-paciente-2.css" id="login-navbar-fix">
+
+<!-- v115 DESKTOP ONLY - alinear fila correo/celular con el resto del formulario -->
+<link rel="stylesheet" href="./inline-registro-paciente-3.css">
+
+<link rel="stylesheet" href="assets/css/registration-responsive.css">
+<link rel="stylesheet" href="assets/css/auth-headings.css">
+<link rel="stylesheet" href="assets/css/crm-demo-entry.css">
+</head>
+<body class="patient-page ui-color-semantics ui-patient">
+
+<nav class="navbar" id="navbar">
+  <div class="navbar-inner">
+    <a href="../../index.html" class="navbar-logo" aria-label="Pulzzo inicio">
+      <picture>
+        <source srcset="assets/images/logo-pulzzo.webp" type="image/webp">
+        <img src="assets/images/logo-pulzzo.png" alt="Pulzzo" class="brand-symbol" data-pz-style-static="height:36px;width:36px;object-fit:contain;border-radius:0;background:transparent;">
+      </picture>
+      <span class="brand-word" data-pz-style-static="color:#FFFFFF;letter-spacing:-0.055em;font-family:var(--font-display);font-size:25px;font-weight:700;text-transform:lowercase;line-height:1;">pulzzo</span>
+    </a>
+
+    <div class="navbar-actions">
+      <a href="../../index.html" class="btn btn-primary btn-sm ui-action-secondary">Volver al inicio</a>
+    </div>
+  </div>
+</nav>
+
+
+<main class="auth-shell">
+  <div class="auth-bg" aria-hidden="true"></div>
+  <section class="auth-wrap">
+    <div class="auth-copy">
+      <div class="auth-pill">Registro de paciente</div>
+      <h1 class="auth-title">El crédito médico que tu salud <span>merece.</span></h1>
+      <p class="auth-subtitle">Completa tus datos para iniciar una solicitud. El avance se guarda en este navegador.</p>
+
+    </div>
+
+    <section class="auth-card" aria-labelledby="registro-title">
+      <div class="auth-card-head">
+        <div class="auth-card-kicker">Crear registro</div>
+        <h1 id="registro-title">Inicia tu solicitud</h1>
+<p class="crm-demo-entry"><a href="asistido-demo.html?mode=self&amp;kind=patient">Registro unificado CRM</a> · Si recibiste una invitación de tu KAM, abre ese enlace para continuar el mismo expediente.</p>
+      </div>
+
+      <form class="form-grid" id="patientRegisterForm" action="#" method="post" autocomplete="off">
+        <div class="form-row name-row">
+          <div class="field">
+            <label for="primer_nombre">Primer nombre<span class="req">*</span></label>
+            <input id="primer_nombre" name="primer_nombre" type="text" autocomplete="off" value="Paciente" readonly><div class="field-error">Completa tu primer nombre.</div>
+          </div>
+          <div class="field">
+            <label for="segundo_nombre">Segundo nombre</label>
+            <input id="segundo_nombre" name="segundo_nombre" type="text" autocomplete="off" value="" readonly>
+          </div>
+          <div class="field">
+            <label for="apellido_paterno">Apellido paterno<span class="req">*</span></label>
+            <input id="apellido_paterno" name="apellido_paterno" type="text" autocomplete="off" value="Demo" readonly><div class="field-error">Completa tu apellido paterno.</div>
+          </div>
+          <div class="field">
+            <label for="apellido_materno">Apellido materno</label>
+            <input id="apellido_materno" name="apellido_materno" type="text" autocomplete="off" value="" readonly>
+          </div>
+        </div>
+
+        <div class="form-row contact-row">
+          <div class="field">
+            <label for="correo">Correo electrónico<span class="req">*</span></label>
+            <input id="correo" name="correo" type="email" autocomplete="off" value="paciente@example.test" readonly><div class="field-error">Escribe un correo válido.</div>
+          </div>
+          <div class="field">
+            <label for="celular">Celular<span class="req">*</span></label>
+            <input id="celular" name="celular" type="tel" autocomplete="off" value="55 0000 0000" readonly><div class="field-error">Escribe tu celular a 10 dígitos.</div>
+          </div>
+        </div>
+
+        <div class="consent-box">
+          <input type="checkbox" id="consent" name="consent" required>
+          <label for="consent">Confirmo que deseo crear mi registro.</label>
+        </div>
+
+        <p id="register-message" role="status" aria-live="polite"></p>
+        <div id="recovery-box" hidden><button id="reset-demo-btn" class="text-link" type="button" data-pz-style-static="border:0;background:none;font:inherit;cursor:pointer;">Restablecer registro local dañado</button></div>
+        <button id="register-demo-btn" class="auth-btn ui-action-primary" type="submit" disabled>Crear registro</button>
+      </form>
+
+      <div class="auth-divider"></div>
+
+      <div class="auth-switch">
+        <div>¿Ya tienes un registro local? <a href="login-paciente.html">Iniciar sesión</a></div>
+        <div><strong>¿Eres doctor, clínica u hospital?</strong> <a href="registro-doctor.html" class="doctor-link">Regístrate aquí</a></div>
+      </div>
+    </section>
+  </section>
+</main>
+<script src="assets/js/staff-access.js"></script>
+<script src="assets/js/crm-demo-store.js"></script>
+<script src="assets/js/crm-assisted.js"></script>
+<script src="assets/js/crm-demo-evidence.js"></script>
+<script src="assets/js/crm-onboarding-session.js"></script>
+<script src="assets/js/patient-onboarding.js"></script>
+<script src="assets/js/native-registration.js"></script>
+<script src="assets/js/patient-demo.js"></script>
+<script src="./inline-registro-paciente-1.js"></script>
+<link rel="stylesheet" href="assets/css/portal-color-semantics.css">
+</body>
+</html>

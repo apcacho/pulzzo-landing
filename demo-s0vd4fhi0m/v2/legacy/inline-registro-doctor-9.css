@@ -1,0 +1,57 @@
+
+/* Ajustes base perfil doctor independiente */
+body.profile-mode .profile-hero-status-row{display:none!important;}
+body.profile-mode .profile-hero-status-badge{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;background:rgba(255,138,91,.14);border:1px solid rgba(255,138,91,.42);color:#FFB08E;padding:8px 13px;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;}
+body.profile-mode .profile-hero-status-text{color:#fff;font-size:18px;font-weight:600;letter-spacing:-.01em;}
+body.profile-mode .profile-hero-copy{color:rgba(255,255,255,.74);font-size:16px;line-height:1.58;max-width:760px;margin:0;display:block!important;}
+body.profile-mode #doctorProfilePanel .profile-doc-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px;}
+body.profile-mode #doctorProfilePanel .profile-doc-summary-grid .profile-card{padding:16px 18px;border-radius:16px;}
+body.profile-mode #doctorProfilePanel .profile-doc-summary-grid .profile-card h3{font-size:11px;margin-bottom:7px;}
+body.profile-mode #doctorProfilePanel .profile-doc-summary-grid .profile-card strong{font-size:15px;line-height:1.3;}
+
+body.profile-mode #doctorProfilePanel .profile-card-note{margin:7px 0 0;color:#64748B;font-size:12.5px;line-height:1.45;font-weight:600;}
+body.profile-mode #doctorProfilePanel .profile-card-na{border-color:rgba(255,138,91,.30)!important;background:#FFFDFC!important;}
+body.profile-mode #doctorProfilePanel .profile-doc-mini{margin:10px 0 0;padding:14px 16px;border-radius:16px;background:#fff;}
+body.profile-mode #doctorProfilePanel .profile-doc-section-wrap>.profile-doc-group-head{margin-bottom:14px;}
+body.profile-mode #doctorProfilePanel .profile-validation-summary{border-color:rgba(255,138,91,.26);background:#FFFDFC;}
+body.profile-mode #doctorProfilePanel .profile-doc-summary-grid .profile-card strong{word-break:break-word;}
+body.profile-mode #doctorProfilePanel .profile-pipeline-head{display:grid;grid-template-columns:1.1fr 1.15fr .9fr .8fr .9fr .9fr;gap:10px;align-items:center;border:1px solid #E2E8F0;background:#FBFCFE;border-radius:16px;padding:13px 16px;margin-bottom:14px;color:#64748B;font-size:11px;font-weight:600;letter-spacing:.11em;text-transform:uppercase;}
+body.profile-mode #doctorProfilePanel .profile-pipeline-body{display:grid;gap:10px;margin-top:12px;}
+body.profile-mode #doctorProfilePanel .profile-pipeline-row{display:grid;grid-template-columns:1.1fr 1.15fr .9fr .8fr .9fr .9fr;gap:10px;align-items:center;border:1px solid #E2E8F0;background:#fff;border-radius:16px;padding:16px;color:#07142F;font-size:13px;font-weight:600;line-height:1.35;box-shadow:0 10px 26px rgba(15,23,42,.04);}
+body.profile-mode #doctorProfilePanel .profile-interested-head,body.profile-mode #doctorProfilePanel .profile-interested-row{grid-template-columns:1.25fr 1.35fr 1.25fr .9fr .95fr;}
+body.profile-mode #doctorProfilePanel .profile-history-row-clinic{grid-template-columns:.8fr 1fr 1.2fr .9fr .7fr .7fr;}
+body.profile-mode #doctorProfilePanel .profile-history-row-doctor{grid-template-columns:.8fr 1fr 1.25fr .8fr .75fr;}
+body.profile-mode #doctorProfilePanel .profile-demo-status{display:inline-flex;align-items:center;justify-content:center;width:max-content;max-width:100%;border-radius:999px;padding:8px 12px;background:#FFF1EA;color:#A85438;font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;white-space:normal;}
+body.profile-mode #doctorProfilePanel .profile-demo-status-green{background:#EAFBF7;color:#08776B;}
+body.profile-mode #doctorProfilePanel .profile-demo-status-blue{background:#EEF6FF;color:#1D5D9B;}
+body.profile-mode #doctorProfilePanel .profile-demo-status-red{background:#FDECEC;color:#A32020;}
+body.profile-mode #doctorProfilePanel .profile-demo-action{border:1px solid #D9E3F0;background:#fff;color:#07142F;border-radius:12px;padding:10px 13px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;}
+body.profile-mode #doctorProfilePanel .profile-demo-action:hover{border-color:#20C7D4;box-shadow:0 0 0 4px rgba(32,199,212,.10);}
+
+
+body.profile-modal-open{overflow:hidden;}
+body.profile-mode .profile-request-modal{position:fixed;inset:0;z-index:9990;display:none;align-items:center;justify-content:center;padding:28px;background:rgba(7,20,47,.58);backdrop-filter:blur(8px);}
+body.profile-mode .profile-request-modal.open{display:flex;}
+body.profile-mode .profile-request-dialog{position:relative;width:min(860px,100%);max-height:min(86vh,820px);overflow:auto;background:#fff;border:1px solid #DDE7F3;border-radius:28px;box-shadow:0 34px 90px rgba(7,20,47,.28);padding:32px;}
+body.profile-mode .profile-request-close{position:absolute;right:18px;top:16px;width:38px;height:38px;border:1px solid #DDE7F3;border-radius:999px;background:#fff;color:#07142F;font-size:24px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
+body.profile-mode .profile-request-close:hover{border-color:#20C7D4;box-shadow:0 0 0 4px rgba(32,199,212,.10);}
+body.profile-mode .profile-request-head{padding-right:42px;margin-bottom:24px;}
+body.profile-mode .profile-request-head span{display:block;color:#FF7F5A;font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;margin-bottom:10px;}
+body.profile-mode .profile-request-head h2{margin:0 0 8px;color:#07142F;font-size:30px;line-height:1.12;letter-spacing:-.035em;}
+body.profile-mode .profile-request-head p{margin:0;color:#64748B;font-size:16px;line-height:1.55;}
+body.profile-mode .profile-request-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}
+body.profile-mode .profile-request-grid section{border:1px solid #E2E8F0;border-radius:20px;background:#fff;padding:18px;}
+body.profile-mode .profile-request-grid h3{margin:0 0 14px;color:#07142F;font-size:16px;line-height:1.2;font-weight:600;}
+body.profile-mode .profile-request-detail{display:grid;gap:5px;padding:10px 0;border-top:1px solid #EEF3F8;}
+body.profile-mode .profile-request-detail:first-of-type{border-top:0;padding-top:0;}
+body.profile-mode .profile-request-detail span{color:#64748B;font-size:10px;font-weight:600;letter-spacing:.11em;text-transform:uppercase;}
+body.profile-mode .profile-request-detail strong{color:#07142F;font-size:14px;line-height:1.35;font-weight:600;word-break:break-word;}
+body.profile-mode .profile-request-notes{margin:0;color:#64748B;font-size:14px;line-height:1.55;font-weight:600;}
+body.profile-mode .profile-request-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:22px;padding-top:18px;border-top:1px solid #EEF3F8;}
+body.profile-mode .profile-request-actions .profile-btn-neutral{min-height:48px;padding:0 24px;display:inline-flex;align-items:center;justify-content:center;line-height:1;}
+@media(max-width:900px){body.profile-mode .profile-request-modal{padding:14px;align-items:flex-end;}body.profile-mode .profile-request-dialog{max-height:90vh;border-radius:24px;padding:24px 18px;}body.profile-mode .profile-request-head h2{font-size:24px;}body.profile-mode .profile-request-grid{grid-template-columns:1fr;}body.profile-mode .profile-request-actions{display:grid;grid-template-columns:1fr;gap:10px;}body.profile-mode .profile-request-actions button{width:100%;justify-content:center;}}
+
+body.profile-mode #doctorProfilePanel .profile-history-head-clinic{grid-template-columns:.8fr 1fr 1.2fr .9fr .7fr .7fr;}
+body.profile-mode #doctorProfilePanel .profile-history-head-doctor{grid-template-columns:.8fr 1fr 1.25fr .8fr .75fr;}
+body.profile-mode #doctorProfilePanel .profile-empty strong{color:#07142F;font-size:15px;}
+@media(max-width:900px){body.profile-mode #doctorProfilePanel .profile-doc-summary-grid{grid-template-columns:1fr;}body.profile-mode #doctorProfilePanel .profile-pipeline-head{display:none;}body.profile-mode #doctorProfilePanel .profile-pipeline-row,body.profile-mode #doctorProfilePanel .profile-history-row{display:grid;grid-template-columns:1fr;gap:11px;padding:16px;border-radius:18px;}body.profile-mode #doctorProfilePanel .profile-pipeline-row span{display:grid;gap:4px;min-width:0;word-break:break-word;}body.profile-mode #doctorProfilePanel .profile-pipeline-row span::before{content:attr(data-label);font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#64748B;}body.profile-mode #doctorProfilePanel .profile-demo-status,body.profile-mode #doctorProfilePanel .profile-demo-action{width:100%;justify-content:center;}}

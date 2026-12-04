@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <script src="./bridge.js"></script>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="assets/css/flat-design-tokens.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Accede a tu portal médico Pulzzo.">
+<meta name="theme-color" content="#07142F">
+<link rel="icon" type="image/png" href="assets/favicon/favicon-v1337.png">
+<link rel="apple-touch-icon" href="assets/favicon/apple-touch-icon-v1337.png">
+<title>Iniciar sesión doctor o clínica | Pulzzo</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<!-- Pulzzo login screens v12: refined UX/UI versions -->
+
+<link rel="stylesheet" href="./inline-login-doctor-1.css">
+
+
+<link rel="stylesheet" href="./inline-login-doctor-2.css" id="doctor-acceso-medico-final-fix">
+
+
+<link rel="stylesheet" href="./inline-login-doctor-3.css" id="doctor-kicker-show-fix">
+
+<link rel="stylesheet" href="./inline-login-doctor-4.css" id="login-navbar-fix">
+
+<link rel="stylesheet" href="assets/css/auth-headings.css">
+<link rel="stylesheet" href="assets/css/crm-demo-entry.css">
+</head>
+<body class="doctor-page ui-color-semantics ui-doctor">
+
+<nav class="navbar" id="navbar">
+  <div class="navbar-inner">
+    <a href="../../index.html" class="navbar-logo" aria-label="Pulzzo inicio">
+      <picture>
+        <source srcset="assets/images/logo-pulzzo.webp" type="image/webp">
+        <img src="assets/images/logo-pulzzo.png" alt="Pulzzo" class="brand-symbol" data-pz-style-static="height:36px;width:36px;object-fit:contain;border-radius:0;background:transparent;">
+      </picture>
+      <span class="brand-word" data-pz-style-static="color:#FFFFFF;letter-spacing:-0.055em;font-family:var(--font-display);font-size:25px;font-weight:700;text-transform:lowercase;line-height:1;">pulzzo</span>
+    </a>
+
+    <div class="navbar-actions">
+      <a href="../../index.html" class="btn btn-primary btn-sm ui-action-secondary">Volver al inicio</a>
+    </div>
+  </div>
+</nav>
+
+
+<main class="auth-shell">
+  <div class="auth-bg" aria-hidden="true"></div>
+  <section class="auth-wrap">
+    <div class="auth-copy">
+      <div class="auth-pill doctor">Ingreso médico</div>
+      <h1 class="auth-title">Tu portal médico, <span class="doctor-accent">claro y coordinado.</span></h1>
+      <p class="auth-subtitle">Accede para consultar pacientes, confirmar procedimientos y dar seguimiento a tu registro con Pulzzo desde un flujo claro y ordenado.</p>
+      <div class="auth-points" aria-label="Beneficios de acceso">
+        <div class="auth-point"><span class="auth-point-icon doctor">✓</span><span>Seguimiento claro para pacientes, procedimientos y validaciones pendientes.</span></div>
+        <div class="auth-point"><span class="auth-point-icon doctor">✓</span><span>Información organizada para continuar el proceso sin perder contexto.</span></div>
+      </div>
+    </div>
+
+    <section class="auth-card" aria-labelledby="login-title">
+      <div class="auth-card-head">
+        <div class="auth-card-kicker doctor">ACCESO MÉDICO</div>
+        <h1 id="login-title">Accede a tu portal médico</h1>
+<p class="crm-demo-entry"><a href="asistido-demo.html?mode=self&amp;kind=doctor">Registro unificado CRM</a> · Si recibiste una invitación de tu KAM, abre ese enlace para continuar el mismo expediente.</p>
+        <p>Da seguimiento a pacientes, confirma procedimientos y consulta el estado de tu registro médico con Pulzzo.</p>
+      </div>
+
+      <form id="doctor-login-form" class="form-grid">
+        <div class="field">
+          <label for="email">Correo o celular</label>
+          <input id="email" name="email" type="text" autocomplete="off" required placeholder="Correo o celular de ejemplo">
+        </div>
+        <div class="field">
+          <label for="password">Contraseña de ejemplo</label>
+          <input id="password" name="password" type="password" autocomplete="off" value="demo-only" readonly aria-describedby="doctor-demo-note">
+        </div>
+
+        <div class="form-row">
+          <a href="#" class="text-link" data-pz-onclick="document.getElementById('doctor-login-message').textContent='Esta pantalla no envía recuperaciones de contraseña.'; return false;">¿Olvidaste tu contraseña?</a>
+        </div>
+
+        <p id="doctor-demo-note">El acceso se guarda en este navegador.</p><p id="doctor-login-message" role="status"></p><button class="auth-btn ui-action-primary" type="submit">Iniciar sesión</button>
+      </form>
+
+      <div class="auth-divider"></div>
+
+      <div class="auth-switch">
+        <div>¿No tienes cuenta? <a href="registro-doctor.html" class="doctor-link">Registra tu consultorio, clínica u hospital</a></div>
+        <div><strong>¿Eres paciente?</strong> <a href="login-paciente.html" class="patient-link">Accede a tu portal de paciente</a></div>
+      </div>
+    </section>
+  </section>
+</main>
+<script src="./inline-login-doctor-1.js"></script>
+<link rel="stylesheet" href="assets/css/portal-color-semantics.css">
+</body>
+</html>

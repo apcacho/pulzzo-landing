@@ -1,0 +1,6 @@
+
+.doctor-page .form-eyebrow,
+.doctor-page .auth-card .form-eyebrow,
+.doctor-page .auth-card [class*="eyebrow"] {
+  color: var(--coral) !important;
+}

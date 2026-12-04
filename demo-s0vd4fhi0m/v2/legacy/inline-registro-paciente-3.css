@@ -1,0 +1,7 @@
+
+@media (min-width:641px){
+  .patient-page .contact-row{
+    grid-template-columns:1fr 1fr!important;
+    align-items:start!important;
+  }
+}

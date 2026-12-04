@@ -1,0 +1,21 @@
+
+/* Ajuste puntual: hacer más claro que Datos de atención es opcional */
+body.profile-mode #doctorProfilePanel .profile-attention-card .profile-optional-badge{
+  display:inline-flex!important;
+  margin-bottom:20px!important;
+  font-size:12px!important;
+  letter-spacing:.18em!important;
+  padding:10px 18px!important;
+}
+body.profile-mode #doctorProfilePanel .profile-attention-card .profile-section-title{
+  margin-top:0!important;
+  margin-bottom:12px!important;
+}
+body.profile-mode #doctorProfilePanel .profile-attention-card .profile-section-copy{
+  font-size:16px!important;
+  line-height:1.6!important;
+  margin-bottom:30px!important;
+}
+@media(max-width:760px){
+  body.profile-mode #doctorProfilePanel .profile-attention-card .profile-optional-badge{margin-bottom:16px!important;}
+}

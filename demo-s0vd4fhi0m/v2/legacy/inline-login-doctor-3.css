@@ -1,0 +1,10 @@
+
+.doctor-page .auth-card-kicker.doctor{
+  display:block !important;
+  color:var(--coral) !important;
+  font-size:12px !important;
+  font-weight:800 !important;
+  letter-spacing:.12em !important;
+  text-transform:uppercase !important;
+  margin-bottom:8px !important;
+}

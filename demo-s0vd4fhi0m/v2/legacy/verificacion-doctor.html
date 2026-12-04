@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <script src="./bridge.js"></script>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="assets/css/flat-design-tokens.css"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#07142F"><title>Verifica tu cuenta médica | Pulzzo</title><link rel="stylesheet" href="../fonts/fonts.css"><link rel="stylesheet" href="./inline-verificacion-doctor-1.css"></head>
+<body class="ui-color-semantics ui-doctor">
+<nav class="navbar"><div class="navbar-inner"><a class="brand" href="../../index.html"><picture><source srcset="assets/images/logo-pulzzo.webp" type="image/webp"><img src="assets/images/logo-pulzzo.png" alt="Pulzzo"></picture><span>pulzzo</span></a><div class="nav-actions"><a href="registro-doctor.html" class="btn btn-ghost ui-action-secondary">Regresar</a><a href="../../index.html" class="btn btn-primary ui-action-secondary">Volver al inicio</a></div></div></nav>
+<main class="shell"><div class="wrap grid"><section class="copy"><div class="pill" data-pz-style-static="border-color:rgba(255,138,91,.44);background:rgba(255,138,91,.10);color:#FF8A5B">Verificación de cuenta</div><h1>Confirma tu correo y <span>activa tu cuenta médica.</span></h1><p>Confirma tu correo para activar tu cuenta médica.</p><div class="points"><div class="point"><span class="check">✓</span><span>Código de 6 dígitos</span></div><div class="point"><span class="check">✓</span><span>El avance se guarda en este navegador</span></div><div class="point"><span class="check">✓</span><span>Después continuarás al onboarding médico</span></div></div></section>
+<section class="card small" aria-labelledby="verify-title"><div class="kicker">Cuenta médica</div><h1 id="verify-title">Verifica tu cuenta médica</h1><p id="verify-copy">Simulación local. Usa el código de ejemplo 123456. No se envían mensajes.</p><form id="verify-form" class="form-grid"><div class="field"><label for="code">Código de verificación</label><input id="code" class="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"></div><button id="verify-btn" class="btn btn-primary ui-action-primary" type="submit" disabled>Verificar cuenta</button></form><div id="message" class="toast" role="status" aria-live="polite"></div><div class="divider"></div><p data-pz-style-static="text-align:center;font-size:13px">¿No recibiste el código? <button id="resend" class="text-link" data-pz-style-static="background:none;border:0;cursor:pointer">Reenviar código</button></p></section></div></main>
+<script src="assets/js/staff-access.js"></script>
+<script src="assets/js/crm-demo-store.js"></script>
+<script src="assets/js/crm-assisted.js"></script>
+<script src="assets/js/crm-onboarding-session.js"></script>
+<script src="assets/js/native-registration.js"></script>
+<script src="./inline-verificacion-doctor-1.js"></script><link rel="stylesheet" href="assets/css/portal-color-semantics.css">
+</body></html>

@@ -1,0 +1,205 @@
+
+/* Login pages: botón siempre visible en todos los tamaños */
+.patient-page .navbar-actions {
+  display: flex !important;
+}
+/* Sin hamburger ni drawer en login */
+.patient-page .hamburger,
+.patient-page .mobile-drawer {
+  display: none !important;
+}
+/* Logo mobile — igual al FAQ V1337 */
+@media (max-width: 1023px) {
+  .patient-page .navbar-logo picture,
+  .patient-page .navbar-logo .brand-symbol,
+  .patient-page .navbar-logo picture img {
+    width: 30px !important;
+    height: 30px !important;
+    max-width: 30px !important;
+    max-height: 30px !important;
+  }
+  .patient-page .navbar-logo .brand-word {
+    font-size: 21px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.055em !important;
+  }
+}
+
+/* Registro — campos adicionales */
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.form-row.name-row {
+  grid-template-columns: 1fr 1fr;
+}
+.field input, .field select {
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.field input[type="date"] {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.field select {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: var(--font-body);
+  background: var(--white);
+  color: var(--navy);
+  outline: none;
+  transition: var(--transition);
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%2364748B' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 36px;
+}
+.field select:focus {
+  border-color: var(--cyan);
+  box-shadow:var(--ui-surface-shadow,none);
+}
+.consent-box {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  margin-top: 22px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--white);
+  color: var(--gray-dark);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.consent-box input[type="checkbox"] {
+  margin: 0;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  accent-color: var(--aqua);
+  cursor: pointer;
+}
+.doctor-page .consent-box input[type="checkbox"] {
+  accent-color: var(--coral);
+}
+.consent-box label {
+  cursor: pointer;
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .form-row,
+  .form-row.name-row {
+    grid-template-columns: 1fr;
+  }
+  .field input[type="date"] {
+    font-size: 14px;
+    padding: 11px 12px;
+  }
+}
+
+.patient-page .auth-switch a.doctor-link{color:var(--coral)!important;font-weight:800!important}
+
+/* v81 registro desktop: formulario más a la derecha y copy con más aire */
+@media (min-width:1024px){
+  .patient-page .auth-shell{
+    padding-left:88px !important;
+    padding-right:88px !important;
+  }
+  .patient-page .auth-wrap{
+    max-width:1540px !important;
+    grid-template-columns:minmax(560px,1fr) 700px !important;
+    gap:88px !important;
+    justify-content:space-between !important;
+  }
+  .patient-page .auth-copy{
+    max-width:640px !important;
+  }
+  .patient-page .auth-title{
+    font-size:56px !important;
+    max-width:640px !important;
+  }
+  .patient-page .auth-subtitle{
+    max-width:600px !important;
+  }
+  .patient-page .auth-card{
+    width:700px !important;
+    padding:42px 54px !important;
+    justify-self:end !important;
+  }
+}
+@media (max-width:1023px){
+  .patient-page .auth-card{
+    padding:42px 52px !important;
+  }
+}
+.patient-page .form-grid{
+  gap:18px !important;
+}
+.patient-page .field input{
+  min-height:60px !important;
+  font-size:16px !important;
+  padding-left:18px !important;
+  padding-right:18px !important;
+}
+.patient-page .contact-row{
+  grid-template-columns:1.35fr .85fr !important;
+}
+.patient-page #correo{
+  font-size:15px !important;
+}
+.patient-page .password-wrap input{
+  padding-right:58px !important;
+}
+@media (max-width:1023px){
+  .patient-page .auth-wrap{
+    grid-template-columns:1fr !important;
+    max-width:720px !important;
+  }
+}
+@media (max-width:640px){
+  .patient-page .auth-card{
+    padding:24px 20px !important;
+  }
+  .patient-page .contact-row{
+    grid-template-columns:1fr !important;
+  }
+}
+
+
+/* =====================================================
+   v109 MOBILE AUDIT FINAL - Registro only (desktop intacto)
+   ===================================================== */
+@media (max-width: 640px){
+  html,body{overflow-x:hidden!important;}
+  .patient-page .auth-shell{padding:60px 0 0!important;min-height:100svh!important;background:#fff!important;display:block!important;overflow-x:hidden!important;}
+  .patient-page .auth-bg{display:none!important;}
+  .patient-page .auth-wrap{display:block!important;width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;}
+  .patient-page .auth-copy{display:none!important;}
+  .patient-page .auth-card{width:100%!important;max-width:100%!important;margin:0!important;border-radius:var(--ui-surface-radius,12px)!important;padding:24px 18px 32px!important;box-shadow:none!important;border-left:0!important;border-right:0!important;background:#fff!important;}
+  .patient-page .auth-card .eyebrow,.patient-page .auth-card .kicker{font-size:10px!important;letter-spacing:.18em!important;margin-bottom:12px!important;}
+  .patient-page .auth-card h1,.patient-page .auth-title{font-size:31px!important;line-height:1.08!important;letter-spacing:-.055em!important;margin-bottom:8px!important;}
+  .patient-page .auth-card p,.patient-page .auth-subtitle{font-size:14px!important;line-height:1.45!important;margin-bottom:18px!important;}
+  .patient-page .form-grid{gap:13px!important;}
+  .patient-page .contact-row,.patient-page .row,.patient-page .row-3{grid-template-columns:1fr!important;gap:13px!important;}
+  .patient-page .field{margin-top:0!important;}
+  .patient-page .field label{font-size:13px!important;margin-bottom:7px!important;}
+  .patient-page .field input{min-height:52px!important;border-radius:14px!important;font-size:15px!important;padding:0 15px!important;}
+  .patient-page .password-wrap input{padding-right:58px!important;}
+  .patient-page .password-toggle{width:42px!important;height:42px!important;right:6px!important;border-radius:12px!important;}
+  .patient-page .consent-row,.patient-page .terms-row{font-size:13px!important;line-height:1.45!important;margin-top:6px!important;}
+  .patient-page .btn,.patient-page button[type=submit]{width:100%!important;min-height:52px!important;border-radius:14px!important;font-size:15px!important;margin-top:4px!important;}
+  .patient-page .auth-switch{font-size:13px!important;line-height:1.4!important;margin-top:16px!important;text-align:center!important;}
+  .patient-page .navbar{height:60px!important;padding:0 14px!important;}
+  .patient-page .navbar-logo,.patient-page .brand{font-size:24px!important;letter-spacing:-.055em!important;}
+  .patient-page .navbar-actions .btn,.patient-page .nav-actions .btn{min-height:40px!important;padding:0 14px!important;font-size:13px!important;border-radius:12px!important;}
+}
+

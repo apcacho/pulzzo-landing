@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <script src="./bridge.js"></script>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="assets/css/flat-design-tokens.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Accede a tu portal de paciente Pulzzo.">
+<meta name="theme-color" content="#07142F">
+<link rel="icon" type="image/png" href="assets/favicon/favicon-v1337.png">
+<link rel="apple-touch-icon" href="assets/favicon/apple-touch-icon-v1337.png">
+<title>Acceso paciente | Pulzzo</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<!-- Pulzzo login screens v12: refined UX/UI versions -->
+
+<link rel="stylesheet" href="./inline-login-paciente-1.css">
+
+<link rel="stylesheet" href="./inline-login-paciente-2.css" id="login-navbar-fix">
+<link rel="stylesheet" href="assets/css/auth-headings.css">
+<link rel="stylesheet" href="assets/css/crm-demo-entry.css">
+</head>
+<body class="patient-page ui-color-semantics ui-patient">
+
+<nav class="navbar" id="navbar">
+  <div class="navbar-inner">
+    <a href="../../index.html" class="navbar-logo" aria-label="Pulzzo inicio">
+      <picture>
+        <source srcset="assets/images/logo-pulzzo.webp" type="image/webp">
+        <img src="assets/images/logo-pulzzo.png" alt="Pulzzo" class="brand-symbol" data-pz-style-static="height:36px;width:36px;object-fit:contain;border-radius:0;background:transparent;">
+      </picture>
+      <span class="brand-word" data-pz-style-static="color:#FFFFFF;letter-spacing:-0.055em;font-family:var(--font-display);font-size:25px;font-weight:700;text-transform:lowercase;line-height:1;">pulzzo</span>
+    </a>
+
+    <div class="navbar-actions">
+      <a href="../../index.html" class="btn btn-primary btn-sm ui-action-secondary">Volver al inicio</a>
+    </div>
+  </div>
+</nav>
+
+
+<main class="auth-shell">
+  <div class="auth-bg" aria-hidden="true"></div>
+  <section class="auth-wrap">
+    <div class="auth-copy">
+      <div class="auth-pill ">Portal de paciente</div>
+      <h1 class="auth-title">El crédito médico que tu salud <span>merece.</span></h1>
+      <p class="auth-subtitle">El avance de tu solicitud se guarda en este navegador.</p>
+
+    </div>
+
+    <section class="auth-card" aria-labelledby="login-title">
+      <div class="auth-card-head">
+        <div class="auth-card-kicker ">Acceso de paciente</div>
+        <h1 id="login-title">Continúa tu solicitud</h1>
+<p class="crm-demo-entry"><a href="asistido-demo.html?mode=self&amp;kind=patient">Registro unificado CRM</a> · Si recibiste una invitación de tu KAM, abre ese enlace para continuar el mismo expediente.</p>
+        <p>Se abrirá el registro guardado en este navegador.</p>
+      </div>
+
+      <form class="form-grid" id="patientLoginForm" action="#" method="post" autocomplete="off">
+        <div class="field">
+          <label for="email">Registro en este navegador</label>
+          <input id="email" name="demoProfile" type="text" autocomplete="off" placeholder="Crea primero un registro" readonly aria-describedby="login-message">
+        </div>
+        <p id="login-message" role="status" aria-live="polite"></p>
+        <button id="login-demo-btn" class="auth-btn ui-action-primary" type="submit" disabled>Continuar</button>
+      </form>
+
+      <div class="auth-divider"></div>
+
+      <div class="auth-switch">
+        <div>¿Primera visita? <a href="registro-paciente.html" class="">Crear registro</a></div>
+        <div><a href="registro-paciente.html?legacy=1">Revisar un registro anterior dañado</a></div>
+        <div><strong>¿Eres doctor o clínica?</strong> <a href="login-doctor.html" class="">Inicia sesión</a></div>
+      </div>
+    </section>
+  </section>
+</main>
+<script src="assets/js/patient-demo.js"></script>
+<script src="./inline-login-paciente-1.js"></script>
+<link rel="stylesheet" href="assets/css/portal-color-semantics.css">
+</body>

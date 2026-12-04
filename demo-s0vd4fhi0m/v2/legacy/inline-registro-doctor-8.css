@@ -1,0 +1,31 @@
+
+/* Ajuste puntual: cámara real únicamente para Foto de perfil en Perfil médico */
+body.profile-mode #profileCameraModal.profile-view-modal.open{display:flex!important;}
+#profileCameraModal .profile-camera-card{width:min(760px,96vw);}
+#profileCameraModal .profile-camera-body{background:#07142F;min-height:380px;display:flex;align-items:center;justify-content:center;padding:0;overflow:hidden;}
+#profileCameraModal #profileCameraVideo{width:100%;max-height:68vh;object-fit:contain;background:#07142F;display:block;}
+#profileCameraModal .profile-camera-actions{display:flex;gap:12px;justify-content:flex-end;padding:16px 20px;border-top:1px solid #E2E8F0;background:#fff;}
+@media(max-width:760px){
+  #profileCameraModal .profile-camera-body{min-height:300px;}
+  #profileCameraModal .profile-camera-actions{display:grid;grid-template-columns:1fr;gap:10px;}
+  #profileCameraModal .profile-camera-actions .profile-btn{width:100%;}
+}
+
+/* v140 SOLO REGISTRO: card más ancho para clínicas/hospitales con múltiples especialidades/procedimientos */
+@media (min-width:1024px){
+  .auth-wrap{
+    max-width:1440px!important;
+    grid-template-columns:minmax(0,1fr) minmax(720px,780px)!important;
+    gap:52px!important;
+  }
+  .auth-card{
+    width:100%!important;
+  }
+}
+@media (min-width:1280px){
+  .auth-shell{
+    padding-left:48px!important;
+    padding-right:48px!important;
+  }
+}
+

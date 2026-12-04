@@ -1,0 +1,203 @@
+
+/* PERFIL MÉDICO INTEGRADO EN REGISTRO-DOCTOR.HTML */
+body.profile-mode{background:linear-gradient(180deg,var(--navy) 0,var(--navy) 315px,var(--offwhite) 315px)!important;}
+body.profile-mode .auth-shell{display:none!important;}
+.doctor-profile-view{display:none;max-width:1320px;margin:0 auto;padding:104px 32px 72px;color:var(--navy);}
+body.profile-mode .doctor-profile-view{display:block;}
+.profile-hero{color:#fff;margin-bottom:42px;}
+.profile-badge{display:inline-flex;align-items:center;border:1px solid rgba(255,138,91,.48);background:rgba(255,138,91,.10);color:var(--coral);border-radius:999px;padding:9px 20px;font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;margin-bottom:18px;}
+.profile-hero h1{font-family:var(--font-display);font-size:48px;line-height:1.08;letter-spacing:-.05em;margin-bottom:14px;color:#fff;}.doctor-dynamic-name{color:var(--aqua)}
+.profile-hero p{color:rgba(255,255,255,.74);font-size:17px;max-width:780px;line-height:1.65;margin:0;}
+.profile-tabs{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:24px;padding:10px;box-shadow:0 18px 48px rgba(7,20,47,.10);margin-bottom:26px;scrollbar-width:none;}
+.profile-tabs::-webkit-scrollbar{display:none;}
+.profile-tab{flex:0 0 auto;border:0;background:transparent;color:#64748B;border-radius:14px;padding:0 16px;min-height:46px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:var(--transition);white-space:nowrap;}
+.profile-tab:hover{background:#F8FAFC;color:var(--navy);}
+.profile-tab.active{background:var(--coral);color:#fff;box-shadow:0 10px 22px rgba(255,138,91,.22);}
+.profile-panel{background:#fff;border:1px solid var(--line);border-radius:28px;box-shadow:0 22px 60px rgba(7,20,47,.10);padding:34px;}
+.profile-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+.profile-card{border:1px solid #E2E8F0;border-radius:20px;padding:22px;background:#fff;}
+.profile-card h3{font-size:13px;font-weight:600;color:#64748B;text-transform:uppercase;letter-spacing:.12em;margin-bottom:8px;}
+.profile-card strong{font-size:22px;font-weight:600;word-break:break-word;}
+.profile-areas-procedures-card .profile-card-note{display:block;margin-top:8px;color:#64748B;font-size:12px;line-height:1.45;}
+.profile-areas-procedures-card .profile-card-actions{margin-top:14px;}
+.profile-specialties-list{display:grid;gap:6px;margin-top:2px;}
+.profile-specialties-list span{display:block;font-size:18px;line-height:1.25;font-weight:600;color:var(--navy);word-break:break-word;}
+.profile-specialties-list.is-empty span{color:#64748B;font-size:15px;font-weight:600;}
+.profile-status{display:inline-flex;border-radius:999px;padding:9px 14px;background:var(--coral-s);color:#B75E3A;font-weight:600;letter-spacing:.1em;text-transform:uppercase;font-size:11px;}
+.profile-status.ready{background:#DCFCE7;color:#166534;}
+.profile-status.active{background:var(--aqua-bg);color:#0E7490;}
+.profile-status.rejected{background:#FEE2E2;color:#991B1B;}
+.profile-status.locked{background:#F1F5F9;color:#64748B;}
+.profile-section-title{font-family:var(--font-display);font-size:30px;font-weight:600;letter-spacing:-.04em;margin:18px 0 8px;}
+.profile-section-copy{color:#64748B;margin-bottom:24px;}
+.profile-list{display:grid;gap:14px;}
+.profile-row{display:flex;align-items:center;justify-content:space-between;gap:16px;border:1px solid #E2E8F0;border-radius:18px;padding:18px 20px;}
+.profile-row p{color:#64748B;font-size:14px;}
+.profile-empty{border:1px dashed #D7E1EE;border-radius:18px;padding:22px;color:#64748B;background:#FBFCFE;}
+.profile-actions{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap;}
+.profile-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;font-size:14px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--navy);cursor:pointer;transition:var(--transition);white-space:nowrap;}
+.profile-btn-coral{background:var(--coral);border-color:var(--coral);color:#fff;box-shadow:0 10px 22px rgba(255,138,91,.18);}
+.profile-btn-primary{background:var(--aqua);border-color:var(--aqua);color:var(--navy-dark);box-shadow:0 10px 22px rgba(32,199,212,.18);}
+.profile-btn:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(7,20,47,.08);}
+
+.profile-card,.profile-link-item,.profile-doc-file{background:transparent;}
+.profile-notification-card{margin-top:0;border:1px solid #FCA5A5;border-radius:22px;background:#FFF7F7;padding:22px;max-width:none;width:100%;}
+.profile-notification-title{display:flex;align-items:center;gap:12px;font-weight:600;font-size:18px;color:var(--navy);margin-bottom:10px;}
+.profile-notification-dot{width:18px;height:18px;border-radius:999px;background:#DC2626;box-shadow:0 0 0 10px rgba(220,38,38,.08);flex:0 0 auto;}
+.profile-notification-card p{color:#64748B;font-size:15px;line-height:1.55;margin:0 0 16px;}
+.profile-photo-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.profile-photo-edit-options{margin-top:14px;display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
+.profile-photo-edit-options.open{display:grid;}
+.profile-photo-option{border:1px solid #E2E8F0;border-radius:18px;background:transparent;padding:16px;text-align:left;cursor:pointer;transition:var(--transition);}
+.profile-photo-option:hover,.profile-photo-option.selected{border-color:var(--coral);background:rgba(255,138,91,.04);}
+.profile-photo-option strong{font-size:16px;margin-bottom:5px;}
+.profile-photo-option p{font-size:13px;color:#64748B;margin:0;}
+@media(max-width:900px){.profile-photo-edit-options{grid-template-columns:1fr}.profile-notification-card{max-width:none}}
+
+
+.profile-link-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px;}
+.profile-link-item{border:1px solid #E2E8F0;border-radius:18px;background:#FBFCFE;padding:16px 18px;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;}
+.profile-link-item strong{font-size:13px;color:#64748B;text-transform:uppercase;letter-spacing:.10em;white-space:nowrap;}
+.profile-link-item span{font-size:15px;font-weight:600;color:var(--navy);word-break:break-word;text-align:right;}
+.profile-link-item a.profile-link-anchor{font-size:15px;font-weight:600;color:var(--navy);word-break:break-word;text-align:right;transition:var(--transition);}
+.profile-link-item a.profile-link-anchor:hover{color:var(--coral);}
+.profile-photo-card{width:100%;border:1px solid #E2E8F0;border-radius:20px;background:transparent;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:18px;}
+.profile-photo-main{display:flex;align-items:center;gap:16px;min-width:0;}
+.profile-photo-card strong{font-size:18px;font-weight:600;display:block;margin-bottom:5px;}
+.profile-photo-card p{color:#64748B;font-size:14px;line-height:1.5;margin:0;}
+.profile-photo-img{width:88px;height:88px;border-radius:18px;object-fit:cover;border:1px solid #D7E1EE;background:transparent;flex:0 0 auto;}
+.profile-photo-placeholder{width:88px;height:88px;border-radius:18px;border:1px solid rgba(255,138,91,.32);background:transparent;color:#B75E3A;display:flex;align-items:center;justify-content:center;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:12px;flex:0 0 auto;}
+.profile-doc-sublist{display:grid;gap:10px;margin-top:12px}
+.profile-doc-file{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #E2E8F0;border-radius:16px;padding:12px 14px;background:#FBFCFE}
+.profile-doc-file small{display:block;color:#64748B;font-weight:600;margin-top:2px}
+.profile-bank-doc{margin-top:18px;border:1px solid #E2E8F0;border-radius:18px;padding:18px;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.profile-proc-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.profile-proc-card{border:1px solid #E2E8F0;border-radius:18px;background:#fff;padding:18px}
+.profile-proc-card strong{font-size:18px}
+.profile-proc-card p{color:#64748B;font-size:14px;margin-top:5px}
+@media(max-width:900px){.profile-proc-list{grid-template-columns:1fr}.profile-bank-doc{display:block}.profile-bank-doc .profile-btn{margin-top:12px;width:100%}}
+.profile-doc-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.profile-view-modal{position:fixed;inset:0;background:rgba(3,10,24,.66);display:none;align-items:center;justify-content:center;z-index:300;padding:24px;}
+.profile-view-modal.open{display:flex;}
+.profile-view-card{width:min(920px,96vw);max-height:88vh;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 28px 80px rgba(3,10,24,.34);border:1px solid #E2E8F0;}
+.profile-view-head{height:82px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 24px;border-bottom:1px solid #E2E8F0;}
+.profile-view-head h3{font-size:20px;margin:0;}
+.profile-view-body{min-height:360px;display:flex;align-items:center;justify-content:center;background:#F8FAFC;padding:28px;}
+.profile-preview-empty{text-align:center;color:#64748B;font-size:16px;line-height:1.6;border:1px dashed #CBD5E1;border-radius:18px;background:#fff;padding:38px;max-width:620px;}
+@media(max-width:900px){body.profile-mode{background:linear-gradient(180deg,var(--navy) 0,var(--navy) 390px,var(--offwhite) 390px)!important}.doctor-profile-view{padding:96px 14px 48px}.profile-hero h1{font-size:34px}.profile-grid{grid-template-columns:1fr}.profile-tabs{overflow-x:auto;flex-wrap:nowrap}.profile-tab{flex:0 0 auto}.profile-panel{padding:24px 18px}.profile-row{display:block}.profile-row .profile-btn{margin-top:12px;width:100%}.profile-link-list{grid-template-columns:1fr}.profile-link-item{display:block}.profile-link-item span{display:block;text-align:left;margin-top:6px}}
+
+/* Ajustes perfil médico limpio */
+.profile-card,.profile-link-item,.profile-doc-file,.profile-bank-doc,.profile-proc-card{background:transparent!important;}
+.profile-doc-group{border:1px solid #E2E8F0;border-radius:20px;padding:18px 20px;background:#fff;margin-bottom:14px;}
+.profile-doc-group-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:12px;}
+.profile-doc-group-head strong{font-size:18px;font-weight:600;}
+.profile-doc-group-head p{color:#64748B;font-size:14px;margin-top:4px;}
+.profile-doc-subrow{display:flex;align-items:center;justify-content:space-between;gap:16px;border:1px solid #E2E8F0;border-radius:16px;padding:14px 16px;margin-top:10px;background:#fff;}
+.profile-doc-subrow-main strong{font-size:15px;font-weight:600;display:block;}
+.profile-doc-subrow-main small{display:block;color:#64748B;font-weight:600;margin-top:3px;}
+.profile-doc-subrow-actions{display:flex;align-items:center;gap:10px;flex:0 0 auto;}
+.profile-bank-cover-row{margin-top:18px;border:1px solid #E2E8F0;border-radius:18px;padding:18px 20px;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px;}
+@media(max-width:900px){
+  body.profile-mode #doctorProfilePanel .profile-doc-group,
+  body.profile-mode #doctorProfilePanel .profile-doc-subrow,
+  body.profile-mode #doctorProfilePanel .profile-bank-cover-row,
+  body.profile-mode #doctorProfilePanel .profile-card{
+    max-width:100%;
+    min-width:0;
+    overflow:hidden;
+  }
+  body.profile-mode #doctorProfilePanel .profile-doc-group{padding:16px 14px;border-radius:18px;}
+  body.profile-mode #doctorProfilePanel .profile-doc-group-head,
+  body.profile-mode #doctorProfilePanel .profile-doc-subrow,
+  body.profile-mode #doctorProfilePanel .profile-bank-cover-row{display:block;}
+  body.profile-mode #doctorProfilePanel .profile-doc-subrow{padding:14px;border-radius:16px;}
+  body.profile-mode #doctorProfilePanel .profile-bank-cover-row{padding:16px 14px;border-radius:18px;}
+  body.profile-mode #doctorProfilePanel .profile-doc-group-head>* ,
+  body.profile-mode #doctorProfilePanel .profile-doc-subrow-main,
+  body.profile-mode #doctorProfilePanel .profile-doc-subrow-main strong,
+  body.profile-mode #doctorProfilePanel .profile-doc-subrow-main small,
+  body.profile-mode #doctorProfilePanel .profile-bank-cover-row>div,
+  body.profile-mode #doctorProfilePanel .profile-bank-cover-row strong,
+  body.profile-mode #doctorProfilePanel .profile-bank-cover-row p,
+  body.profile-mode #doctorProfilePanel .profile-correction-reason,
+  body.profile-mode #doctorProfilePanel .profile-correction-reason span{
+    max-width:100%;
+    min-width:0;
+    overflow-wrap:anywhere;
+    word-break:break-word;
+  }
+  body.profile-mode #doctorProfilePanel .profile-doc-subrow-main small{
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+    line-height:1.35;
+  }
+  body.profile-mode #doctorProfilePanel .profile-doc-subrow-actions{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:10px;
+    width:100%;
+    max-width:100%;
+    min-width:0;
+    margin-top:14px;
+  }
+  body.profile-mode #doctorProfilePanel .profile-doc-subrow-actions .profile-status{
+    justify-self:start;
+    max-width:100%;
+    white-space:normal;
+    text-align:center;
+  }
+  body.profile-mode #doctorProfilePanel .profile-doc-subrow-actions .profile-btn,
+  body.profile-mode #doctorProfilePanel .profile-bank-cover-row .profile-btn,
+  body.profile-mode #doctorProfilePanel .profile-doc-subrow-actions label.profile-btn{
+    width:100%;
+    max-width:100%;
+    min-width:0;
+    margin-top:0;
+    justify-content:center;
+  }
+  body.profile-mode #doctorProfilePanel .profile-correction-reason{
+    padding:12px 14px;
+    border-radius:14px;
+  }
+}
+
+
+
+body.profile-mode #doctorProfilePanel .profile-correction-highlight{border-color:#ff8a5b!important;box-shadow:0 0 0 4px rgba(255,138,91,.16),0 18px 44px rgba(7,20,47,.10)!important;transition:box-shadow .25s ease,border-color .25s ease;}
+.profile-correction-reason{margin-top:10px;border:1px solid rgba(239,68,68,.22);background:#FFF5F5;color:#7F1D1D;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.4;display:grid;gap:3px;max-width:640px}.profile-correction-reason strong{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#B91C1C}.profile-correction-inline{display:block;color:#B91C1C;margin-top:4px}.profile-correction-upload{display:none}.profile-card-actions{margin-top:12px}.profile-doc-subrow-actions label.profile-btn{cursor:pointer}
+
+
+/* Ajuste puntual Datos médicos: notificaciones a la derecha */
+.profile-data-layout{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:28px;align-items:start;}
+.profile-data-main{min-width:0;}
+.profile-data-main-stack{display:grid;gap:24px;}
+.profile-data-card{border:1px solid rgba(255,138,91,.28);border-radius:28px;padding:30px 32px;background:transparent;}
+.profile-data-card .profile-section-title{margin-top:0!important;}
+.profile-data-card .profile-section-copy{margin-bottom:22px;}
+.profile-data-card .profile-grid{margin-top:0;}
+.profile-data-card .profile-photo-card,.profile-data-card .profile-link-item{background:transparent;}
+.profile-data-aside{min-width:0;}
+.profile-data-aside .profile-section-title{margin-top:0!important;}
+.profile-data-aside .profile-notification-card{width:100%;max-width:none;}
+@media(max-width:1100px){.profile-data-layout{grid-template-columns:1fr;}.profile-data-aside{order:-1;}}
+
+/* v140 SOLO REGISTRO: card más ancho para clínicas/hospitales con múltiples especialidades/procedimientos */
+@media (min-width:1024px){
+  .auth-wrap{
+    max-width:1440px!important;
+    grid-template-columns:minmax(0,1fr) minmax(720px,780px)!important;
+    gap:52px!important;
+  }
+  .auth-card{
+    width:100%!important;
+  }
+}
+@media (min-width:1280px){
+  .auth-shell{
+    padding-left:48px!important;
+    padding-right:48px!important;
+  }
+}
+

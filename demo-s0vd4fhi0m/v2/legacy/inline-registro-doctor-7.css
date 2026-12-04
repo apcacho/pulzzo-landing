@@ -1,0 +1,24 @@
+
+/* Ajuste puntual: bajar un poco solo el título Cuenta médica dentro de su card */
+body.profile-mode #doctorProfilePanel .profile-data-main-stack > .profile-data-card:first-child .profile-section-title{
+  margin-top:12px!important;
+}
+
+/* v140 SOLO REGISTRO: card más ancho para clínicas/hospitales con múltiples especialidades/procedimientos */
+@media (min-width:1024px){
+  .auth-wrap{
+    max-width:1440px!important;
+    grid-template-columns:minmax(0,1fr) minmax(720px,780px)!important;
+    gap:52px!important;
+  }
+  .auth-card{
+    width:100%!important;
+  }
+}
+@media (min-width:1280px){
+  .auth-shell{
+    padding-left:48px!important;
+    padding-right:48px!important;
+  }
+}
+

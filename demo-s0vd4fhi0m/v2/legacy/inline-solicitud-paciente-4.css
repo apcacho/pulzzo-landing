@@ -1,0 +1,168 @@
+
+@media (max-width:640px){
+  .flow-timeline{
+    display:block!important;
+    position:relative!important;
+    width:100%!important;
+    min-height:0!important;
+    margin:12px 0 30px!important;
+    padding:0 0 14px!important;
+    overflow:visible!important;
+    border:0!important;
+    border-radius:0!important;
+    background:transparent!important;
+    box-shadow:none!important;
+  }
+  .flow-timeline span{display:none!important;}
+  .flow-timeline span.active{
+    display:block!important;
+    min-height:0!important;
+    padding:0!important;
+    border:0!important;
+    border-radius:0!important;
+    background:transparent!important;
+    box-shadow:none!important;
+    color:transparent!important;
+    font-size:0!important;
+    line-height:1!important;
+    letter-spacing:0!important;
+    white-space:normal!important;
+  }
+  .flow-timeline span.active::before{
+    display:block!important;
+    color:var(--aqua)!important;
+    font-size:11px!important;
+    line-height:1!important;
+    font-weight:900!important;
+    letter-spacing:.16em!important;
+    text-transform:uppercase!important;
+    margin-bottom:7px!important;
+  }
+  .flow-timeline span.active::after{
+    display:block!important;
+    color:#FFFFFF!important;
+    font-family:var(--font-display)!important;
+    font-size:21px!important;
+    line-height:1.15!important;
+    font-weight:800!important;
+    letter-spacing:-.035em!important;
+    text-transform:none!important;
+  }
+  .flow-timeline span:nth-child(1).active::before{content:'PASO 1 DE 7'!important;}
+  .flow-timeline span:nth-child(2).active::before{content:'PASO 2 DE 7'!important;}
+  .flow-timeline span:nth-child(3).active::before{content:'PASO 3 DE 7'!important;}
+  .flow-timeline span:nth-child(4).active::before{content:'PASO 4 DE 7'!important;}
+  .flow-timeline span:nth-child(5).active::before{content:'PASO 5 DE 7'!important;}
+  .flow-timeline span:nth-child(6).active::before{content:'PASO 6 DE 7'!important;}
+  .flow-timeline span:nth-child(7).active::before{content:'PASO 7 DE 7'!important;}
+  .flow-timeline span:nth-child(1).active::after{content:'Ubicación'!important;}
+  .flow-timeline span:nth-child(2).active::after{content:'Procedimiento'!important;}
+  .flow-timeline span:nth-child(3).active::after{content:'Estimación'!important;}
+  .flow-timeline span:nth-child(4).active::after{content:'Identidad'!important;}
+  .flow-timeline span:nth-child(5).active::after{content:'Ingresos'!important;}
+  .flow-timeline span:nth-child(6).active::after{content:'Documentos'!important;}
+  .flow-timeline span:nth-child(7).active::after{content:'Autorización'!important;}
+  .flow-timeline::before{
+    content:''!important;
+    position:absolute!important;
+    left:0!important;
+    right:0!important;
+    bottom:0!important;
+    height:4px!important;
+    border-radius:999px!important;
+    background:rgba(255,255,255,.18)!important;
+  }
+  .flow-timeline::after{
+    content:''!important;
+    position:absolute!important;
+    left:0!important;
+    bottom:0!important;
+    height:4px!important;
+    border-radius:999px!important;
+    background:var(--aqua)!important;
+    width:var(--flow-progress,14.285%)!important;
+    max-width:100%!important;
+    box-shadow:0 0 14px rgba(32,199,216,.28)!important;
+    transition:width .25s ease!important;
+  }
+  .flow-timeline:has(span:nth-child(1).active){--flow-progress:14.285%;}
+  .flow-timeline:has(span:nth-child(2).active){--flow-progress:28.571%;}
+  .flow-timeline:has(span:nth-child(3).active){--flow-progress:42.857%;}
+  .flow-timeline:has(span:nth-child(4).active){--flow-progress:57.142%;}
+  .flow-timeline:has(span:nth-child(5).active){--flow-progress:71.428%;}
+  .flow-timeline:has(span:nth-child(6).active){--flow-progress:85.714%;}
+  .flow-timeline:has(span:nth-child(7).active){--flow-progress:100%;}
+  .panel{margin-top:0!important;}
+}
+
+/* v118 cambios puntuales solicitados: jerarquía de plazo, video selfie responsive, acciones positivas y referencias */
+.estimate-card-term-first h3{font-size:34px!important;line-height:1.05!important;margin-bottom:8px!important;}
+.estimate-card-term-first p{font-size:14px!important;font-weight:700!important;color:var(--muted)!important;}
+.procedure-provider-input-wrap{grid-template-columns:minmax(0,1fr) minmax(180px,.7fr) auto;}
+.post-actions-positive-right{justify-content:flex-end!important;align-items:center;}
+.references-wrap{display:grid;gap:14px;margin-top:16px}.reference-card{border:1px solid #E6EEF7;border-radius:16px;background:#fff;padding:16px}.reference-card b{display:block;margin-bottom:12px}.reference-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}.reference-grid label{display:block;font-size:12px;font-weight:600;color:var(--navy);margin-bottom:7px}.reference-grid input{width:100%;min-height:48px;border:1px solid #D7E1EE;border-radius:13px;padding:0 13px;font-size:14px;font-weight:400;color:var(--navy)}
+@media(max-width:760px){.procedure-provider-input-wrap{grid-template-columns:1fr!important}.reference-grid{grid-template-columns:1fr}.camera-box{max-height:calc(100svh - 20px)!important;display:flex!important;flex-direction:column!important}.camera-stage{height:auto!important;min-height:0!important;aspect-ratio:3/4!important;max-height:58svh!important}.camera-stage video{height:100%!important;width:100%!important;object-fit:cover!important}.video-preview video{width:100%!important;max-height:260px!important;object-fit:contain!important;border-radius:14px!important}}
+
+
+
+/* v120 cambios puntuales: plazos full width, costos por procedimiento, referencias con teléfono y firma PDF */
+@media (min-width:901px){
+  #estimate-grid.estimate-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;width:100%!important;max-width:none!important;}
+  #estimate-grid .estimate-card{width:100%!important;min-width:0!important;}
+}
+.procedure-cost-row{margin-top:14px;display:grid;grid-template-columns:1fr;gap:8px;}
+.procedure-cost-row label,.procedure-provider-field label{display:block;font-size:12px;font-weight:600;color:var(--navy);margin-bottom:7px;}
+.procedure-cost-row input,.reference-grid select{width:100%;min-height:48px;border:1px solid #D7E1EE;border-radius:13px;padding:0 13px;font-size:14px;font-weight:400;color:var(--navy);background:#fff;}
+.procedure-provider-input-wrap.provider-different{grid-template-columns:minmax(0,1.1fr) minmax(170px,.7fr) minmax(170px,.7fr) auto!important;}
+.procedure-provider-input-wrap.provider-same{grid-template-columns:minmax(0,1fr) minmax(180px,.45fr)!important;}
+.procedure-provider-input-wrap.provider-unknown{grid-template-columns:minmax(0,1fr)!important;}
+.reference-grid.reference-grid-with-phone{grid-template-columns:1fr minmax(180px,.55fr) minmax(180px,.55fr)!important;}
+.reference-grid.reference-grid-with-phone .reference-other-field{grid-column:3 / 4;}
+.contract-pdf-card{border:1px solid #D7E1EE;border-radius:18px;background:#fff;padding:18px;margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:16px;}
+.contract-pdf-card b{display:block;color:var(--navy);font-size:16px;margin-bottom:4px;}
+.contract-pdf-card span{display:block;color:var(--muted);font-size:13px;line-height:1.45;}
+.contract-pdf-icon{width:48px;height:48px;border-radius:14px;background:var(--aqua-bg);display:flex;align-items:center;justify-content:center;font-size:22px;flex:0 0 auto;}
+.doctor-payment-list{display:grid;gap:12px;margin-top:14px;}
+.doctor-payment-item{border:1px solid #E6EEF7;border-radius:16px;background:#fff;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(120px,.35fr);gap:12px;align-items:center;}
+.doctor-payment-item small{display:block;color:var(--muted);font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px;}
+.doctor-payment-item b{display:block;color:var(--navy);font-size:15px;line-height:1.3;}
+@media(max-width:760px){
+  .procedure-provider-input-wrap.provider-different,.procedure-provider-input-wrap.provider-same,.procedure-provider-input-wrap.provider-unknown,.reference-grid.reference-grid-with-phone{grid-template-columns:1fr!important;}
+  .reference-grid.reference-grid-with-phone .reference-other-field{grid-column:auto!important;}
+  .contract-pdf-card{align-items:flex-start;flex-direction:column;}
+  .doctor-payment-item{grid-template-columns:1fr!important;}
+}
+
+
+/* v132 DESKTOP ONLY: video selfie overlays inside real camera frame */
+@media (min-width:901px){
+  .camera-modal.active{padding:24px!important;overflow:auto!important;align-items:center!important;}
+  .camera-box{width:min(1120px,calc(100vw - 48px))!important;max-height:calc(100svh - 48px)!important;display:flex!important;flex-direction:column!important;}
+  .camera-stage{position:relative!important;width:100%!important;aspect-ratio:16/9!important;min-height:0!important;overflow:hidden!important;background:#07142F!important;}
+  .camera-stage video{width:100%!important;height:100%!important;max-height:none!important;object-fit:contain!important;background:#07142F!important;}
+  .camera-instruction{
+    left:50%!important;right:auto!important;top:26px!important;
+    transform:translateX(-50%)!important;width:min(760px,74%)!important;max-width:760px!important;
+    box-sizing:border-box!important;padding:14px 18px!important;border-radius:16px!important;
+    z-index:5!important;text-align:left!important;
+  }
+  .recording-status{
+    left:50%!important;right:auto!important;bottom:26px!important;
+    transform:translateX(-50%)!important;width:min(760px,74%)!important;max-width:760px!important;
+    box-sizing:border-box!important;padding:14px 18px!important;border-radius:16px!important;
+    z-index:5!important;
+  }
+  .camera-modal.video-mode .selfie-guide{
+    display:block!important;left:50%!important;top:50%!important;
+    width:min(240px,24vw)!important;height:min(315px,32vw)!important;
+    max-height:calc(100% - 270px)!important;max-width:calc(100% - 420px)!important;
+    transform:translate(-50%,-50%)!important;border-width:4px!important;z-index:4!important;
+    box-shadow:0 0 0 9999px rgba(3,10,24,.18),0 0 0 10px rgba(32,199,216,.12)!important;
+  }
+}
+
+
+.portal-tab-panel[data-portal-panel="datos"] .portal-section-card + .portal-section-card{margin-top:22px;}
+.portal-tab-panel[data-portal-panel="datos"] .portal-income-grid .metric strong{font-size:16px;word-break:normal;overflow-wrap:break-word;line-height:1.22;}
+.portal-tab-panel[data-portal-panel="datos"] .portal-income-grid .metric span{font-size:12px;line-height:1.42;color:var(--muted);font-weight:500;}
+

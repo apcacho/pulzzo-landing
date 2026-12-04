@@ -1,0 +1,26 @@
+
+/* Login pages: botón siempre visible en todos los tamaños */
+.doctor-page .navbar-actions {
+  display: flex !important;
+}
+/* Sin hamburger ni drawer en login */
+.doctor-page .hamburger,
+.doctor-page .mobile-drawer {
+  display: none !important;
+}
+/* Logo mobile — igual al FAQ V1337 */
+@media (max-width: 1023px) {
+  .doctor-page .navbar-logo picture,
+  .doctor-page .navbar-logo .brand-symbol,
+  .doctor-page .navbar-logo picture img {
+    width: 30px !important;
+    height: 30px !important;
+    max-width: 30px !important;
+    max-height: 30px !important;
+  }
+  .doctor-page .navbar-logo .brand-word {
+    font-size: 21px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.055em !important;
+  }
+}

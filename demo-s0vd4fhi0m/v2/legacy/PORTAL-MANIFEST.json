@@ -1,0 +1,333 @@
+{
+  "source": "/tmp/v726/demo-s0vd4fhi0m",
+  "pages": {
+    "registro-paciente": {
+      "inlineScripts": [
+        {
+          "name": "inline-registro-paciente-1.js",
+          "bytes": 8359,
+          "sha256": "c92ad5ce2ac342ed6474d0344a06966a927f0ea14ec4ea20bdde023fc49d603b"
+        }
+      ],
+      "inlineStyles": [
+        {
+          "name": "inline-registro-paciente-1.css",
+          "bytes": 156013,
+          "id": null
+        },
+        {
+          "name": "inline-registro-paciente-2.css",
+          "bytes": 7104,
+          "id": "login-navbar-fix"
+        },
+        {
+          "name": "inline-registro-paciente-3.css",
+          "bytes": 141,
+          "id": null
+        }
+      ],
+      "staticHandlers": 0,
+      "staticStyles": 3,
+      "fontsReplaced": 3,
+      "linksRewritten": 2,
+      "existingCsp": 0,
+      "robotsAlready": true
+    },
+    "login-paciente": {
+      "inlineScripts": [
+        {
+          "name": "inline-login-paciente-1.js",
+          "bytes": 2833,
+          "sha256": "120c6bfdddaae9ce38adbe0d46bf5eba36effd9c066375f503bf166b78f87032"
+        }
+      ],
+      "inlineStyles": [
+        {
+          "name": "inline-login-paciente-1.css",
+          "bytes": 146709,
+          "id": null
+        },
+        {
+          "name": "inline-login-paciente-2.css",
+          "bytes": 725,
+          "id": "login-navbar-fix"
+        }
+      ],
+      "staticHandlers": 0,
+      "staticStyles": 2,
+      "fontsReplaced": 3,
+      "linksRewritten": 2,
+      "existingCsp": 0,
+      "robotsAlready": true
+    },
+    "verificacion-cuenta": {
+      "inlineScripts": [
+        {
+          "name": "inline-verificacion-cuenta-1.js",
+          "bytes": 4090,
+          "sha256": "b84326dd314613857c1c64bf2a8c06e15e1026f28aa507fbaed4bfcd9f93dd67"
+        }
+      ],
+      "inlineStyles": [
+        {
+          "name": "inline-verificacion-cuenta-1.css",
+          "bytes": 14103,
+          "id": null
+        }
+      ],
+      "staticHandlers": 0,
+      "staticStyles": 0,
+      "fontsReplaced": 3,
+      "linksRewritten": 2,
+      "existingCsp": 0,
+      "robotsAlready": true
+    },
+    "solicitud-paciente": {
+      "inlineScripts": [
+        {
+          "name": "inline-solicitud-paciente-1.js",
+          "bytes": 338525,
+          "sha256": "dc7945a06412a8bb63f22ee75c248069e0efc2a8ef6c06680ada831f35711e6a"
+        },
+        {
+          "name": "inline-solicitud-paciente-2.js",
+          "bytes": 1315,
+          "sha256": "718491672aa24f82c3bb0871e3a26ef097bc2ad43cf8980f61043b642e9dba21"
+        },
+        {
+          "name": "inline-solicitud-paciente-3.js",
+          "bytes": 937,
+          "sha256": "20f944e966c89bfbfcdb86e44b754680a2b910c8bfa8a14b43b56b1b1ea9ad84"
+        },
+        {
+          "name": "inline-solicitud-paciente-4.js",
+          "bytes": 2489,
+          "sha256": "72b5dededd8bc1b8f2770939ba78e24adf6ef51bcf03e4564a21305d45d5ddd5"
+        },
+        {
+          "name": "inline-solicitud-paciente-5.js",
+          "bytes": 3038,
+          "sha256": "0aaecf7de3035c531d01ed57be678c6a60a00d441815a0e1aba47ec4e1a7f55c"
+        },
+        {
+          "name": "inline-solicitud-paciente-6.js",
+          "bytes": 416,
+          "sha256": "70bd8f03e405f02322641c244497d9db525aab667973cb398535fc8687977caf"
+        },
+        {
+          "name": "inline-solicitud-paciente-7.js",
+          "bytes": 738,
+          "sha256": "32dd6bf803d89743500f4f91c35fbdeb2464e706b0ab439465b1de5da525e47a"
+        }
+      ],
+      "inlineStyles": [
+        {
+          "name": "inline-solicitud-paciente-1.css",
+          "bytes": 145129,
+          "id": null
+        },
+        {
+          "name": "inline-solicitud-paciente-2.css",
+          "bytes": 9534,
+          "id": null
+        },
+        {
+          "name": "inline-solicitud-paciente-3.css",
+          "bytes": 7311,
+          "id": null
+        },
+        {
+          "name": "inline-solicitud-paciente-4.css",
+          "bytes": 10507,
+          "id": null
+        },
+        {
+          "name": "inline-solicitud-paciente-5.css",
+          "bytes": 9304,
+          "id": null
+        },
+        {
+          "name": "inline-solicitud-paciente-6.css",
+          "bytes": 12073,
+          "id": null
+        },
+        {
+          "name": "inline-solicitud-paciente-7.css",
+          "bytes": 13106,
+          "id": null
+        },
+        {
+          "name": "inline-solicitud-paciente-8.css",
+          "bytes": 5186,
+          "id": null
+        },
+        {
+          "name": "inline-solicitud-paciente-9.css",
+          "bytes": 2423,
+          "id": null
+        },
+        {
+          "name": "inline-solicitud-paciente-10.css",
+          "bytes": 9383,
+          "id": null
+        },
+        {
+          "name": "inline-solicitud-paciente-11.css",
+          "bytes": 3940,
+          "id": null
+        }
+      ],
+      "staticHandlers": 27,
+      "staticStyles": 7,
+      "fontsReplaced": 3,
+      "linksRewritten": 8,
+      "existingCsp": 0,
+      "robotsAlready": true
+    },
+    "registro-doctor": {
+      "inlineScripts": [
+        {
+          "name": "inline-registro-doctor-1.js",
+          "bytes": 57154,
+          "sha256": "c967ab1fbc495a8f5397f7369f45a4f5330b992959f62810d1e3905d5d0cbda3"
+        },
+        {
+          "name": "inline-registro-doctor-2.js",
+          "bytes": 120848,
+          "sha256": "3128deb710ae53b95720862f6e29e7f4403d559820cc446fb8a21b8f7d640e78"
+        }
+      ],
+      "inlineStyles": [
+        {
+          "name": "inline-registro-doctor-1.css",
+          "bytes": 43097,
+          "id": null
+        },
+        {
+          "name": "inline-registro-doctor-2.css",
+          "bytes": 15798,
+          "id": "doctor-profile-integrated-styles"
+        },
+        {
+          "name": "inline-registro-doctor-3.css",
+          "bytes": 788,
+          "id": "profile-attention-optional-polish"
+        },
+        {
+          "name": "inline-registro-doctor-4.css",
+          "bytes": 4964,
+          "id": "profile-datos-atencion-fields"
+        },
+        {
+          "name": "inline-registro-doctor-5.css",
+          "bytes": 4453,
+          "id": "datos-medicos-size-polish"
+        },
+        {
+          "name": "inline-registro-doctor-6.css",
+          "bytes": 3437,
+          "id": "datos-medicos-vertical-space-polish"
+        },
+        {
+          "name": "inline-registro-doctor-7.css",
+          "bytes": 680,
+          "id": "datos-medicos-cuenta-title-down"
+        },
+        {
+          "name": "inline-registro-doctor-8.css",
+          "bytes": 1374,
+          "id": "profile-photo-camera-fix"
+        },
+        {
+          "name": "inline-registro-doctor-9.css",
+          "bytes": 8482,
+          "id": "perfil-doctor-independiente-base-ajustes"
+        },
+        {
+          "name": "inline-registro-doctor-10.css",
+          "bytes": 6050,
+          "id": "perfil-responsive-tabs-mobile-fix"
+        }
+      ],
+      "staticHandlers": 0,
+      "staticStyles": 2,
+      "fontsReplaced": 3,
+      "linksRewritten": 4,
+      "existingCsp": 0,
+      "robotsAlready": true
+    },
+    "login-doctor": {
+      "inlineScripts": [
+        {
+          "name": "inline-login-doctor-1.js",
+          "bytes": 1519,
+          "sha256": "9e374c373a12aa828ee366c3c253d890daef3f9c5b9e732c75ab658319d8a8b6"
+        }
+      ],
+      "inlineStyles": [
+        {
+          "name": "inline-login-doctor-1.css",
+          "bytes": 146709,
+          "id": null
+        },
+        {
+          "name": "inline-login-doctor-2.css",
+          "bytes": 149,
+          "id": "doctor-acceso-medico-final-fix"
+        },
+        {
+          "name": "inline-login-doctor-3.css",
+          "bytes": 268,
+          "id": "doctor-kicker-show-fix"
+        },
+        {
+          "name": "inline-login-doctor-4.css",
+          "bytes": 718,
+          "id": "login-navbar-fix"
+        }
+      ],
+      "staticHandlers": 1,
+      "staticStyles": 2,
+      "fontsReplaced": 3,
+      "linksRewritten": 2,
+      "existingCsp": 0,
+      "robotsAlready": true
+    },
+    "verificacion-doctor": {
+      "inlineScripts": [
+        {
+          "name": "inline-verificacion-doctor-1.js",
+          "bytes": 4056,
+          "sha256": "dca41c25c9509331438c3981740a453a276b57a58dd45dba72a8d6e5507206a5"
+        }
+      ],
+      "inlineStyles": [
+        {
+          "name": "inline-verificacion-doctor-1.css",
+          "bytes": 7868,
+          "id": null
+        }
+      ],
+      "staticHandlers": 0,
+      "staticStyles": 3,
+      "fontsReplaced": 3,
+      "linksRewritten": 2,
+      "existingCsp": 0,
+      "robotsAlready": true
+    },
+    "asistido-demo": {
+      "inlineScripts": [],
+      "inlineStyles": [],
+      "staticHandlers": 0,
+      "staticStyles": 0,
+      "fontsReplaced": 0,
+      "linksRewritten": 1,
+      "existingCsp": 1,
+      "robotsAlready": true
+    }
+  },
+  "sharedScriptLinksRewritten": {
+    "assets/js/crm-holder-ui.js": 2,
+    "assets/js/doctor-publication-ui.js": 1
+  }
+}

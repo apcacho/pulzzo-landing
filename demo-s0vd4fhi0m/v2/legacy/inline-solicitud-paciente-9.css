@@ -1,0 +1,31 @@
+
+/* v135 QA - igualar tamaño de botones en modal de firma digital */
+@media (min-width: 641px){
+  .document-modal-actions button[data-stage-action="view-contract-document"],
+  .document-modal-actions button[data-stage-action="sign-contract"]{
+    width:178px!important;
+    min-width:178px!important;
+    max-width:178px!important;
+    display:inline-flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+  }
+}
+
+.portal-tab-panel[data-portal-panel="datos"] .portal-section-card + .portal-section-card{margin-top:22px;}
+.portal-tab-panel[data-portal-panel="datos"] .portal-income-grid .metric strong{font-size:16px;word-break:normal;overflow-wrap:break-word;line-height:1.22;}
+.portal-tab-panel[data-portal-panel="datos"] .portal-income-grid .metric span{font-size:12px;line-height:1.42;color:var(--muted);font-weight:500;}
+
+
+.docs-upload-actions{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;flex-wrap:wrap!important;}
+.docs-upload-btn-group{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:16px!important;flex-wrap:wrap!important;}
+.docs-upload-btn,.docs-upload-photo-btn{min-width:176px!important;}
+.docs-upload-photo-btn{border:1px solid #D7E1EE!important;background:#fff!important;color:var(--navy)!important;cursor:pointer!important;box-shadow:0 1px 2px rgba(7,20,47,.04)!important;transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease!important;}
+.docs-upload-photo-btn:hover,.docs-upload-photo-btn:focus-visible{border-color:var(--aqua)!important;background:var(--aqua-bg)!important;color:var(--midnight)!important;box-shadow:0 0 0 4px rgba(32,199,216,.10)!important;transform:translateY(-1px)!important;}
+.docs-upload-photo-btn:active{background:#D8F8FB!important;border-color:var(--aqua)!important;color:var(--midnight)!important;box-shadow:0 0 0 4px rgba(32,199,216,.14)!important;transform:translateY(0)!important;}
+@media (max-width:760px){
+  .docs-upload-actions{display:grid!important;grid-template-columns:1fr!important;align-items:stretch!important;}
+  .docs-upload-btn-group{display:grid!important;grid-template-columns:1fr!important;gap:12px!important;width:100%!important;}
+  .docs-upload-btn,.docs-upload-photo-btn{width:100%!important;}
+  .docs-upload-counter{margin-left:0!important;justify-self:start!important;}
+}

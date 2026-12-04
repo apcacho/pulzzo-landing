@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <script src="./bridge.js"></script>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="assets/css/flat-design-tokens.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Registra tu consultorio, clínica u hospital en Pulzzo y ofrece crédito médico a tus pacientes.">
+<meta name="theme-color" content="#07142F">
+<link rel="icon" type="image/png" href="assets/favicon/favicon-v1337.png">
+<link rel="apple-touch-icon" href="assets/favicon/apple-touch-icon-v1337.png">
+<title>Regístrate como doctor o clínica | Pulzzo</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+
+<link rel="stylesheet" href="./inline-registro-doctor-1.css">
+
+<link rel="stylesheet" href="./inline-registro-doctor-2.css" id="doctor-profile-integrated-styles">
+
+
+<link rel="stylesheet" href="./inline-registro-doctor-3.css" id="profile-attention-optional-polish">
+<link rel="stylesheet" href="assets/css/auth-headings.css">
+<link rel="stylesheet" href="assets/css/crm-demo-entry.css">
+</head>
+<body class="doctor-page native-original-onboarding ui-doctor">
+
+<nav class="navbar" id="navbar" aria-label="Navegación principal">
+  <div class="navbar-inner">
+    <a href="../../index.html" class="navbar-logo" aria-label="Pulzzo inicio">
+      <picture>
+        <source srcset="assets/images/logo-pulzzo.webp" type="image/webp">
+        <img src="assets/images/logo-pulzzo.png" alt="Pulzzo" class="brand-symbol" data-pz-style-static="height:36px;width:36px;object-fit:contain;border-radius:0;background:transparent;">
+      </picture>
+      <span class="brand-word" data-pz-style-static="color:#FFFFFF;letter-spacing:-0.055em;font-family:var(--font-display);font-size:25px;font-weight:700;text-transform:lowercase;line-height:1;">pulzzo</span>
+    </a>
+    <div class="navbar-actions">
+      <a href="../../index.html" class="btn btn-primary btn-sm ui-action-secondary">Volver al inicio</a>
+    </div>
+  </div>
+</nav>
+
+
+<main class="auth-shell">
+  <div class="auth-bg" aria-hidden="true"></div>
+  <section class="auth-wrap">
+
+    <!-- Columna izquierda: copy -->
+    <div class="auth-copy">
+      <div class="auth-pill">Acceso médico</div>
+      <h1 class="auth-title">Ofrece crédito médico a tus <span>pacientes.</span></h1>
+      <p class="auth-subtitle">Registra tu perfil para que Pulzzo valide tu información y active tu cuenta médica.</p>
+      <div class="auth-points" aria-label="Beneficios de registro médico">
+        <div class="auth-point"><span class="auth-point-icon">✓</span><span><strong>Alta digital de tu cuenta médica.</strong> Completa tu información principal para iniciar la validación.</span></div>
+        <div class="auth-point"><span class="auth-point-icon">✓</span><span><strong>Pagos claros y coordinados.</strong> Pulzzo coordina el pago del procedimiento conforme al proceso autorizado.</span></div>
+      </div>
+    </div>
+
+    <!-- Columna derecha: formulario -->
+    <section class="auth-card" aria-labelledby="registro-doctor-title">
+      <div class="auth-card-head">
+        <div class="auth-card-kicker">Crear cuenta médica</div>
+        <h1 id="registro-doctor-title">Registra tu perfil médico</h1>
+        <p>Completa tus datos principales. Después podrás cargar documentos y terminar la validación de tu cuenta.</p>
+      </div>
+
+      <!-- Local simulation notice is shown at verification; preserve original form geometry. -->
+      <p id="doctor-registration-message" role="alert"></p><form class="form-grid" action="#" method="post">
+
+        <!-- Tipo de cuenta -->
+        <div class="section-label">Tipo de cuenta</div>
+        <div class="field">
+          <label for="tipo">Selecciona el tipo de cuenta</label>
+          <select id="tipo" name="tipo" required>
+            <option value="" selected disabled>Selecciona tipo de cuenta</option>
+            <option value="doctor">Doctor independiente</option>
+            <option value="clinica">Clínica, hospital o centro médico</option>
+          </select>
+          <div class="helper">Selecciona la opción que mejor describa cómo atiendes a tus pacientes.</div>
+        </div>
+
+        <!-- Datos profesionales -->
+        <div class="section-label">Datos profesionales</div>
+        <div class="field">
+          <label id="label-nombre" for="nombre_med">Nombre del doctor</label>
+          <div class="name-field-wrap">
+            <select class="name-prefix-select" id="nombre_prefijo" name="prefijo" aria-label="Prefijo">
+              <option value="Dr.">Dr.</option>
+              <option value="Dra.">Dra.</option>
+            </select>
+            <input id="nombre_med" name="nombre_med" type="text" class="name-input-main" autocomplete="name" placeholder="Ana López">
+          </div>
+        </div>
+        <div class="field hidden" id="tipo_establecimiento_field">
+          <label for="tipo_establecimiento">Tipo de establecimiento</label>
+          <select id="tipo_establecimiento" name="tipo_establecimiento">
+            <option value="" selected>Selecciona tipo de establecimiento</option>
+            <option value="clinica">Clínica</option>
+            <option value="hospital">Hospital</option>
+            <option value="consultorio">Consultorio</option>
+            <option value="centro_quirurgico">Centro quirúrgico</option>
+            <option value="centro_especializado">Centro especializado</option>
+            <option value="otro">Otro</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="esp_toggle">Especialidad(es)</label>
+          <div class="multi-select" id="esp_select">
+            <button type="button" class="multi-toggle ui-action-secondary" id="esp_toggle" aria-haspopup="listbox" aria-expanded="false">
+              <span class="multi-summary is-placeholder" id="esp_summary">Selecciona especialidad</span>
+              <span class="multi-caret" aria-hidden="true"></span>
+            </button>
+            <div class="multi-menu hidden" id="esp_menu">
+              <div class="multi-search-wrap">
+                <input type="text" class="multi-search" id="esp_search" placeholder="Buscar especialidad..." autocomplete="off">
+              </div>
+              <div class="multi-toolbar enhanced">
+                <button type="button" class="multi-select-all ui-action-secondary" id="esp_select_all">Seleccionar todo</button>
+                <button type="button" class="multi-clear-all ui-action-secondary" id="esp_clear_all">Borrar todo</button>
+                <span class="multi-count" id="esp_count">0 seleccionadas</span>
+              </div>
+              <div class="multi-options" id="esp_options"></div>
+            </div>
+            <select id="esp_med" name="especialidad" class="hidden-native">
+              <option value="" selected></option>
+            </select>
+          </div>
+          <div class="helper" id="esp-helper">Puedes seleccionar una o varias especialidades.</div>
+        </div>
+        <div class="field">
+          <label id="label-proc" for="proc_toggle">Procedimientos que realizas</label>
+          <div class="multi-select" id="proc_multiselect">
+            <button type="button" class="multi-toggle ui-action-secondary" id="proc_toggle" disabled aria-haspopup="listbox" aria-expanded="false">
+              <span class="multi-summary is-placeholder" id="proc_summary">Primero selecciona una especialidad</span>
+              <span class="multi-caret" aria-hidden="true"></span>
+            </button>
+            <div class="multi-menu hidden" id="proc_menu">
+              <div class="multi-search-wrap">
+                <input type="text" class="multi-search" id="proc_search" placeholder="Buscar procedimiento..." autocomplete="off">
+              </div>
+              <div class="multi-toolbar enhanced">
+                <button type="button" class="multi-select-all ui-action-secondary" id="proc_select_all">Seleccionar todo</button>
+                <button type="button" class="multi-clear-all ui-action-secondary" id="proc_clear">Borrar todo</button>
+                <span class="multi-count" id="proc_count"><span id="proc-toolbar-label">Selecciona tus procedimientos</span> · 0 seleccionados</span>
+              </div>
+              <div class="multi-options" id="proc_options"></div>
+            </div>
+            <select id="proc_med" name="procedimientos[]" class="hidden-native" multiple></select>
+          </div>
+          <div class="helper">Mostraremos procedimientos relacionados con tus especialidades.</div>
+          <div class="field other-proc hidden" id="otro_proc_field">
+            <div class="other-proc-card">
+              <h3>Otros procedimientos</h3>
+              <p>Escribe los procedimientos que no encontraste en la lista y relaciónalos con la especialidad correspondiente. Sepáralos con comas.</p>
+              <div class="other-proc-fields" id="otro_proc_fields"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ubicación y contacto -->
+        <div class="section-label">Ubicación y contacto</div>
+        <div class="form-row">
+          <div class="field">
+            <label for="estado_med">Estado donde opera</label>
+            <select id="estado_med" name="estado">
+              <option value="" selected>Selecciona estado</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="municipio_med">Municipio / Ciudad</label>
+            <select id="municipio_med" name="municipio" disabled>
+              <option value="">Elige estado primero</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="correo_med">Correo profesional</label>
+            <input id="correo_med" name="correo_med" type="email" autocomplete="off" required placeholder="contacto@tuclinica.com">
+          </div>
+          <div class="field">
+            <label for="celular_med">Celular</label>
+            <input id="celular_med" name="celular_med" type="tel" autocomplete="tel" placeholder="55 1234 5678">
+          </div>
+        </div>
+
+        <!-- Seguridad -->
+        <div class="section-label">Seguridad</div>
+        <div class="form-row">
+          <div class="field" id="pass_field">
+            <label for="pass_med">Contraseña</label>
+            <div class="password-wrap">
+              <input id="pass_med" name="pass_med" type="password" autocomplete="off" value="demo-only" readonly>
+              <button class="password-eye" type="button" data-toggle-password="pass_med" aria-label="Mostrar u ocultar contraseña"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+            </div>
+            <div class="password-error">La contraseña debe tener mínimo 8 caracteres.</div>
+          </div>
+          <div class="field" id="pass2_field">
+            <label for="pass_med2">Confirma contraseña</label>
+            <div class="password-wrap">
+              <input id="pass_med2" name="pass_med2" type="password" autocomplete="off" value="demo-only" readonly>
+              <button class="password-eye" type="button" data-toggle-password="pass_med2" aria-label="Mostrar u ocultar contraseña"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+            </div>
+            <div class="password-error">Las contraseñas deben coincidir.</div>
+          </div>
+        </div>
+
+        <!-- Consentimiento -->
+        <div class="consent-box">
+          <input type="checkbox" id="consent_med" name="consent_med">
+          <label for="consent_med">Acepto el <a href="../../aviso-privacidad.html" target="_blank">Aviso de Privacidad</a> y los <a href="../../terminos-condiciones.html" target="_blank">Términos y Condiciones</a> de Pulzzo.</label>
+        </div>
+
+        <button class="auth-btn ui-action-primary" type="submit">Crear mi cuenta</button>
+      </form>
+
+      <div class="auth-divider"></div>
+
+      <div class="auth-switch">
+        <div>¿Ya tienes cuenta? <a class="doctor-link" href="login-doctor.html">Inicia sesión</a></div>
+        <div><strong>¿Eres paciente?</strong> <a class="patient-link" href="registro-paciente.html">Regístrate aquí</a></div>
+      </div>
+
+    </section>
+
+  </section>
+</main>
+
+<main id="doctorProfileView" class="doctor-profile-view" aria-label="Perfil médico Pulzzo">
+  <section class="profile-hero">
+    <div class="profile-badge">Perfil médico</div>
+    <h1 id="doctorProfileGreeting">Hola, <span class="doctor-dynamic-name">Doctor independiente</span></h1>
+    <div class="profile-hero-status-row">
+      <span class="profile-hero-status-badge">EN REVISIÓN</span>
+      <span class="profile-hero-status-text">Tu perfil médico está en revisión</span>
+    </div>
+    <p class="profile-hero-copy">Gestiona tu perfil y cirugías, conecta y ofrece crédito en un solo lugar.</p>
+  </section>
+  <section id="doctor-publication-holder" class="doctor-publication-holder" aria-label="Tu ficha pública del directorio"></section>
+  <nav class="profile-tabs" id="doctorProfileTabs" aria-label="Secciones del perfil médico"></nav>
+  <div class="profile-mobile-section-nav" id="doctorProfileMobileNav" aria-label="Secciones del perfil médico en móvil">
+    <button class="profile-mobile-section-button ui-selection-current" id="doctorProfileMobileToggle" type="button" aria-expanded="false">
+      <span class="profile-mobile-section-label">Datos médicos</span>
+      <span class="profile-mobile-section-chevron">⌄</span>
+    </button>
+    <div class="profile-mobile-section-menu" id="doctorProfileMobileMenu"></div>
+  </div>
+  <section class="profile-panel" id="doctorProfilePanel"></section>
+</main>
+
+<div class="profile-view-modal" id="profileDocModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="profileDocTitle" tabindex="-1">
+  <div class="profile-view-card">
+    <div class="profile-view-head">
+      <h3 id="profileDocTitle">Documento</h3>
+      <button class="profile-btn ui-action-secondary" type="button" id="profileDocClose">Cerrar</button>
+    </div>
+    <div class="profile-view-body" id="profileDocBody"></div>
+  </div>
+</div>
+
+<div class="profile-view-modal" id="profileCameraModal" aria-hidden="true">
+  <div class="profile-view-card profile-camera-card">
+    <div class="profile-view-head">
+      <h3>Tomar foto de perfil</h3>
+      <button class="profile-btn ui-action-secondary" type="button" id="profileCameraClose">Cerrar</button>
+    </div>
+    <div class="profile-camera-body">
+      <video id="profileCameraVideo" autoplay playsinline muted></video>
+    </div>
+    <div class="profile-camera-actions">
+      <button class="profile-btn ui-action-secondary" type="button" id="profileCameraCancel">Cancelar</button>
+      <button class="profile-btn profile-btn-coral ui-action-primary" type="button" id="profileCameraCapture">Usar foto</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/staff-access.js"></script>
+<script src="assets/js/crm-demo-store.js"></script>
+<script src="assets/js/crm-assisted.js"></script>
+<script src="assets/js/crm-demo-evidence.js"></script>
+<script src="assets/js/crm-onboarding-session.js"></script>
+<script src="assets/js/native-registration.js"></script>
+<script src="assets/js/crm-demo-office.js"></script>
+<script src="assets/js/doctor-shared-onboarding.js"></script>
+<link rel="stylesheet" href="assets/css/doctor-shared-onboarding.css?v=34">
+<script src="./inline-registro-doctor-1.js"></script>
+
+<script id="doctor-profile-integrated-script" src="./inline-registro-doctor-2.js"></script>
+
+
+
+<link rel="stylesheet" href="./inline-registro-doctor-4.css" id="profile-datos-atencion-fields">
+
+<link rel="stylesheet" href="./inline-registro-doctor-5.css" id="datos-medicos-size-polish">
+
+
+<link rel="stylesheet" href="./inline-registro-doctor-6.css" id="datos-medicos-vertical-space-polish">
+
+
+<link rel="stylesheet" href="./inline-registro-doctor-7.css" id="datos-medicos-cuenta-title-down">
+
+
+<link rel="stylesheet" href="./inline-registro-doctor-8.css" id="profile-photo-camera-fix">
+
+
+<link rel="stylesheet" href="./inline-registro-doctor-9.css" id="perfil-doctor-independiente-base-ajustes">
+
+<link rel="stylesheet" href="./inline-registro-doctor-10.css" id="perfil-responsive-tabs-mobile-fix">
+
+<script src="assets/js/demo-servicing.js"></script>
+<link rel="stylesheet" href="assets/css/registration-responsive.css" media="not all">
+<link rel="stylesheet" href="assets/css/portal-color-semantics.css">
+<link rel="stylesheet" href="assets/css/doctor-publication.css">
+<script src="assets/js/doctor-publication-context.js"></script>
+<script src="assets/js/doctor-publication.js"></script>
+<script src="assets/js/doctor-publication-ui.js"></script>
+<script src="assets/js/pulzzo-v1.js"></script>
+</body>
+</html>

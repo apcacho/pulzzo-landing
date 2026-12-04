@@ -1,0 +1,120 @@
+
+/* Ajustes tipográficos específicos del flujo paciente */
+#view-procedimiento .field label,
+#view-procedimiento .procedure-cost-row label,
+#view-procedimiento .procedure-provider-field label,
+#view-procedimiento .relationship-option,
+#view-procedimiento .option b,
+#view-procedimiento .option span,
+#view-procedimiento .procedure-provider-option,
+#view-procedimiento .procedure-provider-option b,
+#view-procedimiento .procedure-provider-option span,
+#view-procedimiento .procedure-provider-copy b,
+#view-procedimiento .procedure-provider-copy small,
+#view-procedimiento .procedure-provider-row b,
+#view-procedimiento .procedure-provider-row small,
+#view-procedimiento .use-main-provider,
+#view-procedimiento .directory-empty,
+#view-procedimiento .doctor-pill,
+#view-procedimiento .doctor-meta,
+#view-procedimiento .field input,
+#view-procedimiento .field select,
+#view-procedimiento .procedure-provider-field input,
+#view-procedimiento .procedure-cost-row input{
+  font-weight:500!important;
+}
+
+#view-procedimiento .procedure-provider-head b,
+#view-procedimiento .patient-recipient-head b,
+#view-procedimiento .procedure-provider-copy b,
+#view-procedimiento .procedure-provider-row b{
+  font-weight:600!important;
+}
+
+#view-procedimiento .procedure-provider-option b,
+#view-procedimiento .option b,
+#view-procedimiento .relationship-option,
+#view-procedimiento .use-main-provider{
+  font-weight:600!important;
+}
+
+#view-procedimiento .procedure-provider-option span,
+#view-procedimiento .option span,
+#view-procedimiento .procedure-provider-copy small,
+#view-procedimiento .procedure-provider-row small,
+#view-procedimiento .directory-empty{
+  font-weight:400!important;
+}
+
+#view-autorizacion .auth-detail-toggle,
+#view-autorizacion .auth-detail-box a,
+#view-autorizacion .auth-legal-inline a,
+#view-autorizacion .auth-check span,
+#view-autorizacion .auth-detail-box,
+#view-autorizacion .auth-legal-inline{
+  font-weight:500!important;
+}
+
+#view-autorizacion .auth-check span strong,
+#view-autorizacion .auth-detail-box strong,
+#view-autorizacion .auth-legal-inline strong{
+  font-weight:600!important;
+}
+
+#view-autorizacion #authOtp,
+#view-autorizacion .otp,
+#authOtp,
+.otp{
+  font-weight:500!important;
+}
+
+#view-portal .provider-summary-note b,
+#view-portal .provider-summary-item small,
+#view-portal .provider-summary-item b,
+#view-portal .provider-summary-item span,
+#view-portal .offer-procedure-detail-head b,
+#view-portal .offer-procedure-detail-head span,
+#view-portal .offer-procedure-item small,
+#view-portal .offer-procedure-item b,
+#view-portal .offer-procedure-item span,
+#view-portal .doctor-payment-item small,
+#view-portal .doctor-payment-item b,
+#view-portal .post-mini small,
+#view-portal .post-mini strong,
+#view-portal .reference-grid label,
+#view-portal .reference-grid input,
+#view-portal .reference-grid select{
+  font-weight:500!important;
+}
+
+#view-portal .provider-summary-note > b,
+#view-portal .offer-procedure-detail-head > b,
+#view-portal .doctor-payment-item b,
+#view-portal .offer-procedure-item b,
+#view-portal .provider-summary-item b{
+  font-weight:600!important;
+}
+
+#view-portal .provider-summary-item small,
+#view-portal .offer-procedure-item small,
+#view-portal .doctor-payment-item small,
+#view-portal .post-mini small{
+  font-weight:600!important;
+  letter-spacing:.10em!important;
+}
+
+#view-portal .portal-tab-panel[data-portal-panel="oferta"] .post-approval-grid > .post-card[data-offer-card] .post-summary-grid{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+}
+
+@media(max-width:900px){
+  #view-portal .portal-tab-panel[data-portal-panel="oferta"] .post-approval-grid > .post-card[data-offer-card] .post-summary-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+}
+
+@media(max-width:640px){
+  #view-portal .portal-tab-panel[data-portal-panel="oferta"] .post-approval-grid > .post-card[data-offer-card] .post-summary-grid{
+    grid-template-columns:1fr!important;
+  }
+}
