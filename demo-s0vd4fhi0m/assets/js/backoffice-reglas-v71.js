@@ -23,7 +23,7 @@ function v71Days(from,to){const a=Date.parse(v71Date(from)+'T00:00:00Z'),b=Date.
 function v71RealToday(){try{return typeof today==='function'?today():new Date().toISOString().slice(0,10);}catch(error){return new Date().toISOString().slice(0,10);}}
 // Fecha de devengo: nunca adelanta un corte demo futuro (no se guarda mora que aún no ocurre).
 function v71AccrualDate(){const real=v71RealToday();let cut=real;try{if(typeof dispersionBusinessDateMX==='function')cut=dispersionBusinessDateMX();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}return cut&&cut<real?cut:real;}
-function v71Rules(p,date){try{if(typeof carteraRules==='function')return carteraRules(p,date);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}try{if(typeof configResolveRules==='function')return configResolveRules(p,date);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}return {ivaEnabled:true,ivaRate:.16,ivaInterestEnabled:true,ivaMoratoryEnabled:true,moratoryRateMultiplier:2};}
+function v71Rules(p,date){let rules=null;try{if(typeof carteraRules==='function')rules=carteraRules(p,date);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}if(!rules){try{if(typeof configResolveRules==='function')rules=configResolveRules(p,date);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}}if(!rules)rules={ivaEnabled:true,ivaRate:.16,ivaInterestEnabled:true,ivaMoratoryEnabled:true,moratoryRateMultiplier:2};if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.pulzzoApplyIvaSnapshotToRules)return PulzzoMoney.pulzzoApplyIvaSnapshotToRules(p,rules);return rules;}
 function v71MoraIvaFactor(rules){if(typeof carteraIvaMoratoryFactor==='function')return carteraIvaMoratoryFactor(rules);if(rules&&(rules.ivaEnabled===false||rules.ivaMoratoryEnabled===false))return 0;const r=Number(rules&&rules.ivaRate);return Number.isFinite(r)?r:.16;}
 function v71OrdinaryRate(p){try{if(typeof normalizeOrdinaryAnnualRate==='function'){const r=Number(normalizeOrdinaryAnnualRate(p));if(Number.isFinite(r)&&r>0)return r;}}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}return .6;}
 // Tasa moratoria anual = multiplicador vigente (Admin, versionado con vigencia) × tasa ordinaria anual del crédito.
@@ -180,7 +180,7 @@ function v71ProductForgivenessRules(p){
   const useProduct=typeof configUsesNewProductDefaults==='function'?configUsesNewProductDefaults(p,date):false;
   if(rules){
    if(useProduct&&Number.isFinite(Number(rules.gerenteCondonacionTope)))cap=Number(rules.gerenteCondonacionTope);
-   return {fromStart:rules.gerenteCondonacionDesdeInicio!==false,cap,includesIva:rules.gerenteCondonacionTopeIncluyeIva!==false,kamCan:rules.kamPuedeCondonar===true,iva:Number.isFinite(Number(rules.ivaRate))?Number(rules.ivaRate):.16};
+   return {fromStart:rules.gerenteCondonacionDesdeInicio!==false,cap,includesIva:rules.gerenteCondonacionTopeIncluyeIva!==false,kamCan:rules.kamPuedeCondonar===true,iva:rules.__pulzzoIva527&&rules.ivaEnabled===false?0:(Number.isFinite(Number(rules.ivaRate))?Number(rules.ivaRate):.16)};
   }
  }catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  return {fromStart:true,cap,includesIva:true,kamCan:false,iva:.16};
@@ -537,17 +537,23 @@ function v72525RulesVersion(p){
  if(!p)return '';
  return String(p.moneyRulesVersion||(p.application&&p.application.moneyRulesVersion)||(p.offer&&p.offer.moneyRulesVersion)||'');
 }
-function v72525IsNewRules(p){return v72525RulesVersion(p)===V72525_RULES;}
+function v72525IsNewRules(p){const v=v72525RulesVersion(p);return v===V72525_RULES||v==='v72.5.27';}
 function v72525StampNewCredit(p){
- if(!p||v72525IsNewRules(p))return p;
+ if(!p)return p;
+ const existing=v72525RulesVersion(p);
+ if(existing===V72525_RULES||existing==='v72.5.27'){
+  if(existing==='v72.5.27'&&typeof PulzzoMoney!=='undefined'&&PulzzoMoney.pulzzoCaptureIvaSnapshot)PulzzoMoney.pulzzoCaptureIvaSnapshot(p);
+  return p;
+ }
  const signed=p.contract&&p.contract.signedAt||p.application&&(p.application.signedAt||p.application.contractSignedAt||p.application.dispersionDate||p.application.disbursedAt)||(p.application&&p.application.contractSigned===true)||(p.contract&&p.contract.signatureStatus==='signed')||(p.application&&p.application.signatureStatus==='signed');
  const hasSchedule=Array.isArray(p.paymentSchedule)&&p.paymentSchedule.length;
  const hasPayments=Array.isArray(p.payments)&&p.payments.length;
  if(signed||hasSchedule||hasPayments)return p;
- p.moneyRulesVersion=V72525_RULES;
+ p.moneyRulesVersion='v72.5.27';
  const a=p.application||(p.application={});
- a.moneyRulesVersion=V72525_RULES;
- if(p.offer)p.offer.moneyRulesVersion=V72525_RULES;
+ a.moneyRulesVersion='v72.5.27';
+ if(p.offer)p.offer.moneyRulesVersion='v72.5.27';
+ if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.pulzzoCaptureIvaSnapshot)PulzzoMoney.pulzzoCaptureIvaSnapshot(p);
  return p;
 }
 function v72525DispersionDate(p){

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fopmKbW4vE/rOYGem4GYPRXtx/ZraVv1NRkvltVGBl4=' 'sha256-oEUafTv6/Kfet/YLePVMb2a8ZUrbMYM1OPa7eVDIjHs=' 'sha256-vQIuWM1W8WXI+/I2NL5Uycv3Qh76myZuYdpyO9fHzDw='; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; frame-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LTsumdrpseDwPm/oueII6G87/nO9yYFrsM/H3Qq9LdY=' 'sha256-oEUafTv6/Kfet/YLePVMb2a8ZUrbMYM1OPa7eVDIjHs=' 'sha256-vQIuWM1W8WXI+/I2NL5Uycv3Qh76myZuYdpyO9fHzDw='; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; frame-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'">
 <link rel="stylesheet" href="assets/css/flat-design-tokens.css">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8481,7 +8481,11 @@ function dispersionStoredMoney(...values){
 }
 function openingFeeIvaRate(p,date){
   try{
-    const rules=typeof configResolveRules==='function'?configResolveRules(p,date):(typeof dispersionIvaRules==='function'?dispersionIvaRules(p,date):null);
+    let rules=typeof configResolveRules==='function'?configResolveRules(p,date):(typeof dispersionIvaRules==='function'?dispersionIvaRules(p,date):null);
+    if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.pulzzoApplyIvaSnapshotToRules)rules=PulzzoMoney.pulzzoApplyIvaSnapshotToRules(p,rules);
+    if(rules&&rules.__pulzzoIva527&&typeof PulzzoMoney!=='undefined'&&PulzzoMoney.ivaRateFromConfig){
+      return PulzzoMoney.ivaRateFromConfig(rules,{concept:'commission',ignoreGlobalSwitch:true});
+    }
     // Number(null) is 0; only a present ivaRate (including 0%) is used. Missing rules stay at 16%.
     if(rules&&rules.ivaRate!=null&&rules.ivaRate!==''){
       const rate=Number(rules.ivaRate);
@@ -9391,7 +9395,8 @@ function dispersionExtensionPreview(row,p,days){
   const pct=selectedDays===30?rules.extension30Rate:rules.extension15Rate;
   const minFee=selectedDays===30?rules.extension30Minimum:rules.extension15Minimum;
   const extensionFee=roundToCents(Math.max(minFee,capitalDeferred*pct));
-  const extensionFeeVat=roundToCents(extensionFee*dispersionIvaRateOf(rules));
+  const extensionIvaRules=(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.pulzzoApplyIvaSnapshotToRules)?PulzzoMoney.pulzzoApplyIvaSnapshotToRules(p,rules):rules;
+  const extensionFeeVat=roundToCents(extensionFee*(extensionIvaRules&&extensionIvaRules.__pulzzoIva527&&typeof PulzzoMoney!=='undefined'&&PulzzoMoney.ivaRateFromConfig?PulzzoMoney.ivaRateFromConfig(extensionIvaRules,{concept:'commission',ignoreGlobalSwitch:true}):dispersionIvaRateOf(rules)));
   const totalRequired=valid?roundToCents(interestPending+ivaInterestPending+moratoryPending+ivaMoratoryPending+extensionFee+extensionFeeVat):0;
   const originalDueDate=dispersionDateOnly(row.currentDueDate||row.dueDate);
   const newDueDate=dispersionExtensionNewDueDate(row,terms,selectedDays);
@@ -9694,8 +9699,10 @@ function roundToCents(value){const cents=(Number(value)||0)*100;return Math.roun
 // Sin configuración disponible se usa el 16% base, así que con la configuración base nada cambia.
 function dispersionIvaRules(p,date){
   const day=String(date||'').slice(0,10);
-  try{if(typeof configResolveRules==='function')return typeof configValidDate==='function'&&configValidDate(day)?configResolveRules(p||null,day):configResolveRules(p||null);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
-  return null;
+  let rules=null;
+  try{if(typeof configResolveRules==='function')rules=typeof configValidDate==='function'&&configValidDate(day)?configResolveRules(p||null,day):configResolveRules(p||null);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
+  if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.pulzzoApplyIvaSnapshotToRules)return PulzzoMoney.pulzzoApplyIvaSnapshotToRules(p,rules);
+  return rules;
 }
 function dispersionIvaRateOf(rules){const rate=Number(rules&&rules.ivaRate);return Number.isFinite(rate)&&rate>=0?rate:.16;}
 function dispersionInterestIvaRate(date,p){const rules=dispersionIvaRules(p,date);if(typeof PulzzoMoney!=='undefined'&&PulzzoMoney.ivaRateFromConfig)return PulzzoMoney.ivaRateFromConfig(rules,{nullFallback:.16,concept:'interest',requireNonNegative:true});if(!rules)return .16;return rules.ivaEnabled===false||rules.ivaInterestEnabled===false?0:dispersionIvaRateOf(rules);}
@@ -13574,5 +13581,5 @@ document.addEventListener('DOMContentLoaded',()=>{
   try{session=staffAccess?.getSession()||null;if(session){$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden');initApp();}}catch(error){session=null;staffShowLoggedOut();}
 });
 </script>
-<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.26</aside></body>
+<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.27</aside></body>
 </html>
