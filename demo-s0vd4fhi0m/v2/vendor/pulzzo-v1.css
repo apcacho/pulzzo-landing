@@ -1,0 +1,22 @@
+/* Estilos que assets/js/pulzzo-v1.js inyectaba como <style> en línea (bloqueado por CSP). Copia exacta. */
+.v1-payment-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:24px 0}
+.v1-payment-summary article{border:1px solid var(--line,#d7e3ea);border-radius:18px;padding:20px;background:#fff}
+.v1-payment-summary span{display:block;color:var(--muted,#62718a);font-size:14px;margin-bottom:8px}
+.v1-payment-summary strong{display:block;color:var(--navy,#07142f);font-size:28px;font-weight:650}
+.v1-payment-empty{border:1px solid var(--line,#d7e3ea);background:var(--soft,#f6fafb);border-radius:16px;padding:24px;margin:12px 0 24px;text-align:center}
+.v1-payment-empty p{margin:8px 0 0;color:var(--muted,#62718a)}
+.v1-payment-item{display:flex;justify-content:space-between;gap:16px;padding:16px;border-bottom:1px solid var(--line,#d7e3ea)}
+.v1-payment-item span{display:block;margin-top:6px;color:var(--muted,#62718a)}
+@media(max-width:480px){.v1-payment-summary{gap:10px}
+.v1-payment-summary article{padding:14px}
+.v1-payment-summary strong{font-size:23px}
+}
+.v1-funnel ul{list-style:none;padding:0;margin:8px 0}
+.v1-funnel li{padding:10px 12px;border-bottom:1px solid var(--line,#d7e3ea)}
+.v1-funnel li:before{content:"•";color:var(--aqua,#19bdca);margin-right:8px}
+.v1-note{margin:8px 0;padding:10px 12px;border:1px solid #d7e3ea;border-radius:12px;background:#f4fafb;color:#07142f;font:500 14px/1.45 sans-serif}
+.v1-qr{display:inline-block;background:#fff;padding:8px;border-radius:12px;margin:8px 0}
+.v1-badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#07142f;color:#fff;font-size:12px}
+.v1-suggest{display:grid;gap:6px;margin-top:8px}
+.v1-suggest button{text-align:left}
+.nav-alert{margin:8px;border:0;border-radius:999px;background:#07142f;color:#fff;padding:6px 10px;cursor:pointer}
