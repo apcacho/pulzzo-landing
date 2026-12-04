@@ -19,7 +19,7 @@
     const type = parts[0] === 'doctor' ? 'doctor' : 'patient';
     const view = ['contacts', 'tasks', 'dashboard'].includes(parts[1]) ? parts[1] : 'contacts';
     let id = '';
-    try { const decoded = decodeURIComponent(parts[2] || ''); if (/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,179}$/.test(decoded)) id = '/' + encodeURIComponent(decoded); } catch (_) {}
+    try { const decoded = decodeURIComponent(parts[2] || ''); if (/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,179}$/.test(decoded)) id = '/' + encodeURIComponent(decoded); } catch(_){try{console.error('Pulzzo',_);}catch(_log){}}
     return '#' + type + '/' + view + id;
   }
   function isCRMRoute() { return /^#crm(?:\/|$)/.test(location.hash); }

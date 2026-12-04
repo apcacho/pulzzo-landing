@@ -131,7 +131,7 @@
     function descriptorEqual(a,b){return same(Assisted.evidenceDescriptor(a),Assisted.evidenceDescriptor(b));}
     function linkedDescriptor(descriptor){var all=Assisted.onboardingDocumentDescriptors(context.kind,records());Object.values(cached.onboarding&&cached.onboarding.identityFileHistory||{}).forEach(function(files){(files||[]).forEach(function(file){all.push({descriptor:file});});});return all.some(function(row){return descriptor.evidenceId?descriptorEqual(row.descriptor,descriptor):same(row.descriptor,descriptor);});}
     function linkedAnywhere(evidenceId){
-      var snapshot=parse(disk.storage.getItem(Store.STORAGE_KEY)),found=false;function walk(value){if(!value||typeof value!=='object'||found)return;if(value.evidenceId===evidenceId){found=true;return;}Object.keys(value).forEach(function(key){if(key==='records'&&object(value[key]))Object.keys(value[key]).forEach(function(k){try{walk(JSON.parse(value[key][k]));}catch(_){}});else walk(value[key]);});}walk(snapshot);return found;
+      var snapshot=parse(disk.storage.getItem(Store.STORAGE_KEY)),found=false;function walk(value){if(!value||typeof value!=='object'||found)return;if(value.evidenceId===evidenceId){found=true;return;}Object.keys(value).forEach(function(key){if(key==='records'&&object(value[key]))Object.keys(value[key]).forEach(function(k){try{walk(JSON.parse(value[key][k]));}catch(_){try{console.error('Pulzzo',_);}catch(_log){}}});else walk(value[key]);});}walk(snapshot);return found;
     }
     async function removeUncommittedFile(descriptor){
       var d=Assisted.evidenceDescriptor(descriptor),owned=d&&pending[d.evidenceId];if(!d||!owned||!descriptorEqual(owned,d)||d.actorId!==context.actor.id||d.contactId!==context.contactId)return false;

@@ -36,7 +36,7 @@
   try{const raw=localStorage.getItem(STORE);if(!raw)return null;const s=JSON.parse(raw);return s&&typeof s==='object'?s:null;}catch(e){return null;}
  }
  function writeMirror(state){
-  try{localStorage.setItem(STORE,JSON.stringify({enabled:!!state.enabled,changedAt:state.changedAt||'',changedBy:state.changedBy||''}));}catch(e){}
+  try{localStorage.setItem(STORE,JSON.stringify({enabled:!!state.enabled,changedAt:state.changedAt||'',changedBy:state.changedBy||''}));}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
  }
  function modoState(){
   const s=(typeof db!=='undefined'&&db&&db.modoPruebas&&typeof db.modoPruebas==='object')?db.modoPruebas:{};
@@ -142,7 +142,7 @@
   if(typeof persist!=='function'||persist._pzModoPruebas)return;
   const original=persist;
   persist=function(...args){
-   try{modoPruebasStampNew();}catch(e){}
+   try{modoPruebasStampNew();}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
    return original.apply(this,args);
   };
   Object.keys(original).forEach(k=>{persist[k]=original[k];});
@@ -179,7 +179,7 @@
   if(on)modoPruebasStampNew();
   else rememberUnmarked();
   persistOffice();
-  if(typeof renderSettings==='function')try{renderSettings();}catch(e){}
+  if(typeof renderSettings==='function')try{renderSettings();}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
   if(typeof toast==='function')toast(on?'Modo pruebas prendido. Lo nuevo se marcará como prueba.':'Modo pruebas apagado.');
   return {ok:true,enabled:on};
  }
@@ -193,7 +193,7 @@
   try{
    const blob=JSON.stringify(row);
    for(const id of ids){if(id&&blob.includes(id))return true;}
-  }catch(e){}
+  }catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
   return false;
  }
  function readCrmStore(){
@@ -234,7 +234,7 @@
   removed.actividades=drop('activities');
   drop('invitations');drop('referrals');
   removed.eventosCrm=drop('audit')+drop('events');
-  try{localStorage.setItem(CRM_STORE_KEY,JSON.stringify(store));}catch(e){}
+  try{localStorage.setItem(CRM_STORE_KEY,JSON.stringify(store));}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
   return removed;
  }
 
@@ -262,7 +262,7 @@
     const ids=new Set(allOfficeRecords().filter(({rec})=>esRegistroPrueba(rec)).map(({rec})=>String(rec.id)));
     counts.notas+=notes.filter(n=>n&&ids.has(String(n.creditId||n.id||''))).length;
    }
-  }catch(e){}
+  }catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
   const ids=new Set(allOfficeRecords().filter(({rec})=>esRegistroPrueba(rec)).map(({rec})=>String(rec.id)));
   const crm=countCrmLinked(ids);
   counts.tareasCrm=crm.tareas;
@@ -334,7 +334,7 @@
     });
     localStorage.setItem(NOTE_KEY,JSON.stringify(kept));
   }
-  }catch(e){}
+  }catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
   const crmRemoved=purgeCrmLinked(ids);
   writeStaffUsers(state=>{
    let n=0;
@@ -352,10 +352,10 @@
   removed.crm=crmRemoved;
   const comment=`Se borraron ${removed.solicitudes.length} solicitudes o créditos, ${removed.doctores.length} doctores o clínicas, ${removed.correcciones.length} correcciones, ${removed.staff.length} usuarios, ${removed.eventos} eventos de historial, ${removed.notas} notas, ${crmRemoved.tareas} tareas de CRM y ${crmRemoved.actividades} entradas de bitácora CRM. No se tocó ningún dato inicial ni casos APP-PRUEBA.`;
   logHistory('Pruebas de registro borradas',comment,before);
-  if(typeof closeModal==='function')try{closeModal();}catch(e){}
+  if(typeof closeModal==='function')try{closeModal();}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
   persistOffice();
-  if(typeof renderSettings==='function')try{renderSettings();}catch(e){}
-  if(typeof render==='function')try{render();}catch(e){}
+  if(typeof renderSettings==='function')try{renderSettings();}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
+  if(typeof render==='function')try{render();}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
   if(typeof toast==='function')toast('Pruebas borradas. Los datos iniciales no se tocaron.');
   return {ok:true,removed,counts:before};
  }
@@ -396,7 +396,7 @@
  function hookRender(name){
   const fn=globalThis[name];
   if(typeof fn!=='function'||fn._pzModoPruebas)return;
-  const wrapped=function(){const r=fn.apply(this,arguments);try{decorateLists();}catch(e){}return r;};
+  const wrapped=function(){const r=fn.apply(this,arguments);try{decorateLists();}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}return r;};
   wrapped._pzModoPruebas=true;
   globalThis[name]=wrapped;
  }
@@ -537,8 +537,8 @@
   if(typeof currentView!=='undefined')currentView='patients';
   if(typeof patientRequestMode!=='undefined')patientRequestMode='detail';
   if(typeof persist==='function')persist();
-  if(typeof render==='function')try{render();}catch(e){}
-  if(typeof renderPatientDetail==='function')try{renderPatientDetail();}catch(e){}
+  if(typeof render==='function')try{render();}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
+  if(typeof renderPatientDetail==='function')try{renderPatientDetail();}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
   if(typeof toast==='function')toast('Solicitud de prueba creada. Continúa en la pestaña Oferta.');
   return {ok:true,id,patient:p};
  }

@@ -72,7 +72,7 @@
   function createStore(options) {
     options = options || {};
     let storage = options.storage;
-    if (!storage) { try { storage = root.localStorage; } catch (_) {} }
+    if (!storage) { try { storage = root.localStorage; } catch(_){try{console.error('Pulzzo',_);}catch(_log){}} }
     storage = storage || memoryStorage();
     const crypto = options.crypto || defaultCrypto;
     const clock = options.now || (() => Date.now());
@@ -259,7 +259,7 @@
     function assertOperationCurrent(operation) {
       if (!operation || !own(operation, 'isCurrent')) return;
       let active = false;
-      try { active = typeof operation.isCurrent === 'function' && operation.isCurrent() === true; } catch (_) {}
+      try { active = typeof operation.isCurrent === 'function' && operation.isCurrent() === true; } catch(_){try{console.error('Pulzzo',_);}catch(_log){}}
       if (!active) throw failure('OPERATION_CANCELLED', 'La operación fue cancelada. No se guardaron cambios.');
     }
     async function passwordVerifier(password, salt) {

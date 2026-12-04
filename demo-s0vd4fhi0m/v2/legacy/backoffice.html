@@ -4,6 +4,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="robots" content="noindex,nofollow">
   <script src="./bridge.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fopmKbW4vE/rOYGem4GYPRXtx/ZraVv1NRkvltVGBl4=' 'sha256-oEUafTv6/Kfet/YLePVMb2a8ZUrbMYM1OPa7eVDIjHs=' 'sha256-vQIuWM1W8WXI+/I2NL5Uycv3Qh76myZuYdpyO9fHzDw='; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; frame-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'">
 <link rel="stylesheet" href="assets/css/flat-design-tokens.css">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -57,8 +58,8 @@
     <span class="eyebrow">Backoffice</span>
     <h2>Iniciar sesión</h2>
     <p id="crmLoginHint" class="crm-entry-note" hidden>Entra como KAM para trabajar tu cartera, como Líder KAM para consultar todas las carteras o como Admin para administrar. El acceso se guarda en este navegador; no es autenticación real.</p>
-    <div class="field"><label>Correo interno Pulzzo</label><input id="loginEmail" value="admin@pulzzo.mx" autocomplete="off"></div>
-    <div class="field"><label>Contraseña</label><input id="loginPass" type="password" value="pulzzo-demo"></div>
+    <div class="field"><label for="loginEmail">Correo interno Pulzzo</label><input id="loginEmail" value="admin@pulzzo.mx" autocomplete="off"></div>
+    <div class="field"><label for="loginPass">Contraseña</label><input id="loginPass" type="password" value="pulzzo-demo"></div>
     <button class="btn btn-primary btn-full" id="loginBtn">Iniciar sesión</button>
     <p id="loginMessage" role="status" aria-live="polite"></p>
     <button type="button" class="btn btn-secondary btn-full" id="recoverAccessBtn">Recuperar acceso</button>
@@ -169,7 +170,8 @@
 <script src="assets/js/backoffice-logs.js"></script>
 <script src="assets/js/backoffice-pulido-v72520.js"></script>
 <script src="assets/js/backoffice-pulido-v72522.js"></script>
+<script src="assets/js/backoffice-pip26-events.js"></script>
 <script src="assets/js/pulzzo-backend-adapter.js"></script>
 <script src="./inline-2.js"></script>
-<aside aria-label="Estado de revisión" data-pz-style-static="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.25</aside></body>
+<aside aria-label="Estado de revisión" data-pz-style-static="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.26</aside></body>
 </html>

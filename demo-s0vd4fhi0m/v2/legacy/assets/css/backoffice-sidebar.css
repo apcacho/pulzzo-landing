@@ -62,3 +62,7 @@
 
 /* v72.5.13 · AP: los tres paneles de integración demo salen de la vista del backoffice. Su código sigue activo (alta automática de expedientes CRM, aviso en captura); solo se ocultan. */
 #crm-intake-panel,#pulzzo-demo-handoff,#demo-servicing-panel{display:none !important}
+/* PIP-26 · 3.2: marca de desplazamiento del menú cuando quedan opciones abajo. No oculta botones: pointer-events none y solo aparece si hay más contenido. */
+#appView>#sidebar>.nav-scroll-cue{position:absolute;left:0;right:0;height:26px;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(to bottom,rgba(6,17,38,0),rgba(6,17,38,.92));z-index:2}
+#appView>#sidebar>.nav-scroll-cue[hidden]{display:none}
+#appView>#sidebar>.nav-scroll-cue-mark,.nav-scroll-cue-mark{color:#7FE7EF;font-size:18px;line-height:1;font-weight:600;text-shadow:0 0 6px rgba(32,199,212,.8)}

@@ -77,7 +77,7 @@
   function setText(el,t){var d=nativeValue();if(d)d.set.call(el,t);}
   function optsOf(el){return {withTime:withTimeOf(el),min:el.getAttribute('min')||'',max:el.getAttribute('max')||'',required:el.hasAttribute('required')};}
   function clearError(el){if(el.setCustomValidity)el.setCustomValidity('');el.classList.remove('pz-date-invalid');el.removeAttribute('aria-invalid');}
-  function showError(el,msg){if(!msg){clearError(el);return true;}if(el.setCustomValidity)el.setCustomValidity(msg);el.classList.add('pz-date-invalid');el.setAttribute('aria-invalid','true');if(el.reportValidity)try{el.reportValidity();}catch(e){}return false;}
+  function showError(el,msg){if(!msg){clearError(el);return true;}if(el.setCustomValidity)el.setCustomValidity(msg);el.classList.add('pz-date-invalid');el.setAttribute('aria-invalid','true');if(el.reportValidity)try{el.reportValidity();}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}return false;}
   // Los eventos que nacen dentro de un shadow root (CRM embebido) los atiende el listener de ese shadow root.
   function targetOf(e,inShadow){var path=e.composedPath?e.composedPath():[],first=path[0]||e.target;if(!inShadow&&first!==e.target)return null;return first;}
   function onInput(e){
@@ -110,7 +110,7 @@
     var observe=function(target){if(win.MutationObserver)new win.MutationObserver(onRecords).observe(target,{childList:true,subtree:true,attributes:true,attributeFilter:['type']});};
     var seen=[];
     // Shadow roots abiertos (el CRM del backoffice se monta en uno): mismo formato, mismos estilos y mismos avisos.
-    watchShadow=function(sr){if(!sr||seen.indexOf(sr)>=0)return;seen.push(sr);sr.addEventListener('input',onInput,true);sr.addEventListener('change',onChange,true);try{sr.appendChild(style.cloneNode(true));}catch(_){}observe(sr);enhanceAll(sr);};
+    watchShadow=function(sr){if(!sr||seen.indexOf(sr)>=0)return;seen.push(sr);sr.addEventListener('input',onInput,true);sr.addEventListener('change',onChange,true);try{sr.appendChild(style.cloneNode(true));}catch(_){try{console.error('Pulzzo',_);}catch(_log){}}observe(sr);enhanceAll(sr);};
     var EP=win.Element&&win.Element.prototype;
     if(EP&&typeof EP.attachShadow==='function'&&!EP.attachShadow.__pzDate){var orig=EP.attachShadow;var patched=function(init){var sr=orig.call(this,init);if(sr&&init&&init.mode==='open')win.setTimeout(function(){watchShadow(sr);},0);return sr;};patched.__pzDate=true;EP.attachShadow=patched;}
     var start=function(){if(!doc.getElementById('pzDateInputStyle'))(doc.head||doc.documentElement).appendChild(style);enhanceAll(doc);observe(doc.documentElement);};

@@ -238,14 +238,14 @@ function crmContactName(contactId){
     const tasks=crmListOpenTasks();
     const hit=tasks.find(t=>t&&t.contactId===contactId&&t.contactName);
     if(hit)return hit.contactName;
-  }catch(e){}
+  }catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
   try{
     const key=(typeof PulzzoCRMStore!=='undefined'&&PulzzoCRMStore.STORAGE_KEY)||'pulzzo_crm_assisted_demo_v1';
     const raw=typeof localStorage!=='undefined'&&localStorage.getItem(key);
     const state=raw?JSON.parse(raw):null;
     const c=state&&state.contacts&&state.contacts[contactId];
     if(c&&c.name)return c.name;
-  }catch(e){}
+  }catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
   return '';
 }
 function crmListOpenTasks(){
@@ -255,7 +255,7 @@ function crmListOpenTasks(){
     const app=typeof window!=='undefined'&&(window.crmDemoApp||(window.PulzzoCRMUI&&window.PulzzoCRMUI.app));
     const store=app&&(app.store||(app.state&&app.state.store));
     if(store&&typeof store.listTasks==='function'){take(store.listTasks({status:'open'})||store.listTasks()||[]);if(out.length)return out;}
-  }catch(e){}
+  }catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
   try{
     const api=typeof window!=='undefined'?window.PulzzoCRMStore:(typeof PulzzoCRMStore!=='undefined'?PulzzoCRMStore:null);
     if(api&&typeof api.createStore==='function'&&typeof localStorage!=='undefined'){
@@ -266,14 +266,14 @@ function crmListOpenTasks(){
       if(store&&typeof store.listTasks==='function')take(store.listTasks({status:'open'})||[]);
       if(out.length)return out;
     }
-  }catch(e){}
+  }catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
   try{
     const key=(typeof PulzzoCRMStore!=='undefined'&&PulzzoCRMStore.STORAGE_KEY)||'pulzzo_crm_assisted_demo_v1';
     const raw=typeof localStorage!=='undefined'&&localStorage.getItem(key);
     const state=raw?JSON.parse(raw):null;
     const tasks=state&&state.tasks?Object.values(state.tasks):[];
     take(tasks);
-  }catch(e){}
+  }catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
   return out;
 }
 function crmAgendaSetFilter(id){crmAgendaFilter=id==='vencidas'?'vencidas':id==='todas'?'todas':'proximas';crmAgendaRefresh();}
@@ -587,7 +587,7 @@ function crmInstall(){
         const chrome=`<div id="crmBackofficeChrome">${crmCan('crmView')||crmCan('viewKamPerformance')?crmKamBoardHtml():''}${crmAgendaHtml()}</div>`;
         host.insertAdjacentHTML('afterbegin',chrome);
       }
-    }catch(e){}
+    }catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
   };
   if(typeof document!=='undefined'){
     const mount=()=>placeCrmChrome();

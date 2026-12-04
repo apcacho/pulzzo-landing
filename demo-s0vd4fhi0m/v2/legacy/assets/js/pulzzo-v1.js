@@ -6,7 +6,7 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.PulzzoV1 = api;
   if (root && root.document && typeof root.document.getElementById === 'function') {
-    try { api.boot(root); } catch (ignore) {}
+    try { api.boot(root); } catch(ignore){try{console.error('Pulzzo',ignore);}catch(_log){}}
   }
 })(typeof window !== 'undefined' ? window : typeof globalThis !== 'undefined' ? globalThis : null, function (root) {
   'use strict';
@@ -31,7 +31,7 @@
   const isId = value => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,179}$/.test(value) && !['__proto__','constructor','prototype'].includes(value);
   function storageOf(storage) {
     if (storage && typeof storage.getItem === 'function') return storage;
-    try { if (root && root.localStorage) return root.localStorage; } catch (ignore) {}
+    try { if (root && root.localStorage) return root.localStorage; } catch(ignore){try{console.error('Pulzzo',ignore);}catch(_log){}}
     return null;
   }
   function freshOps() {
@@ -74,7 +74,7 @@
     let raw = null; try { raw = storage.getItem(OPS_KEY); } catch (ignore) { return freshOps(); }
     if (raw == null || raw === '') {
       const ops = freshOps();
-      try { writeOps(storage, ops); } catch (ignore) {}
+      try { writeOps(storage, ops); } catch(ignore){try{console.error('Pulzzo',ignore);}catch(_log){}}
       return ops;
     }
     return readOps(storage) || freshOps();
@@ -269,7 +269,7 @@
         const base = String(root.location.pathname).replace(/[^/]*$/, '');
         return root.location.origin + base + path;
       }
-    } catch (ignore) {}
+    } catch(ignore){try{console.error('Pulzzo',ignore);}catch(_log){}}
     return path;
   }
   function readOffice(storage) {
@@ -307,7 +307,7 @@
       if (Number.isInteger(days) && days >= 1 && days <= 3650) out.ttlDays = days;
       if (s.requireApproved === false) out.requireApproved = false;
       if (Array.isArray(s.history)) out.history = s.history.slice(-40);
-    } catch (ignore) {}
+    } catch(ignore){try{console.error('Pulzzo',ignore);}catch(_log){}}
     return out;
   }
   function saveDoctorReferralSettings(storage, patch, actor) {
@@ -424,7 +424,7 @@
       const text = 'Regla guardada: el enlace caduca a los ' + saved.ttlDays + ' días' + (saved.requireApproved !== false ? ' y solo funciona si el doctor está Aprobado.' : '.');
       if (status) status.textContent = text;
       if (typeof toast === 'function') toast(text);
-      if (typeof renderSettings === 'function') try { renderSettings(); } catch (ignore) {}
+      if (typeof renderSettings === 'function') try { renderSettings(); } catch(ignore){try{console.error('Pulzzo',ignore);}catch(_log){}}
       return {ok:true, settings:saved};
     } catch (error) {
       if (status) status.textContent = error.message;
@@ -462,7 +462,7 @@
     storage = storageOf(storage);
     if (!storage) return [];
     if (root && root.PulzzoDoctorPublication && typeof root.PulzzoDoctorPublication.readPublicProfiles === 'function') {
-      try { return root.PulzzoDoctorPublication.readPublicProfiles(storage) || []; } catch (ignore) {}
+      try { return root.PulzzoDoctorPublication.readPublicProfiles(storage) || []; } catch(ignore){try{console.error('Pulzzo',ignore);}catch(_log){}}
     }
     try {
       const parsed = JSON.parse(storage.getItem(PUBLICATION_KEY) || 'null');
@@ -607,7 +607,7 @@
     const contact = created.value;
     const due = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
     const title = (origin === 'refer' ? 'Contactar referido de doctor · ' : 'Contactar lead de landing · ') + contact.name;
-    try { store.createTask({contactId:contact.id, title:title.slice(0, 300), dueAt:due}, store.snapshot().revision); } catch (ignore) {}
+    try { store.createTask({contactId:contact.id, title:title.slice(0, 300), dueAt:due}, store.snapshot().revision); } catch(ignore){try{console.error('Pulzzo',ignore);}catch(_log){}}
     return {ok:true, demo:true, contact:contact};
   }
 
@@ -678,7 +678,7 @@
         seen.add(contact.id);
         buckets[stage].push({id:contact.id, name:contact.name, status:contact.stage});
       });
-    } catch (ignore) {}
+    } catch(ignore){try{console.error('Pulzzo',ignore);}catch(_log){}}
     return buckets;
   }
   function money(value) {

@@ -27,13 +27,13 @@
     setView=function(id,options){
       if(id==='users'){
         if(!canUsers())return origSetView.call(this,'users',options||{});
-        usersMode=true;try{configTab='staff';}catch(_){}
+        usersMode=true;try{configTab='staff';}catch(_){try{console.error('Pulzzo',_);}catch(_log){}}
         var r=origSetView.call(this,'settings',options||{});
         if(r===false){usersMode=false;return r;}
         markNav();return r;
       }
       usersMode=false;
-      if(id==='settings'){try{if(configTab==='staff')configTab='product';}catch(_){}}
+      if(id==='settings'){try{if(configTab==='staff')configTab='product';}catch(_){try{console.error('Pulzzo',_);}catch(_log){}}}
       return origSetView.apply(this,arguments);
     };
     var origRenderSettings=renderSettings;
@@ -49,7 +49,7 @@
     };
     var origRenderNav=renderNav;
     renderNav=function(){var r=origRenderNav.apply(this,arguments);if(usersMode&&!canUsers())usersMode=false;markNav();return r;};
-    try{if(root.document.getElementById('nav')&&typeof staffCurrentSession==='function'&&staffCurrentSession())renderNav();}catch(_){}
+    try{if(root.document.getElementById('nav')&&typeof staffCurrentSession==='function'&&staffCurrentSession())renderNav();}catch(_){try{console.error('Pulzzo',_);}catch(_log){}}
     return true;
   }
   root.PulzzoUsuariosV72={install:install,isUsersMode:function(){return usersMode;}};

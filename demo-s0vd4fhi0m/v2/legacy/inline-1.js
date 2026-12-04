@@ -87,12 +87,12 @@ function readStoredDemoState(){
 }
 function emptyOfficeState(){
   if(typeof globalThis!=='undefined'&&typeof globalThis.emptyOfficeState==='function'){
-    try{const s=globalThis.emptyOfficeState();if(s&&Array.isArray(s.patients))return s;}catch(error){}
+    try{const s=globalThis.emptyOfficeState();if(s&&Array.isArray(s.patients))return s;}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   }
   return {patients:[],providers:[],audit:[],corrections:[]};
 }
 function pulzzoUseBuiltinSeed(){
-  try{if(typeof pulzzoIsLiveClient==='function'&&pulzzoIsLiveClient())return false;}catch(error){}
+  try{if(typeof pulzzoIsLiveClient==='function'&&pulzzoIsLiveClient())return false;}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   return true;
 }
 function loadPulzzoDemoState(){
@@ -188,7 +188,7 @@ function persist(){
 }
 if(!hasSavedDemoState&&pulzzoUseBuiltinSeed()){seedFinancedCommissionDemos();persist();}else if(!hasSavedDemoState){persist();}else if(providerMembershipMigrated)persist();
 function staffCurrentSession(){
-  let current=null;try{current=session&&staffAccess?.resolveSession(session);const active=current&&staffAccess.getSession();if(!active||active.sessionId!==current.sessionId)current=null;}catch(error){}
+  let current=null;try{current=session&&staffAccess?.resolveSession(session);const active=current&&staffAccess.getSession();if(!active||active.sessionId!==current.sessionId)current=null;}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   if(!current&&session){session=null;staffShowLoggedOut();}
   else if(current){Object.keys(session).forEach(key=>delete session[key]);Object.assign(session,current);current=session;}
   return current;
@@ -309,7 +309,7 @@ function staffFinancialHtml(html){
 }
 
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
-function auditPair(before,after){try{if(typeof PulzzoAuditDiff!=='undefined'&&PulzzoAuditDiff.pair)return PulzzoAuditDiff.pair(before,after);}catch(error){}if(before==null&&after==null)return null;return {before,after};}
+function auditPair(before,after){try{if(typeof PulzzoAuditDiff!=='undefined'&&PulzzoAuditDiff.pair)return PulzzoAuditDiff.pair(before,after);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}if(before==null&&after==null)return null;return {before,after};}
 function addAudit(action,entity,comment='',entityKind,before,after){if(!staffCurrentSession())return false;const ev={...staffActor(),at:now(),createdAt:new Date().toISOString(),user:session?.email||'sistema-demo',role:session?.label||'Sistema',action,entity,entityKind,comment};const pair=auditPair(before,after);if(pair){if(pair.before!==undefined)ev.before=pair.before;if(pair.after!==undefined)ev.after=pair.after;}db.audit.unshift(ev);persist();}
 function addEntityEvent(entity,action,comment='',before,after){if(!staffCurrentSession())return false;const ev={...staffActor(),at:now(),createdAt:new Date().toISOString(),user:session?.email||'sistema-demo',role:session?.label||'Sistema',action,entity:entity.id||entity.profile?.name||'Entidad',comment};const pair=auditPair(before,after);if(pair){if(pair.before!==undefined)ev.before=pair.before;if(pair.after!==undefined)ev.after=pair.after;}if(!Array.isArray(entity.timeline))entity.timeline=[];entity.timeline.unshift(ev);addAudit(action,ev.entity,comment,db.patients.includes(entity)?'patient':db.providers.includes(entity)?'provider':undefined,before,after);}
 function normalizeStatusKey(value){
@@ -1352,12 +1352,12 @@ function renderPatients(){
           <div><strong>Filtros</strong><p class="muted">Busca por nombre, teléfono, correo, RFC, CURP, ID, doctor, clínica, hospital o centro quirúrgico.</p></div>
           <div class="patient-request-filters">
             <div class="patient-filter-row patient-filter-row-search">
-              <input id="pfName" class="patient-filter-search" placeholder="Buscar por paciente, contacto, ID, doctor, clínica u hospital">
+              <input id="pfName" class="patient-filter-search" aria-label="Buscar por paciente, contacto, ID, doctor, clínica u hospital" placeholder="Buscar por paciente, contacto, ID, doctor, clínica u hospital">
             </div>
             <div class="patient-filter-row patient-filter-row-selects">
-              <select id="pfStatus">${patientRequestStatusOptions().map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>
-              <select id="pfStage">${patientRequestStageOptions().map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>
-              <select id="pfReapply">
+              <select id="pfStatus" aria-label="Estado de la solicitud">${patientRequestStatusOptions().map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>
+              <select id="pfStage" aria-label="Etapa de la solicitud">${patientRequestStageOptions().map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>
+              <select id="pfReapply" aria-label="Reaplicación">
                 <option value="">Reaplicación</option>
                 <option value="allowed">Permitida</option>
                 <option value="blocked">Bloqueada</option>
@@ -4419,7 +4419,7 @@ function openingFeeIvaRate(p,date){
       const rate=Number(rules.ivaRate);
       if(Number.isFinite(rate)&&rate>=0)return rate;
     }
-  }catch(error){}
+  }catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   return 0.16;
 }
 function openingFeeIvaPercentLabel(rate){
@@ -4623,7 +4623,7 @@ function dispersionInterestRateType(p){
   let date=String(raw||'').slice(0,10);
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){try{date=dispersionBusinessDateMX();}catch(error){date='';}}
   if(!date||date<dispersionEquivalentRateSince())return 'nominal';
-  try{if(typeof configResolveRules==='function'){const type=dispersionNormalizeInterestRateType(configResolveRules(p||null,date).interestRateType);if(type)return type;}}catch(error){}
+  try{if(typeof configResolveRules==='function'){const type=dispersionNormalizeInterestRateType(configResolveRules(p||null,date).interestRateType);if(type)return type;}}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   return 'equivalente';
 }
 function dispersionRateTypeOf(source){return dispersionNormalizeInterestRateType(source?.interestRateType)||'nominal';}
@@ -4633,19 +4633,19 @@ function dispersionFullPeriodDays(terms){const n=dispersionPeriodsPerYearForFreq
 // v72.5.0 (PZ-039 / F-6): en Global, la primera cuota más corta que un periodo cobra días reales / 360.
 function dispersionGlobalFirstShortApplies(p,terms,periodNumber,periodDays){
   if(periodNumber!==1||!(periodDays>0)||periodDays>=dispersionFullPeriodDays(terms))return false;
-  try{if(typeof configResolveRules==='function'){const date=terms&&terms.dispersionDate|| (typeof today==='function'?today():undefined);return configResolveRules(p||null,date).globalFirstShortCuota==='dias_reales';}}catch(error){}
+  try{if(typeof configResolveRules==='function'){const date=terms&&terms.dispersionDate|| (typeof today==='function'?today():undefined);return configResolveRules(p||null,date).globalFirstShortCuota==='dias_reales';}}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   return false;
 }
 // v72.5.2 (PZ-060): en Global, la primera cuota más larga que un periodo cobra días reales / 360 (créditos nuevos).
 function dispersionGlobalFirstLongApplies(p,terms,periodNumber,periodDays){
   if(periodNumber!==1||!(periodDays>0)||periodDays<=dispersionFullPeriodDays(terms))return false;
-  try{if(typeof configResolveRules==='function'){const date=terms&&terms.dispersionDate|| (typeof today==='function'?today():undefined);return configResolveRules(p||null,date).globalFirstLongCuota==='dias_reales';}}catch(error){}
+  try{if(typeof configResolveRules==='function'){const date=terms&&terms.dispersionDate|| (typeof today==='function'?today():undefined);return configResolveRules(p||null,date).globalFirstLongCuota==='dias_reales';}}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   return false;
 }
 function dispersionGlobalSettlementUsesOutstanding(p,terms){
   if((terms&&terms.interestCalculationBase)==='outstanding_balance')return true;
   if((terms&&terms.interestCalculationBase)!=='global')return false;
-  try{if(typeof configResolveRules==='function'){const date=terms&&terms.dispersionDate|| (typeof today==='function'?today():undefined);return configResolveRules(p||null,date).globalSettlementInterestOnOutstanding===true;}}catch(error){}
+  try{if(typeof configResolveRules==='function'){const date=terms&&terms.dispersionDate|| (typeof today==='function'?today():undefined);return configResolveRules(p||null,date).globalSettlementInterestOnOutstanding===true;}}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   return false;
 }
 function dispersionInterestForPeriod(terms,balanceStart,dueDate,previousDate){
@@ -5626,7 +5626,7 @@ function roundToCents(value){const cents=(Number(value)||0)*100;return Math.roun
 // Sin configuración disponible se usa el 16% base, así que con la configuración base nada cambia.
 function dispersionIvaRules(p,date){
   const day=String(date||'').slice(0,10);
-  try{if(typeof configResolveRules==='function')return typeof configValidDate==='function'&&configValidDate(day)?configResolveRules(p||null,day):configResolveRules(p||null);}catch(error){}
+  try{if(typeof configResolveRules==='function')return typeof configValidDate==='function'&&configValidDate(day)?configResolveRules(p||null,day):configResolveRules(p||null);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   return null;
 }
 function dispersionIvaRateOf(rules){const rate=Number(rules&&rules.ivaRate);return Number.isFinite(rate)&&rate>=0?rate:.16;}
@@ -7644,8 +7644,8 @@ function carteraReconcilePayment(patientId,receiptId,input={}){
   if(beforeMoney!==afterMoney){toast('La conciliación no debe cambiar el dinero del pago.');return {ok:false,error:'La conciliación no debe cambiar el dinero del pago.'};}
   if(typeof dispersionReceiptEvent==='function')dispersionReceiptEvent(p,'Pago conciliado',`Recibo ${receiptId} · Ref. bancaria ${bankReference} · ${typeof formatMaybeDate==='function'?formatMaybeDate(date):date}`);
   if(typeof persist==='function')persist();
-  if(typeof render==='function')try{render();}catch(e){}
-  if(typeof renderPatientDetail==='function')try{renderPatientDetail();}catch(e){}
+  if(typeof render==='function')try{render();}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
+  if(typeof renderPatientDetail==='function')try{renderPatientDetail();}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
   toast('Pago marcado como Conciliado. El dinero no cambió.');
   return {ok:true,payment:pay};
 }
@@ -8164,7 +8164,7 @@ function renderPatientProfiles(){
   const search=$('#ppSearch'), list=$('#patientDirectoryList');
   if(search){
     const len=String(search.value||'').length;
-    try{search.focus({preventScroll:true});search.setSelectionRange(len,len);}catch(e){}
+    try{search.focus({preventScroll:true});search.setSelectionRange(len,len);}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
   }
   if(list)list.onclick=(e)=>{
     const btn=e.target.closest('button[data-patient-key]');

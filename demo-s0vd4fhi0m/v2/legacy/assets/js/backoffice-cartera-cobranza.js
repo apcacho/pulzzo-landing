@@ -249,7 +249,7 @@ function carteraRefreshSurface(){
   if(typeof currentView==='undefined')return;
   if(currentView==='patientProfiles'&&typeof renderPatientProfiles==='function')renderPatientProfiles();
   else if(currentView==='portfolio'&&typeof renderPortfolio==='function')renderPortfolio();
- }catch(error){}
+ }catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
 }
 function carteraEmailPreviewText(parts){
  parts=parts||{};
@@ -322,7 +322,7 @@ function carteraLogMail(id){
 }
 function carteraLivePatient(id){return ((typeof db!=='undefined'&&db.patients)||[]).find(item=>item&&item.id===id)||null;}
 function carteraOpenCredits(){
- try{if(typeof portfolioCredits==='function')return portfolioCredits().filter(credit=>credit&&credit.record&&!credit.settled);}catch(error){}
+ try{if(typeof portfolioCredits==='function')return portfolioCredits().filter(credit=>credit&&credit.record&&!credit.settled);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  return [];
 }
 function carteraLogDemoEmail(p,entry){
@@ -393,18 +393,18 @@ function carteraRunAutomaticMail(options){
    const preview=carteraEmailPreviewText({to,cc:mail.cc,subject:text.subject,body:text.body});
    const saved=carteraLogDemoEmail(live,{key,stage:stage.id,due:stage.due,subject:text.subject,body:text.body,to,cc:mail.cc||'',comment:preview,deferSave:true});
    if(saved&&saved.ok){dirty=true;sent.push({id:live.id,name:credit.name,stage:stage.id,subject:text.subject,preview});}
-  }catch(error){}
+  }catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  });
  if(dirty&&typeof carteraResave==='function')carteraResave();
  if(source==='load')carteraCobranzaWrite({lastDemoRun:now.date});
  if(source!=='load'&&typeof toast==='function')toast(sent.length?('Registrado (correo no conectado): '+sent.length+(sent.length===1?' correo.':' correos.')+' No salió ningún correo real.'):'Sin correos nuevos. Los ya registrados no se repiten.');
- if(source!=='load'){try{carteraRefreshSurface();}catch(error){}}
+ if(source!=='load'){try{carteraRefreshSurface();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}}
  return {ok:true,source,reason:sent.length?'enviado':'sin_novedades',sent,paused,mora,now};
 }
 function carteraRunMailNow(){
  if(carteraCollectionsWriteDenied())return {ok:false,code:'PERMISSION',error:'Sin permiso para gestionar cobranza.',sent:[]};
  const result=carteraRunAutomaticMail({source:'now'});
- try{if(typeof currentView!=='undefined'&&currentView==='portfolio'&&typeof portfolioState!=='undefined'&&portfolioState.tab==='collections'&&typeof carteraPaintCollections==='function')carteraPaintCollections();}catch(error){}
+ try{if(typeof currentView!=='undefined'&&currentView==='portfolio'&&typeof portfolioState!=='undefined'&&portfolioState.tab==='collections'&&typeof carteraPaintCollections==='function')carteraPaintCollections();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  return result;
 }
 function carteraAmountApproval(amount,concept,p){
@@ -816,7 +816,7 @@ function carteraLastNote(creditId){
    const when=typeof carteraSheetDate==='function'?carteraSheetDate(note.createdAt):(note.createdAt||'');
    return (note.note||'Nota')+(when?' · '+when:'');
   }
- }catch(error){}
+ }catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  return 'Sin nota registrada';
 }
 function carteraOpenNote(id){if(typeof portfolioOpenNote==='function')return portfolioOpenNote(id);return false;}
@@ -844,7 +844,7 @@ function carteraOpenMailRules(){
   if(typeof configTab!=='undefined')configTab='collections';
   if(typeof setView==='function')setView('settings');
   if(typeof renderSettings==='function')renderSettings();
- }catch(error){}
+ }catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  return true;
 }
 function carteraRulesFold(){
@@ -1178,8 +1178,8 @@ function carteraSeedStageCredits(){
  ];
  const present=new Set(db.patients.map(item=>item&&item.id));
  const added=[];
- specs.forEach(spec=>{if(present.has(spec.id))return;try{db.patients.push(carteraBuildStageCredit(spec));present.add(spec.id);added.push(spec.id);}catch(error){}});
- if(added.length&&typeof carteraResave==='function'){try{carteraResave();}catch(error){}}
+ specs.forEach(spec=>{if(present.has(spec.id))return;try{db.patients.push(carteraBuildStageCredit(spec));present.add(spec.id);added.push(spec.id);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}});
+ if(added.length&&typeof carteraResave==='function'){try{carteraResave();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}}
  return added;
 }
 if(typeof portfolioCreditCell==='function'&&!portfolioCreditCell.carteraContact){
@@ -1192,14 +1192,14 @@ if(typeof portfolioCreditCell==='function'&&!portfolioCreditCell.carteraContact)
 }
 if(typeof renderPortfolioBody==='function'){
  const carteraOriginalPortfolioBody=renderPortfolioBody;
- renderPortfolioBody=function(){const result=carteraOriginalPortfolioBody.apply(this,arguments);try{if(typeof portfolioState!=='undefined'&&portfolioState.tab==='collections')carteraPaintCollections();}catch(error){}return result;};
+ renderPortfolioBody=function(){const result=carteraOriginalPortfolioBody.apply(this,arguments);try{if(typeof portfolioState!=='undefined'&&portfolioState.tab==='collections')carteraPaintCollections();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}return result;};
 }
 if(typeof renderSettings==='function'){
  const carteraOriginalRenderSettings=renderSettings;
- renderSettings=function(){const result=carteraOriginalRenderSettings.apply(this,arguments);try{if(typeof configTab!=='undefined'&&configTab==='collections'){const body=document.querySelector&&document.querySelector('#settings .card-body');if(body&&!body.querySelector('#carteraCobranzaSettings')){const section=document.createElement('section');section.id='carteraCobranzaSettings';section.innerHTML=carteraCobranzaSettingsHtml();body.appendChild(section);}}}catch(error){}return result;};
+ renderSettings=function(){const result=carteraOriginalRenderSettings.apply(this,arguments);try{if(typeof configTab!=='undefined'&&configTab==='collections'){const body=document.querySelector&&document.querySelector('#settings .card-body');if(body&&!body.querySelector('#carteraCobranzaSettings')){const section=document.createElement('section');section.id='carteraCobranzaSettings';section.innerHTML=carteraCobranzaSettingsHtml();body.appendChild(section);}}}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}return result;};
 }
-try{if(typeof pulzzoIsLiveClient!=='function'||!pulzzoIsLiveClient()){carteraSeedStageCredits();}}catch(error){}
-try{carteraRunAutomaticMail({source:'load'});}catch(error){}
+try{if(typeof pulzzoIsLiveClient!=='function'||!pulzzoIsLiveClient()){carteraSeedStageCredits();}}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
+try{carteraRunAutomaticMail({source:'load'});}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
 Object.assign(globalThis,{carteraMailDisplayLabel,CARTERA_MAIL_STORED_SENT,carteraCollectionModel,carteraStageShort});
 Object.assign(globalThis,{carteraMailSummaryHtml,carteraCollectionsWriteDenied});
 Object.assign(globalThis,{carteraAmountApproval,carteraRefreshSurface,carteraCollectionsLockAttr}); // v71

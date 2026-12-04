@@ -30,7 +30,7 @@
         continue;
       }
       if (typeof window.pzPulidoEnhance === 'function') {
-        try { window.pzPulidoEnhance(note.parentNode || block); } catch (e) {}
+        try { window.pzPulidoEnhance(note.parentNode || block); } catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
       }
       wrap = note.closest('.pz-info');
       if (wrap && wrap.parentNode !== h) {
@@ -119,9 +119,9 @@
 
   function run(root) {
     root = root || document.body;
-    try { attachInfoToTitle(root); } catch (e) {}
-    try { collapseEmptyTables(root); } catch (e2) {}
-    try { dedupeEmpty(root); } catch (e3) {}
+    try { attachInfoToTitle(root); } catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
+    try { collapseEmptyTables(root); } catch(e2){try{console.error('Pulzzo',e2);}catch(_log){}}
+    try { dedupeEmpty(root); } catch(e3){try{console.error('Pulzzo',e3);}catch(_log){}}
   }
 
   var queued = 0;
@@ -149,14 +149,14 @@
         var wrapped = function (orig) {
           return function () {
             var r = orig.apply(this, arguments);
-            try { queue(); } catch (e) {}
+            try { queue(); } catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
             return r;
           };
         }(fn);
         wrapped.__pz72522 = true;
         window[names[n]] = wrapped;
       }
-    } catch (e4) {}
+    } catch(e4){try{console.error('Pulzzo',e4);}catch(_log){}}
   }
 })();
 
@@ -306,7 +306,7 @@
       var orig = renderNav;
       renderNav = function () {
         var r = orig.apply(this, arguments);
-        try { paintBadge(); } catch (e) {}
+        try { paintBadge(); } catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
         return r;
       };
       renderNav.__pzAvisos = true;

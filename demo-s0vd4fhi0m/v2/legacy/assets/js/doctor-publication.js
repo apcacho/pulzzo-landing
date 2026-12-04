@@ -51,7 +51,7 @@
     try {
       if (root && typeof root.atob === 'function') return Uint8Array.from(root.atob(data), c => c.charCodeAt(0));
       if (typeof Buffer !== 'undefined') return Uint8Array.from(Buffer.from(data, 'base64'));
-    } catch (_) {}
+    } catch(_){try{console.error('Pulzzo',_);}catch(_log){}}
     fail('invalid_photo', 'No se pudo leer el archivo de la fotografía.');
   }
   const ascii = (b, start, length) => Array.from(b.slice(start, start + length), n => String.fromCharCode(n)).join('');
@@ -200,7 +200,7 @@
   function createStore(options) {
     options = options || {};
     let storage = options.storage;
-    if (!storage && root) { try { storage = root.localStorage; } catch (_) {} }
+    if (!storage && root) { try { storage = root.localStorage; } catch(_){try{console.error('Pulzzo',_);}catch(_log){}} }
     if (!storage || typeof storage.getItem !== 'function' || typeof storage.setItem !== 'function') fail('storage_unavailable', 'El almacenamiento local no está disponible.');
     const actor = clone(options.actor || { id: 'public', role: 'public' });
     if (actor.role === 'backoffice') actor.role = 'admin';
@@ -275,7 +275,7 @@
         assertCurrent();
         try { storage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) { fail('storage_write_failed', 'No se pudo guardar el perfil (almacenamiento lleno o no disponible). La versión anterior sigue intacta.'); }
         // Re-render failure must never turn a successful durable write into a retry.
-        try { if (root && typeof root.dispatchEvent === 'function' && typeof root.CustomEvent === 'function') root.dispatchEvent(new root.CustomEvent('pulzzo:doctor-publication', { detail: { providerId, revision: state.revision } })); } catch (_) {}
+        try { if (root && typeof root.dispatchEvent === 'function' && typeof root.CustomEvent === 'function') root.dispatchEvent(new root.CustomEvent('pulzzo:doctor-publication', { detail: { providerId, revision: state.revision } })); } catch(_){try{console.error('Pulzzo',_);}catch(_log){}}
         return project(state);
       } finally { running = false; }
     }

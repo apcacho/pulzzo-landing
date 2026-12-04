@@ -50,3 +50,12 @@ html[data-pz-theme="dark"] .pz-theme-item[aria-checked="true"]{background:transp
 html[data-pz-theme="dark"] .pz-theme-check{color:#20C7D4}
 }
 
+/* PIP-26 · 3.4: las barras de las gráficas de Cartera leen estas variables. En claro no se definen, así que usan el color de siempre. */
+html[data-pz-theme="dark"]{
+  --pz-chart-aqua:#55DCE2;
+  --pz-chart-green:#4ADE80;
+  --pz-chart-slate:#A9B8CD;
+  --pz-chart-red:#F87171;
+}
+html[data-pz-theme="dark"] #portfolio .portfolio-legend span::before{background:var(--pz-chart-aqua,#55DCE2)}
+html[data-pz-theme="dark"] #portfolio .portfolio-legend .is-collected::before{background:var(--pz-chart-green,#4ADE80)}
