@@ -27,7 +27,7 @@
     let caret=typeof el.selectionStart==='number'?el.selectionStart:before.length;
     const digitsBefore=digits(before.slice(0,caret)).length;el.value=next;
     let pos=0,seen=0;while(pos<next.length&&seen<digitsBefore){if(/\d/.test(next[pos]))seen++;pos++;}
-    try{el.setSelectionRange(pos,pos);}catch(_){}
+    try{el.setSelectionRange(pos,pos);}catch(_){try{console.error('Pulzzo',_);}catch(_log){}}
   }
   const api={digits,national,format,formatTyping,onInput};
   root.PulzzoPhone=api;

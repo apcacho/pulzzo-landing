@@ -422,7 +422,7 @@
             var db=request.result;
             if(!db.objectStoreNames.contains('metadata'))db.createObjectStore('metadata',{keyPath:'id'});
             if(!db.objectStoreNames.contains('files'))db.createObjectStore('files',{keyPath:'id'});
-          } catch(error){fail(storageProblem(error));try{request.transaction.abort();}catch(ignore){}}
+          } catch(error){fail(storageProblem(error));try{request.transaction.abort();}catch(ignore){try{console.error('Pulzzo',ignore);}catch(_log){}}}
         };
         request.onerror=function(){fail(storageProblem(request.error));};
         request.onblocked=function(){fail(problem('STORAGE_BLOCKED','Otra pestaña impide abrir las evidencias DEMO. Cierra esa pestaña e intenta de nuevo.'));};
@@ -565,7 +565,7 @@
             if(meta){contactId=cleanId(meta.contactId,'contacto');guard();if(['identity','ineFront','ineBack','selfieVideo','idFront','idBack','selfie'].indexOf(meta.documentType)>=0){
               identityWriteGuard(contactId,meta.documentType,{});
               if(scoped&&store.getContact(contactId).type==='patient'){
-                var linked=false;function scan(value){if(!value||linked)return;if(typeof value==='string'){if(value.charAt(0)==='{')try{scan(JSON.parse(value));}catch(ignore){}return;}if(typeof value!=='object')return;if(value.evidenceId===id||value.id===id&&value.actorId){linked=true;return;}Object.keys(value).forEach(function(k){scan(value[k]);});}scan(store.snapshot().expedients);if(linked)throw problem('EVIDENCE_LINKED','Las cargas de identidad vinculadas y su historial se conservan.');
+                var linked=false;function scan(value){if(!value||linked)return;if(typeof value==='string'){if(value.charAt(0)==='{')try{scan(JSON.parse(value));}catch(ignore){try{console.error('Pulzzo',ignore);}catch(_log){}}return;}if(typeof value!=='object')return;if(value.evidenceId===id||value.id===id&&value.actorId){linked=true;return;}Object.keys(value).forEach(function(k){scan(value[k]);});}scan(store.snapshot().expedients);if(linked)throw problem('EVIDENCE_LINKED','Las cargas de identidad vinculadas y su historial se conservan.');
               }
             }}
             function erase(){

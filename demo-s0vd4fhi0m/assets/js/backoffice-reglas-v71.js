@@ -22,10 +22,10 @@ function v71Date(v){return String(v||'').slice(0,10);}
 function v71Days(from,to){const a=Date.parse(v71Date(from)+'T00:00:00Z'),b=Date.parse(v71Date(to)+'T00:00:00Z');return Number.isFinite(a)&&Number.isFinite(b)?Math.round((b-a)/86400000):0;}
 function v71RealToday(){try{return typeof today==='function'?today():new Date().toISOString().slice(0,10);}catch(error){return new Date().toISOString().slice(0,10);}}
 // Fecha de devengo: nunca adelanta un corte demo futuro (no se guarda mora que aún no ocurre).
-function v71AccrualDate(){const real=v71RealToday();let cut=real;try{if(typeof dispersionBusinessDateMX==='function')cut=dispersionBusinessDateMX();}catch(error){}return cut&&cut<real?cut:real;}
-function v71Rules(p,date){try{if(typeof carteraRules==='function')return carteraRules(p,date);}catch(error){}try{if(typeof configResolveRules==='function')return configResolveRules(p,date);}catch(error){}return {ivaEnabled:true,ivaRate:.16,ivaInterestEnabled:true,ivaMoratoryEnabled:true,moratoryRateMultiplier:2};}
+function v71AccrualDate(){const real=v71RealToday();let cut=real;try{if(typeof dispersionBusinessDateMX==='function')cut=dispersionBusinessDateMX();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}return cut&&cut<real?cut:real;}
+function v71Rules(p,date){try{if(typeof carteraRules==='function')return carteraRules(p,date);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}try{if(typeof configResolveRules==='function')return configResolveRules(p,date);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}return {ivaEnabled:true,ivaRate:.16,ivaInterestEnabled:true,ivaMoratoryEnabled:true,moratoryRateMultiplier:2};}
 function v71MoraIvaFactor(rules){if(typeof carteraIvaMoratoryFactor==='function')return carteraIvaMoratoryFactor(rules);if(rules&&(rules.ivaEnabled===false||rules.ivaMoratoryEnabled===false))return 0;const r=Number(rules&&rules.ivaRate);return Number.isFinite(r)?r:.16;}
-function v71OrdinaryRate(p){try{if(typeof normalizeOrdinaryAnnualRate==='function'){const r=Number(normalizeOrdinaryAnnualRate(p));if(Number.isFinite(r)&&r>0)return r;}}catch(error){}return .6;}
+function v71OrdinaryRate(p){try{if(typeof normalizeOrdinaryAnnualRate==='function'){const r=Number(normalizeOrdinaryAnnualRate(p));if(Number.isFinite(r)&&r>0)return r;}}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}return .6;}
 // Tasa moratoria anual = multiplicador vigente (Admin, versionado con vigencia) × tasa ordinaria anual del crédito.
 function v71MoraRate(p,date){const rules=v71Rules(p,date||v71AccrualDate()),m=Number(rules&&rules.moratoryRateMultiplier),multiplier=Number.isFinite(m)&&m>0?m:2,ordinary=v71OrdinaryRate(p);return {multiplier,ordinary,annual:multiplier*ordinary,versionId:rules&&rules.versionId||''};}
 function v71Pct(rate){const v=Math.round(Number(rate||0)*10000)/100;return (Number.isInteger(v)?String(v):v.toFixed(2).replace(/0+$/,'').replace(/\.$/,'')).replace('.',',')+'%';}
@@ -34,7 +34,7 @@ function v71MoraLabel(p,date){return 'Moratorio '+v71Pct(v71MoraRate(p,date).ann
 function v71MoraQuote(capital,annualRate,days,ivaFactor){const interest=v71Round(Math.max(v71Num(capital),0)*Math.max(v71Num(annualRate),0)/360*Math.max(Math.floor(v71Num(days)),0));const iva=v71Round(interest*Math.max(v71Num(ivaFactor),0));return {interest,iva,total:v71Round(interest+iva)};}
 
 function v71RowDue(row){return v71Date(row&&(row.currentDueDate||row.dueDate||row.scheduledDate));}
-function v71RowClosed(row){try{if(typeof dispersionExtensionIsClosedRow==='function'&&dispersionExtensionIsClosedRow(row))return true;}catch(error){}try{if(typeof dispersionIsClosedPaymentStatus==='function'&&dispersionIsClosedPaymentStatus(row.status))return true;}catch(error){}return false;}
+function v71RowClosed(row){try{if(typeof dispersionExtensionIsClosedRow==='function'&&dispersionExtensionIsClosedRow(row))return true;}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}try{if(typeof dispersionIsClosedPaymentStatus==='function'&&dispersionIsClosedPaymentStatus(row.status))return true;}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}return false;}
 function v71RowCapitalPending(row){const pending=row&&row.capitalPending!==undefined?v71Num(row.capitalPending):v71Num(row&&row.capital)-v71Num(row&&row.capitalPaid);return Math.max(v71Round(pending),0);}
 function v71Eligible(p){return !!(p&&p.id&&!V71_FIXED_CASE.test(String(p.id))&&Array.isArray(p.paymentSchedule)&&p.paymentSchedule.length&&!(typeof dispersionIsCreditLiquidated==='function'&&(()=>{try{return dispersionIsCreditLiquidated(p);}catch(error){return false;}})()));}
 
@@ -76,7 +76,7 @@ function v71AccrueAll(date){
  const asOf=v71Date(date||v71AccrualDate());
  if(!db.v71||typeof db.v71!=='object')db.v71={migratedOn:asOf,version:1};
  let changed=false,credits=0;
- for(const p of db.patients){try{const r=v71AccrueCredit(p,asOf);if(r.changed)changed=true;if(r.delta)credits++;}catch(error){}}
+ for(const p of db.patients){try{const r=v71AccrueCredit(p,asOf);if(r.changed)changed=true;if(r.delta)credits++;}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}}
  if(changed&&typeof carteraResave==='function')carteraResave();
  return {changed,credits};
 }
@@ -143,7 +143,7 @@ function v711Migrate1001(){
 if(typeof openingFeeTaxNotice==='function'&&!openingFeeTaxNotice.__v71){
  const v71OriginalOpeningFeeTaxNotice=openingFeeTaxNotice;
  openingFeeTaxNotice=function(p){
-  try{const b=normalizeFinancialBreakdown(p);if(!b.financialTermsReviewPending&&b.openingFeeTaxReviewPending)return '';}catch(error){}
+  try{const b=normalizeFinancialBreakdown(p);if(!b.financialTermsReviewPending&&b.openingFeeTaxReviewPending)return '';}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   return v71OriginalOpeningFeeTaxNotice.apply(this,arguments);
  };
  openingFeeTaxNotice.__v71=true;
@@ -153,7 +153,7 @@ if(typeof openingFeeTaxNotice==='function'&&!openingFeeTaxNotice.__v71){
 if(typeof dispersionExtensionSectionHtml==='function'&&!dispersionExtensionSectionHtml.__v71){
  const v71OriginalExtensionSection=dispersionExtensionSectionHtml;
  dispersionExtensionSectionHtml=function(p,row){
-  try{if(typeof dispersionIsExtensionActiveRow==='function'&&dispersionIsExtensionActiveRow(row))return v71OriginalExtensionSection.apply(this,arguments);}catch(error){}
+  try{if(typeof dispersionIsExtensionActiveRow==='function'&&dispersionIsExtensionActiveRow(row))return v71OriginalExtensionSection.apply(this,arguments);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   const id=v71Esc(p&&p.id||'');
   return `<section class="amortization-manage-section v71-extension-note" data-v71-extension><h4>Extensión</h4><div class="extension-manage-card"><div class="extension-manage-note">La prórroga por cuota se retiró. Usa la extensión: «${v71Esc((typeof carteraCortaLabel==='function'?carteraCortaLabel(p):'Corta, 30 días'))}» (recomendada) o «Al final». Máximo 3 por crédito y nunca en mora. Las prórrogas anteriores siguen visibles en su cuota.</div><div class="modal-actions"><button class="btn btn-secondary btn-sm" type="button" onclick="v71OpenExtension('${id}')">Abrir extensión</button></div></div></section>`;
  };
@@ -173,7 +173,7 @@ function v71ForgivableRows(p){return (p&&Array.isArray(p.paymentSchedule)?p.paym
 function v71ForgivenessPending(p,concept){const def=V71_FORGIVE_CONCEPTS[concept];if(!def)return 0;return v71Round(v71ForgivableRows(p).reduce((sum,row)=>sum+def.parts.reduce((s,part)=>s+v71PartPending(row,part),0),0));}
 function v71ProductForgivenessRules(p){
  let cap=2000;
- try{const api=v71StaffApi();if(api&&typeof api.getForgivenessLimits==='function'&&typeof session!=='undefined'){const lim=api.getForgivenessLimits(session);if(Number.isFinite(Number(lim.leader)))cap=Number(lim.leader);}}catch(error){}
+ try{const api=v71StaffApi();if(api&&typeof api.getForgivenessLimits==='function'&&typeof session!=='undefined'){const lim=api.getForgivenessLimits(session);if(Number.isFinite(Number(lim.leader)))cap=Number(lim.leader);}}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  try{
   const rules=typeof carteraRules==='function'?carteraRules(p):(typeof configResolveRules==='function'?configResolveRules(p):null);
   const date=(typeof today==='function'?today():'');
@@ -182,7 +182,7 @@ function v71ProductForgivenessRules(p){
    if(useProduct&&Number.isFinite(Number(rules.gerenteCondonacionTope)))cap=Number(rules.gerenteCondonacionTope);
    return {fromStart:rules.gerenteCondonacionDesdeInicio!==false,cap,includesIva:rules.gerenteCondonacionTopeIncluyeIva!==false,kamCan:rules.kamPuedeCondonar===true,iva:Number.isFinite(Number(rules.ivaRate))?Number(rules.ivaRate):.16};
   }
- }catch(error){}
+ }catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  return {fromStart:true,cap,includesIva:true,kamCan:false,iva:.16};
 }
 function v71ForgivenessComparable(amount,concept,rules){
@@ -215,7 +215,7 @@ function v71Log(p,action,comment,before,after){
  const ev={action,at:new Date().toISOString(),comment,entity:p.id,user:v71Actor()};
  if(pair){if(pair.before!==undefined)ev.before=pair.before;if(pair.after!==undefined)ev.after=pair.after;}
  (p.timeline||(p.timeline=[])).unshift(ev);
- try{if(typeof addAudit==='function')addAudit(action,p.id,comment,'patient',before,after);}catch(error){}
+ try{if(typeof addAudit==='function')addAudit(action,p.id,comment,'patient',before,after);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
 }
 function v71EscalateForgiveness(p,input){
  if(!p)return null;const app=p.application||(p.application={});
@@ -237,7 +237,7 @@ function v71ApplyForgiveness(id,input={}){
  const app=p.application||(p.application={});
  let request=null;
  if(input.requestId){request=(app.v71ForgivenessRequests||[]).find(r=>r.id===input.requestId&&r.status==='pendiente_admin');if(!request)return {ok:false,error:'La solicitud ya no está pendiente.'};}
- if(typeof v71AccrueCredit==='function'){try{v71AccrueCredit(p);}catch(error){}}
+ if(typeof v71AccrueCredit==='function'){try{v71AccrueCredit(p);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}}
  const available=v71ForgivenessPending(p,concept);
  if(amount>available+0.001)return {ok:false,error:'El monto supera lo pendiente de '+def.label.toLowerCase()+' ('+v71Money(available)+').'};
  const gate=v71ForgivenessGate(amount,concept,p);
@@ -285,7 +285,7 @@ function v71CanForgive(){try{return typeof can==='function'&&can('forgiveMorator
 function v71OpenForgiveness(id){
  if(!v71CanForgive()){if(typeof toast==='function')toast('Sin permiso para condonar moratorios.');return false;}
  const p=(db.patients||[]).find(item=>item.id===id);if(!p)return false;
- try{v71AccrueCredit(p);}catch(error){}
+ try{v71AccrueCredit(p);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  v71ForgivenessDraft={concept:'moratory',id};
  const isAdmin=(typeof session!=='undefined'&&session&&session.roles||[]).includes('admin');
  const pend=k=>v71Money(v71ForgivenessPending(p,k));
@@ -296,7 +296,7 @@ function v71OpenForgiveness(id){
  const box=document.getElementById&&document.getElementById('modal');
  // v71: un gerente con manageCollections pero sin otras capacidades de escritura es readonly() para la UI general;
  // la condonación valida sus propios permisos en v71ApplyForgiveness, así que el formulario se muestra sin la máscara de solo lectura.
- try{if(box&&typeof readonly==='function'&&readonly()&&v71CanForgive()){box.innerHTML=html;if(typeof modalSetupAccessibility==='function')modalSetupAccessibility();}}catch(error){}
+ try{if(box&&typeof readonly==='function'&&readonly()&&v71CanForgive()){box.innerHTML=html;if(typeof modalSetupAccessibility==='function')modalSetupAccessibility();}}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  if(box)box.className='modal cartera-agreement-modal v71-forgive-modal';
  return true;
 }
@@ -311,7 +311,7 @@ function v71SubmitForgiveness(id){
  const result=v71ApplyForgiveness(id,{concept:v71ForgivenessDraft.concept,amount,reason:document.getElementById('v71CondonacionMotivo').value});
  if(result.ok||result.escalated){v71OpenForgiveness(id);}
  v71ForgivenessFeedback(result);
- if(result.ok||result.escalated){try{if(typeof carteraRefreshSurface==='function')carteraRefreshSurface();}catch(error){}}
+ if(result.ok||result.escalated){try{if(typeof carteraRefreshSurface==='function')carteraRefreshSurface();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}}
  return result;
 }
 function v71ApproveForgivenessUi(id,requestId){
@@ -322,7 +322,7 @@ function v71ApproveForgivenessUi(id,requestId){
 function v71RejectForgivenessUi(id,requestId){const result=v71RejectForgiveness(id,requestId);v71OpenForgiveness(id);v71ForgivenessFeedback(result.ok?{ok:false,error:'Solicitud rechazada.'}:result);return result;}
 // Configuración › Mora y cobranza: tope del gerente (solo Admin).
 function v71ForgivenessCapCard(){
- const api=v71StaffApi();let cap=2000;try{cap=api.getForgivenessLimits(session).leader;}catch(error){}
+ const api=v71StaffApi();let cap=2000;try{cap=api.getForgivenessLimits(session).leader;}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  const isAdmin=(typeof session!=='undefined'&&session&&session.roles||[]).includes('admin');
  return `<section class="cfg-policy cfg-rules-card v71-cap-card" data-v71-cap-card><div class="cfg-rules-head"><div><h3>Condonaciones</h3><p class="cfg-helper">El gerente condona moratorios y comisiones hasta este tope. Arriba del tope se envía a Administración. Interés ordinario: solo Administración. KAM: nunca. Capital: nunca.</p></div></div><dl class="cfg-current"><div><dt>Tope del gerente por condonación</dt><dd id="v71CapActual">${v71Esc(v71Money(cap))}</dd></div></dl>${isAdmin?`<div class="cartera-form"><label class="field" for="v71CapInput"><span>Nuevo tope (MXN)</span><input id="v71CapInput" type="number" min="0" step="0.01" inputmode="decimal" value="${v71Esc(cap)}"></label><button type="button" class="btn btn-primary btn-sm" onclick="v71SaveForgivenessCap()">Guardar tope</button></div><p id="v71CapEstado" role="status" aria-live="polite"></p>`:'<p class="pill pill-gray">Solo consulta</p>'}</section>`;
 }
@@ -357,8 +357,8 @@ function v71ExtensionOptions(p){
 }
 function v71PortalData(p){
  const out={version:V71_VERSION,moratorioLabel:v71MoraLabel(p),extension:null,advance:null,receipts:[]};
- try{out.extension=v71ExtensionOptions(p);}catch(error){}
- try{if(typeof carteraAdvanceTarget==='function'){const row=carteraAdvanceTarget(p,typeof dispersionBusinessDateMX==='function'?dispersionBusinessDateMX():v71AccrualDate());if(row)out.advance={number:Number(row.number)||0,dueDate:v71RowDue(row),pending:v71Round(Math.max(v71Num(row.pendingAmount),0))};}}catch(error){}
+ try{out.extension=v71ExtensionOptions(p);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
+ try{if(typeof carteraAdvanceTarget==='function'){const row=carteraAdvanceTarget(p,typeof dispersionBusinessDateMX==='function'?dispersionBusinessDateMX():v71AccrualDate());if(row)out.advance={number:Number(row.number)||0,dueDate:v71RowDue(row),pending:v71Round(Math.max(v71Num(row.pendingAmount),0))};}}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  const receipts=(p.application&&Array.isArray(p.application.carteraReceipts)?p.application.carteraReceipts:Array.isArray(p.carteraReceipts)?p.carteraReceipts:[]);
  const titles={extension:'Recibo de extensión',anticipo:'Recibo de cuota por adelantado',reestructura:'Comprobante de reestructura',prepago:'Recibo de prepago',liquidacion:'Recibo de liquidación',pago:'Recibo de pago'};
  out.receipts=receipts.slice().reverse().map(r=>({folio:String(r.folio||r.id||''),date:v71Date(r.date||r.appliedAt||r.at),title:String(titles[r.action]||r.title||'Recibo'),detail:r.action==='extension'&&r.extensionDetail&&/corta-30-v1$/.test(String(r.extensionDetail.rule||''))?(typeof carteraCortaLabel==='function'?carteraCortaLabel(p):'Corta, 30 días'):'',amount:v71Round(v71Num(r.amount||r.total))})).filter(r=>r.folio||r.amount);
@@ -368,7 +368,7 @@ function v71WrapProjection(){
  const office=typeof window!=='undefined'&&window.PulzzoServicingOffice;
  if(!office||typeof office.patientProjection!=='function'||office.patientProjection.__v71)return false;
  const original=office.patientProjection;
- const wrapped=function(record){const projection=original.apply(this,arguments);try{const p=(db.patients||[]).find(item=>item.id===(record&&record.id||record));if(p&&projection)projection.v71=v71PortalData(JSON.parse(JSON.stringify(p)));}catch(error){}return projection;};
+ const wrapped=function(record){const projection=original.apply(this,arguments);try{const p=(db.patients||[]).find(item=>item.id===(record&&record.id||record));if(p&&projection)projection.v71=v71PortalData(JSON.parse(JSON.stringify(p)));}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}return projection;};
  wrapped.__v71=true;office.patientProjection=wrapped;return true;
 }
 
@@ -377,9 +377,9 @@ function v71WrapOpenPayment(){
  if(typeof carteraOpenPayment!=='function'||carteraOpenPayment.__v71)return;
  const original=carteraOpenPayment;
  carteraOpenPayment=function(id){
-  try{const p=(db.patients||[]).find(item=>item&&item.id===id);if(p){const r=v71AccrueCredit(p);if(r.changed&&typeof carteraResave==='function')carteraResave();}}catch(error){}
+  try{const p=(db.patients||[]).find(item=>item&&item.id===id);if(p){const r=v71AccrueCredit(p);if(r.changed&&typeof carteraResave==='function')carteraResave();}}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   const result=original.apply(this,arguments);
-  try{const p=(db.patients||[]).find(item=>item&&item.id===id);const body=document.querySelector&&document.querySelector('#modal .modal-body');if(p&&body&&body.insertAdjacentHTML&&!(body.querySelector&&body.querySelector('[data-v71-mora]')))body.insertAdjacentHTML('afterbegin',`<p class="cfg-helper v71-mora-label" data-v71-mora>${v71Esc(v71MoraLabel(p))} · se calcula por día sobre el capital vencido (días/360), sin interés sobre interés.</p>`);}catch(error){}
+  try{const p=(db.patients||[]).find(item=>item&&item.id===id);const body=document.querySelector&&document.querySelector('#modal .modal-body');if(p&&body&&body.insertAdjacentHTML&&!(body.querySelector&&body.querySelector('[data-v71-mora]')))body.insertAdjacentHTML('afterbegin',`<p class="cfg-helper v71-mora-label" data-v71-mora>${v71Esc(v71MoraLabel(p))} · se calcula por día sobre el capital vencido (días/360), sin interés sobre interés.</p>`);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   return result;
  };
  carteraOpenPayment.__v71=true;
@@ -510,8 +510,8 @@ function v71WrapRetroPayment(){
    finally{
     const q=find(id);
     if(!ok)restore(q,saved);
-    else{try{v71RecordCondonationAdjustments(q,touched.adjustments);}catch(error){}try{v71AccrueCredit(q);}catch(error){}}
-    if(typeof carteraResave==='function')try{carteraResave();}catch(error){}
+    else{try{v71RecordCondonationAdjustments(q,touched.adjustments);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}try{v71AccrueCredit(q);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}}
+    if(typeof carteraResave==='function')try{carteraResave();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
    }
    return ok;
   };
@@ -519,10 +519,10 @@ function v71WrapRetroPayment(){
  }
 }
 function v71Boot(){
- try{v71InjectStyles();}catch(error){}
- try{v71MigrateDoctor();}catch(error){}
- try{v711Migrate1001();}catch(error){}
- try{v71AccrueAll();}catch(error){}
+ try{v71InjectStyles();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
+ try{v71MigrateDoctor();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
+ try{v711Migrate1001();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
+ try{v71AccrueAll();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  v71WrapProjection();
  v71WrapOpenPayment();
  v71WrapRetroPayment();
@@ -540,7 +540,7 @@ function v72525RulesVersion(p){
 function v72525IsNewRules(p){return v72525RulesVersion(p)===V72525_RULES;}
 function v72525StampNewCredit(p){
  if(!p||v72525IsNewRules(p))return p;
- const signed=p.contract&&p.contract.signedAt||p.application&&(p.application.signedAt||p.application.contractSignedAt||p.application.dispersionDate||p.application.disbursedAt);
+ const signed=p.contract&&p.contract.signedAt||p.application&&(p.application.signedAt||p.application.contractSignedAt||p.application.dispersionDate||p.application.disbursedAt)||(p.application&&p.application.contractSigned===true)||(p.contract&&p.contract.signatureStatus==='signed')||(p.application&&p.application.signatureStatus==='signed');
  const hasSchedule=Array.isArray(p.paymentSchedule)&&p.paymentSchedule.length;
  const hasPayments=Array.isArray(p.payments)&&p.payments.length;
  if(signed||hasSchedule||hasPayments)return p;
@@ -574,7 +574,7 @@ function v72525RateCuts(p,from,to){
     if(d>from&&d<to&&typeof configVersionApplies==='function'&&configVersionApplies(v,p,d))cuts.push(d);
    }
   }
- }catch(error){}
+ }catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  cuts.push(to);
  return cuts.filter((d,i,a)=>a.indexOf(d)===i).sort();
 }
@@ -691,7 +691,7 @@ function v72525FreezeFinalSchedule(p){
   }
   const built=dispersionBuildSchedule(candidate);
   if(Array.isArray(built)&&built.length)rows=JSON.parse(JSON.stringify(built));
- }catch(error){}
+ }catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  if(!rows.length)return false;
  if(o.contractedSchedule&&!o.estimatedSchedule)o.estimatedSchedule=JSON.parse(JSON.stringify(o.contractedSchedule));
  const dueDates=rows.map(r=>v71Date(r.currentDueDate||r.dueDate)).filter(Boolean);
@@ -715,7 +715,7 @@ function v72525WrapEnsureSchedule(){
  const original=dispersionEnsureSchedule;
  dispersionEnsureSchedule=function(p){
   const rows=original.apply(this,arguments);
-  try{v72525FreezeFinalSchedule(p);}catch(error){}
+  try{v72525FreezeFinalSchedule(p);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   return rows;
  };
  dispersionEnsureSchedule.__v72525=true;
@@ -748,6 +748,10 @@ function v72525WrapDispersionTab(){
  renderDispersionTab.__v72525=true;
 }
 function v72525Boot(){
+ if(globalThis.__pip26StampApprovedDemo){
+  v72525StampNewCredit(globalThis.__pip26StampApprovedDemo);
+  globalThis.__pip26StampApprovedDemo=null;
+ }
  v72525WrapAccrual();
  v72525WrapEnsureSchedule();
  v72525WrapBuildSchedule();

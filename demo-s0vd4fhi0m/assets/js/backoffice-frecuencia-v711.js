@@ -77,12 +77,12 @@ dispersionTerms=function(p){
 };
 dispersionBuildSchedule=function(p){
  const rows=orig.dispersionBuildSchedule.apply(this,arguments);
- try{if(Array.isArray(rows)&&isWeekly(dispersionNormalizePaymentConfig(p).paymentFrequency))rows.forEach(r=>{if(r&&r.type==='Mensualidad ordinaria')r.type='Pago semanal ordinario';});}catch(error){}
+ try{if(Array.isArray(rows)&&isWeekly(dispersionNormalizePaymentConfig(p).paymentFrequency))rows.forEach(r=>{if(r&&r.type==='Mensualidad ordinaria')r.type='Pago semanal ordinario';});}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  return rows;
 };
 calculateOfferMonthlyPayment=function(force){
  const currentPatient=(typeof db!=='undefined'&&db.patients||[]).find(x=>x.id===selectedPatientId)||{};
- let cfg={};try{cfg=dispersionNormalizePaymentConfig(currentPatient);}catch(error){}
+ let cfg={};try{cfg=dispersionNormalizePaymentConfig(currentPatient);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  if(!isWeekly(cfg.paymentFrequency))return orig.calculateOfferMonthlyPayment.apply(this,arguments);
  const monthlyEl=document.getElementById('offerMonthlyPayment');if(!monthlyEl)return 0;
  const amount=parseOfferNumber(document.getElementById('offerApprovedAmount')&&document.getElementById('offerApprovedAmount').value);
@@ -111,11 +111,11 @@ paymentPeriodDisplayLabel=function(frequency,monthlyPayment,formatter){
 function v711Esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);}
 function v711StaffSession(){return typeof session!=='undefined'?session:null;}
 function v711WeeklyEnabled(){
- try{const sa=globalThis.PulzzoStaffAccess,s=v711StaffSession();if(sa&&s&&sa.getPaymentOptions)return sa.getPaymentOptions(s).weekly===true;}catch(error){}
+ try{const sa=globalThis.PulzzoStaffAccess,s=v711StaffSession();if(sa&&s&&sa.getPaymentOptions)return sa.getPaymentOptions(s).weekly===true;}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  return PF.readSettings(globalThis.localStorage).weekly;
 }
 function v711SyncWeeklyMirror(){
- try{const sa=globalThis.PulzzoStaffAccess,s=v711StaffSession();if(!sa||!s||!sa.getPaymentOptions)return;const v=sa.getPaymentOptions(s);const cur=PF.readSettings(localStorage);if(cur.weekly!==v.weekly)PF.writeSettings(localStorage,{weekly:v.weekly,updatedAt:new Date().toISOString(),updatedBy:'sincronización'});}catch(error){}
+ try{const sa=globalThis.PulzzoStaffAccess,s=v711StaffSession();if(!sa||!s||!sa.getPaymentOptions)return;const v=sa.getPaymentOptions(s);const cur=PF.readSettings(localStorage);if(cur.weekly!==v.weekly)PF.writeSettings(localStorage,{weekly:v.weekly,updatedAt:new Date().toISOString(),updatedBy:'sincronización'});}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
 }
 function v711WeeklyHistory(){
  try{const sa=globalThis.PulzzoStaffAccess,s=v711StaffSession();return sa.listAudit(s).filter(e=>e.action==='payment_options_updated').slice(0,5);}catch(error){return [];}
@@ -138,7 +138,7 @@ function v711SetWeeklyPayments(value){
   PF.writeSettings(localStorage,{weekly:next.weekly,updatedAt:new Date().toISOString(),updatedBy:(s.name||s.email||s.userId||'Administración')});
   const text=next.weekly?'Pagos semanales permitidos. Queda en el historial.':'Pagos semanales apagados. Queda en el historial.';
   if(msg)msg.textContent=text;if(typeof toast==='function')toast(text);
-  if(typeof renderSettings==='function')try{renderSettings();}catch(error){}
+  if(typeof renderSettings==='function')try{renderSettings();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   return {ok:true,weekly:next.weekly};
  }catch(error){
   if(msg)msg.textContent=error.message;if(typeof toast==='function')toast(error.message);

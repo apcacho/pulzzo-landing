@@ -12,7 +12,7 @@ function carteraWithContext(ctx,fn){
  try{return fn();}finally{carteraCallContext=prev;}
 }
 function carteraRules(p,date){
- try{if(typeof configResolveRules==='function')return configResolveRules(p,date||today());}catch(error){}
+ try{if(typeof configResolveRules==='function')return configResolveRules(p,date||today());}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  return {ivaEnabled:true,ivaRate:.16,preventiveExtensionMax:3,preventiveFeeInsolutoRate:.02,preventiveFeeGlobalRate:.03,preventiveExtensionModality:'COLA_FINAL',restructureCommissionARate:.03,restructureCommissionBRate:.02,versionId:'config-base'};
 }
 function carteraIvaFactor(rules){
@@ -89,7 +89,7 @@ function carteraCopyEvidence(tx){
   if(!m||!evidence)return;
   Object.assign(m,evidence);
   if(Object.keys(evidence).length)m.carteraFase1=true;
- }catch(error){}
+ }catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
 }
 
 const carteraOriginalApplyConcepts=dispersionApplyAmountToConcepts;
@@ -166,7 +166,7 @@ function carteraRestructureBlockedReason(p,date){
   if(String(date)<allowed){const months=carteraRestructureWaitMonths(p,date);return 'La reestructura todavía no está disponible. Se puede calcular a partir del '+carteraDmy(allowed)+(Number.isFinite(months)&&months>0?', cuando el crédito cumple '+months+' '+(months===1?'mes':'meses')+' desde la dispersión.':'');}
   const ledger=p&&p.payments||[];
   if(ledger.some(m=>m.paymentType!=='reversal'&&!ledger.some(r=>r.reversalOf&&r.reversalOf===m.receiptId)&&String(m.effectiveDate||m.date||'')>String(date)))return 'La reestructura no se puede calcular hoy: hay un pago o movimiento registrado con fecha posterior. Revísalo o reviértelo antes.';
- }catch(error){}
+ }catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  return 'El crédito o sus movimientos no permiten calcular la reestructura a este corte.';
 }
 function carteraAllocateOldestFirst(rows,amount,date,reference,method){
@@ -583,7 +583,7 @@ if(typeof dispersionApplyEarlySettlement==='function'&&!dispersionApplyEarlySett
 if(typeof dispersionEarlySettlementAvailableText==='function'&&!dispersionEarlySettlementAvailableText.v71SettlementGate){
  const carteraOriginalSettlementText=dispersionEarlySettlementAvailableText;
  dispersionEarlySettlementAvailableText=function(p){
-  try{if(p&&dispersionTerms(p).dispersionDate&&!carteraCanSettle(p))return 'Disponible a partir de '+carteraDmy(carteraSettlementAllowedDate(p))+'.';}catch(error){}
+  try{if(p&&dispersionTerms(p).dispersionDate&&!carteraCanSettle(p))return 'Disponible a partir de '+carteraDmy(carteraSettlementAllowedDate(p))+'.';}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   return carteraOriginalSettlementText.apply(this,arguments);
  };
  dispersionEarlySettlementAvailableText.v71SettlementGate=true;
@@ -1092,7 +1092,7 @@ function carteraExtensionLastCuotaInfo(p){
 // v71: la UI de extensión ofrece «Corta, 30 días» (recomendada, primero) y «Al final». Última cuota: solo «Al final».
 // v71.1: insolutos también ofrecen «Corta, 30 días»; después de una Corta la siguiente extensión solo puede ser «Al final».
 function carteraExtensionDefaultModality(p){
- try{const rules=carteraRules(p);if(rules&&rules.defaultExtensionModality==='CORTA')return 'CORTA';}catch(error){}
+ try{const rules=carteraRules(p);if(rules&&rules.defaultExtensionModality==='CORTA')return 'CORTA';}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  return 'COLA_FINAL';
 }
 function carteraExtensionUiModality(p){
@@ -1189,11 +1189,11 @@ function carteraScheduleSnapshot(p){
 // Runs fn against a deep copy of the demo state and puts the exact previous state back (simulation only).
 function carteraSandbox(p,fn){
  const realDb=db,version=dispersionLedgerStorageVersion;let stored=null;
- try{stored=localStorage.getItem(DEMO_STORAGE_KEY);}catch(error){}
+ try{stored=localStorage.getItem(DEMO_STORAGE_KEY);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  let out;
  try{db=JSON.parse(JSON.stringify(realDb));const q=(db.patients||[]).find(item=>item&&item.id===p.id);out=q?fn(q):{ok:false,error:'No se encontró el crédito.'};}
  catch(error){out={ok:false,error:error&&error.message||'No se pudo simular la operación.'};}
- finally{db=realDb;try{if(stored!==null)localStorage.setItem(DEMO_STORAGE_KEY,stored);}catch(error){}dispersionLedgerStorageVersion=version;}
+ finally{db=realDb;try{if(stored!==null)localStorage.setItem(DEMO_STORAGE_KEY,stored);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}dispersionLedgerStorageVersion=version;}
  return out;
 }
 function carteraRunSplit(p,input,parts,modality){
@@ -1261,12 +1261,12 @@ function carteraRestoreState(snapshot){
  const p=snapshot.patient;
  Object.keys(p).forEach(key=>delete p[key]);Object.assign(p,JSON.parse(snapshot.before));
  const restored=JSON.parse(snapshot.dbBefore);restored.patients=(restored.patients||[]).map(item=>item&&item.id===p.id?p:item);db=restored;
- try{if(snapshot.storage!==null)localStorage.setItem(DEMO_STORAGE_KEY,snapshot.storage);}catch(error){}
+ try{if(snapshot.storage!==null)localStorage.setItem(DEMO_STORAGE_KEY,snapshot.storage);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  dispersionLedgerStorageVersion=snapshot.version;
 }
 function carteraApplyOverpay(p,input,preview){
  const split=preview.split;
- let storage=null;try{storage=localStorage.getItem(DEMO_STORAGE_KEY);}catch(error){}
+ let storage=null;try{storage=localStorage.getItem(DEMO_STORAGE_KEY);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  const snapshot={patient:p,before:JSON.stringify(p),dbBefore:JSON.stringify(db),storage,version:dispersionLedgerStorageVersion};
  let run;
  try{run=carteraRunSplit(p,input,{date:preview.date,normal:split.normal,prepay:split.prepay},split.modality);}
@@ -1375,8 +1375,8 @@ function carteraInjectPanel(){
 function carteraPaint(){
  const p=carteraSelected();
  const existing=carteraQuery('carteraFase1');
- if(existing&&p){try{existing.outerHTML=carteraPanelHtml(p);}catch(error){}return;}
- try{carteraInjectPanel();}catch(error){}
+ if(existing&&p){try{existing.outerHTML=carteraPanelHtml(p);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}return;}
+ try{carteraInjectPanel();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
 }
 function carteraChoose(action){
  carteraUiState.draft=carteraDraft();
@@ -1444,7 +1444,7 @@ function carteraOpenPayment(id,opts){
  if(typeof currentView==='undefined'||currentView==='portfolio')return carteraMountPortfolio();
  patientTab='dispersion';
  if(typeof renderPatientDetail==='function')renderPatientDetail();
- try{carteraInjectPanel();}catch(error){}
+ try{carteraInjectPanel();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  return true;
 }
 function carteraOpenFromPortfolio(id,action){
@@ -1453,7 +1453,7 @@ function carteraOpenFromPortfolio(id,action){
 function carteraCloseHost(){carteraUiState.hostId='';const host=document.getElementById&&document.getElementById('carteraFase1Host');if(host&&host.remove)host.remove();return true;}
 function carteraRegisterPayment(id){return carteraOpenPayment(id,{action:'pago'});}
 function carteraProfileCreditHtml(req){
- if(typeof carteraCreditWorkspaceHtml==='function'){try{const workspace=carteraCreditWorkspaceHtml(req);if(workspace)return workspace;}catch(error){}}
+ if(typeof carteraCreditWorkspaceHtml==='function'){try{const workspace=carteraCreditWorkspaceHtml(req);if(workspace)return workspace;}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}}
  const id=typeof escapeAttr==='function'?escapeAttr(req.id):req.id;
  const app=req.application||{};
  const base=app.interestCalculationBase==='outstanding_balance'?'Saldos insolutos':'Saldos globales';
@@ -1554,7 +1554,7 @@ function carteraConfirmCurrent(){
  carteraUiState.token='';carteraUiState.preview=result;carteraUiState.previewHtml='<p>Operación registrada en este navegador.</p>';
  toast('Operación de cartera registrada en este navegador.');
  const savedAction=carteraUiState.action;
- if(typeof carteraPresentReceipt==='function'){try{carteraPresentReceipt(p,result,savedAction);}catch(error){}}
+ if(typeof carteraPresentReceipt==='function'){try{carteraPresentReceipt(p,result,savedAction);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}}
  if(typeof currentView!=='undefined'&&currentView==='portfolio'&&typeof renderPortfolio==='function')renderPortfolio();
  else if(typeof currentView!=='undefined'&&currentView==='patientProfiles'&&typeof renderPatientProfiles==='function')renderPatientProfiles();
  else if(typeof renderPatientDetail==='function')renderPatientDetail();
@@ -1577,7 +1577,7 @@ if(typeof renderPatientDetail==='function'){
  const carteraOriginalRenderPatientDetail=renderPatientDetail;
  renderPatientDetail=function(){
   const result=carteraOriginalRenderPatientDetail.apply(this,arguments);
-  try{carteraInjectPanel();carteraHideLegacyPayment();}catch(error){}
+  try{carteraInjectPanel();carteraHideLegacyPayment();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   return result;
  };
 }
@@ -1601,7 +1601,7 @@ if(typeof setPatientDetailTab==='function'){
  const carteraOriginalSetPatientDetailTab=setPatientDetailTab;
  setPatientDetailTab=function(tab){
   const result=carteraOriginalSetPatientDetailTab.apply(this,arguments);
-  try{carteraInjectPanel();carteraHideLegacyPayment();}catch(error){}
+  try{carteraInjectPanel();carteraHideLegacyPayment();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   return result;
  };
 }
@@ -1609,7 +1609,7 @@ if(typeof renderPatientProfileDetail==='function'){
  const carteraOriginalRenderPatientProfileDetail=renderPatientProfileDetail;
  renderPatientProfileDetail=function(){
   const result=carteraOriginalRenderPatientProfileDetail.apply(this,arguments);
-  try{carteraInjectProfile();}catch(error){}
+  try{carteraInjectProfile();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   return result;
  };
 }
@@ -1679,20 +1679,23 @@ function carteraSeedDisbursedDemos(){
  const added=[];
  specs.forEach(spec=>{
   if(present.has(spec.id))return;
-  try{const credit=carteraBuildDemoCredit(spec);db.patients.push(credit);present.add(spec.id);added.push(spec.id);}catch(error){}
+  try{const credit=carteraBuildDemoCredit(spec);db.patients.push(credit);present.add(spec.id);added.push(spec.id);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  });
- if(added.length){try{carteraResave();}catch(error){}}
+ if(added.length){try{carteraResave();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}}
  return added;
 }
 function carteraSeedApprovedAwaitingAcceptance(){
  const id='APP-PUL-DEMO-APROBADO';
  if(!Array.isArray(db?.patients)||db.patients.some(p=>p.id===id))return false;
  const date=dispersionBusinessDateMX();
- db.patients.push({id,applicationDate:date,patient:{fullName:'Paciente Aprobado Demo',email:'aprobado@example.test',phone:'5500000099'},application:{applicationId:id,applicationStatus:'oferta_enviada',stage:'Oferta enviada',requestedAmount:25000,approvedAmount:25000,offerReady:true,offerAccepted:false,offerRejected:false,contractReady:false,contractSigned:false,procedure:'Procedimiento ficticio',demoApprovedAwaitingAcceptance:true},offer:{status:'enviada',sent:true,accepted:false,approvedAmount:25000},documents:[],references:[],payments:[],notes:[],timeline:[{at:date+'T12:00:00Z',action:'Ejemplo ficticio aprobado pendiente de aceptación',comment:'Sin firma, desembolso ni pago; no modifica otros créditos.'}]});
+ const approvedDemo={id,applicationDate:date,patient:{fullName:'Paciente Aprobado Demo',email:'aprobado@example.test',phone:'5500000099'},application:{applicationId:id,applicationStatus:'oferta_enviada',stage:'Oferta enviada',requestedAmount:25000,approvedAmount:25000,offerReady:true,offerAccepted:false,offerRejected:false,contractReady:false,contractSigned:false,procedure:'Procedimiento ficticio',demoApprovedAwaitingAcceptance:true},offer:{status:'enviada',sent:true,accepted:false,approvedAmount:25000},documents:[],references:[],payments:[],notes:[],timeline:[{at:date+'T12:00:00Z',action:'Ejemplo ficticio aprobado pendiente de aceptación',comment:'Sin firma, desembolso ni pago; no modifica otros créditos.'}]};
+ db.patients.push(approvedDemo);
+ if(typeof v72525StampNewCredit==='function')v72525StampNewCredit(approvedDemo);
+ else globalThis.__pip26StampApprovedDemo=approvedDemo;
  carteraResave();return true;
 }
-try{carteraInjectCss();}catch(error){}
-try{if(typeof pulzzoIsLiveClient!=='function'||!pulzzoIsLiveClient()){carteraSeedDisbursedDemos();carteraSeedApprovedAwaitingAcceptance();}}catch(error){}
+try{carteraInjectCss();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
+try{if(typeof pulzzoIsLiveClient!=='function'||!pulzzoIsLiveClient()){carteraSeedDisbursedDemos();carteraSeedApprovedAwaitingAcceptance();}}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
 Object.assign(globalThis,{carteraParseAmountInput,carteraFormatAmountInput,carteraFormatAmountField,carteraExtensionCharges,carteraExtensionChargeRowsHtml,carteraExtensionMovementHtml});
 Object.assign(globalThis,{carteraSplitText,carteraSplitEffectText,carteraScheduleSnapshot,carteraPrepayModalityLabel});
 Object.assign(globalThis,{carteraPlazoExtendido,carteraLastCuotaPreviewHtml,carteraPreviewText});
@@ -1733,7 +1736,7 @@ if(typeof sendOffer==='function'&&!globalThis.__pulzzoV1SendOffer){
     const decision=PulzzoV1.offerCapDecision(current,amount,PulzzoStaffAccess.checkAmountApproval.bind(PulzzoStaffAccess));
     if(decision&&decision.allowed===false){if(typeof toast==='function')toast(decision.reason||'El monto supera el tope de tu nivel. Escala a un administrador.');return false;}
    }
-  }catch(ignore){}
+  }catch(ignore){try{console.error('Pulzzo',ignore);}catch(_log){}}
   return v1OriginalSendOffer(id);
  };
  globalThis.__pulzzoV1SendOffer=true;
@@ -1748,7 +1751,7 @@ if(typeof renderDispersionTab==='function'&&!globalThis.__pulzzoV1Phases){
     const marker='<section class="dispersion-block provider-dispersion-block">';
     if(panel&&html.indexOf(marker)!==-1&&html.indexOf('v1-phases')===-1)html=html.replace(marker,panel+marker);
    }
-  }catch(ignore){}
+  }catch(ignore){try{console.error('Pulzzo',ignore);}catch(_log){}}
   return html;
  };
  globalThis.__pulzzoV1Phases=true;
@@ -1767,7 +1770,7 @@ if(typeof providerTabContent==='function'&&!globalThis.__pulzzoV1ProviderLink){
      html+='<section class="v1-referral" data-v1-referral="1"><h3>Enlace de referido</h3><p class="v1-note">Demostración en este navegador. Quien se registre con este enlace queda ligado a este doctor.</p><p><a href="'+PulzzoV1.esc(row.path)+'">'+PulzzoV1.esc(row.url)+'</a></p>'+(svg?'<div class="v1-qr">'+svg+'</div><button type="button" class="btn btn-secondary btn-sm" onclick="PulzzoV1.downloadDoctorQr(\''+PulzzoV1.esc(row.token)+'\')">Descargar QR</button>':'<p>Copia el enlace. El QR demo no cubre esta longitud.</p>')+'</section>';
     }
    }
-  }catch(ignore){}
+  }catch(ignore){try{console.error('Pulzzo',ignore);}catch(_log){}}
   return html;
  };
  globalThis.__pulzzoV1ProviderLink=true;
@@ -1789,7 +1792,7 @@ if(typeof renderPatientDetail==='function'&&!globalThis.__pulzzoV1Badge){
     const patient=(typeof db!=='undefined'&&db.patients||[]).find(item=>item&&item.id===(typeof selectedPatientId!=='undefined'?selectedPatientId:''));
     PulzzoV1.paintPunctualBadge(patient);
    }
-  }catch(ignore){}
+  }catch(ignore){try{console.error('Pulzzo',ignore);}catch(_log){}}
   return result;
  };
  globalThis.__pulzzoV1Badge=true;
@@ -1810,7 +1813,7 @@ if(typeof renderOfferTab==='function'&&!globalThis.__pulzzoV1OfferRate){
      html=html.replace(/(<input id="offerAnnualInterestRate"[^>]*>)/,'$1<p class="offer-help-text">Demo · '+PulzzoV1.esc(PulzzoV1.NOTICE)+'</p>');
     }
    }
-  }catch(ignore){}
+  }catch(ignore){try{console.error('Pulzzo',ignore);}catch(_log){}}
   return html;
  };
  globalThis.__pulzzoV1OfferRate=true;

@@ -156,6 +156,6 @@
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
-    document.addEventListener('click', function () { queueEnhance(); injectCrmShadow(); setTimeout(function(){ try{ enhanceAll(); }catch(e){} }, 30); });
+    document.addEventListener('click', function () { queueEnhance(); injectCrmShadow(); setTimeout(function(){ try{ enhanceAll(); }catch(e){try{console.error('Pulzzo',e);}catch(_log){}} }, 30); });
   }
 })();

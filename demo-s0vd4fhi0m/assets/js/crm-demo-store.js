@@ -140,7 +140,7 @@
   function createStore(options) {
     options = options || {};
     let storage = options.storage;
-    if (!storage && root) { try { storage = root.localStorage; } catch (_) {} }
+    if (!storage && root) { try { storage = root.localStorage; } catch(_){try{console.error('Pulzzo',_);}catch(_log){}} }
     if (!storage || typeof storage.getItem !== 'function' || typeof storage.setItem !== 'function') fail('storage_unavailable', 'El almacenamiento local no está disponible.');
     const actor = Object.freeze(clone(options.actor || {}));
     const staffAccess=options.staffAccess===null?null:((root&&root.PulzzoStaffAccess)||options.staffAccess),centralStaff=!!staffAccess&&actor.role!=='holder';
@@ -194,8 +194,8 @@
         else {
           let publication = root && root.PulzzoDoctorPublication, context = root && root.PulzzoDoctorPublicationContext;
           if (typeof require === 'function') {
-            if (!publication) { try { publication = require('./doctor-publication.js'); } catch (_) {} }
-            if (!context) { try { context = require('./doctor-publication-context.js'); } catch (_) {} }
+            if (!publication) { try { publication = require('./doctor-publication.js'); } catch(_){try{console.error('Pulzzo',_);}catch(_log){}} }
+            if (!context) { try { context = require('./doctor-publication-context.js'); } catch(_){try{console.error('Pulzzo',_);}catch(_log){}} }
           }
           if (!publication || !context || typeof context.resolveProvider !== 'function') return {};
           rows = publication.createStore({ storage, actor, now: getNow, resolveProvider: id => context.resolveProvider(storage, id) }).photoTasks();
@@ -396,14 +396,14 @@
     function canonicalCorrection(exp) {
       if (typeof options.getCorrectionReview === 'function') return options.getCorrectionReview(clone(exp));
       let module = root && root.PulzzoCRMCorrections;
-      if (!module && typeof require === 'function') { try { module = require('./crm-demo-corrections.js'); } catch (_) {} }
+      if (!module && typeof require === 'function') { try { module = require('./crm-demo-corrections.js'); } catch(_){try{console.error('Pulzzo',_);}catch(_log){}} }
       if (!module || typeof module.readReview !== 'function') fail('review_unavailable', 'No se pudo comprobar la revisión canónica de backoffice.');
       return module.readReview(storage, clone(exp));
     }
     function canonicalDocumentCorrection(exp) {
       if (typeof options.getDocumentCorrectionReview === 'function') return options.getDocumentCorrectionReview(clone(exp));
       let module = root && root.PulzzoCRMCorrections;
-      if (!module && typeof require === 'function') { try { module = require('./crm-demo-corrections.js'); } catch (_) {} }
+      if (!module && typeof require === 'function') { try { module = require('./crm-demo-corrections.js'); } catch(_){try{console.error('Pulzzo',_);}catch(_log){}} }
       if (!module || typeof module.readDocumentReview !== 'function') fail('review_unavailable', 'No se pudo comprobar la revisión documental canónica de backoffice.');
       return module.readDocumentReview(storage, clone(exp));
     }
@@ -463,7 +463,7 @@
         validDescriptor(submission.descriptor, false);
         if (submission.schema !== 'pulzzo.crm.document-correction.submission.v1' || submission.demo !== true || submission.expedientId !== record.id || submission.contactId !== record.contactId || submission.accountId !== actor.id || submission.kind !== record.kind || submission.requestId !== requestId || submission.docId !== live.docId || submission.nonce !== live.nonce || submission.version !== live.version || submission.baselineFingerprint !== live.baselineFingerprint || submission.reviewFingerprint !== live.fingerprint || !equal(submission.descriptor, draft.descriptor)) fail('invalid_document_submission', 'El reenvío debe coincidir con el documento, titular y revisión exactos.');
         let module = root && root.PulzzoCRMCorrections;
-        if (!module && typeof require === 'function') { try { module = require('./crm-demo-corrections.js'); } catch (_) {} }
+        if (!module && typeof require === 'function') { try { module = require('./crm-demo-corrections.js'); } catch(_){try{console.error('Pulzzo',_);}catch(_log){}} }
         if (!module || typeof module.createDocumentSubmission !== 'function') fail('review_unavailable', 'No se pudo validar la constancia canónica del documento.');
         const canonical = module.createDocumentSubmission(clone(old || record), clone(submission.descriptor), clone(live)), submitted = clone(submission);
         delete submitted.holderConfirmation;
@@ -477,7 +477,7 @@
     }
     function assertOnboardingChange(old,record,contact,ctx){
       if(record.onboarding){
-        let adapter=root&&root.PulzzoCRMAssisted;if(!adapter&&typeof require==='function'){try{adapter=require('./crm-assisted.js');}catch(_){}}
+        let adapter=root&&root.PulzzoCRMAssisted;if(!adapter&&typeof require==='function'){try{adapter=require('./crm-assisted.js');}catch(_){try{console.error('Pulzzo',_);}catch(_log){}}}
         if(!adapter||!adapter.onboardingProjection)fail('onboarding_unavailable','El adaptador del formulario no está disponible.');
         const projection=adapter.onboardingProjection(record,record.onboarding.records),actual=(record.documents||[]).filter(d=>d.onboardingPath);
         if(Object.entries(projection.fields).some(([key,value])=>!equal(record.fields[key],value))||Object.keys(record.fields).some(key=>!Object.prototype.hasOwnProperty.call(projection.fields,key))||actual.length!==projection.documents.length||projection.documents.some(d=>!actual.some(a=>Object.keys(d).every(k=>equal(a[k],d[k])))))fail('onboarding_projection','El resumen y documentos deben coincidir con el formulario completo.');
@@ -493,7 +493,7 @@
       if(!plain(next)||next.schema!=='pulzzo.crm.onboarding.v1'||!plain(next.records)||!plain(next.fieldHistory)||next.revision!==(previous&&previous.revision||0)+1||next.updatedBy!==actor.id||next.updatedAt!==ctx.now)fail('invalid_onboarding','La captura completa debe conservar su esquema, revisión y autoría.');
       if(old&&(old.submittedAt||old.submissionSnapshot||old.demoBridgeCaseId||old.offerAccepted||old.contractSigned||old.holderActions&&(old.holderActions.finalConfirmation||old.holderActions.offerAcceptance||old.holderActions.contractSignature)))fail('submission_locked','El formulario revisado o enviado está bloqueado. Usa la corrección observada.');
       if(record.status==='needs_correction')fail('correction_scope','El formulario completo no puede sobrescribir una corrección observada.');
-      let module=root&&root.PulzzoCRMAssisted;if(!module&&typeof require==='function'){try{module=require('./crm-assisted.js');}catch(_){}}
+      let module=root&&root.PulzzoCRMAssisted;if(!module&&typeof require==='function'){try{module=require('./crm-assisted.js');}catch(_){try{console.error('Pulzzo',_);}catch(_log){}}}
       if(!module||!module.validateOnboardingRecords)fail('onboarding_unavailable','El adaptador del formulario no está disponible.');
       module.validateOnboardingRecords(record.kind,next.records,previous&&previous.records,record,contact,actor);
       if(!equal(next.identityFileHistory||{},module.identityFileHistory(record.kind,previous,next.records)))fail('immutable_history','Las cargas de identidad anteriores se conservan exactamente.');
@@ -930,7 +930,7 @@
         return { ok: true, value: safeValue, revision: draft.revision, state: project(draft) };
       } catch (e) {
         let revision = base ? base.state.revision : null;
-        try { revision = read().state.revision; } catch (_) {}
+        try { revision = read().state.revision; } catch(_){try{console.error('Pulzzo',_);}catch(_log){}}
         return { ok: false, code: e.code || 'transaction_failed', error: e.message || 'No se pudo guardar la operación CRM.', revision };
       } finally { if (entered) running = false; }
     }

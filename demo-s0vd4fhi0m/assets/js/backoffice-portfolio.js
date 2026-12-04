@@ -77,9 +77,9 @@ function portfolioSaveNote(id,note,nextAction,nextDate){
       if(typeof addAudit==='function')addAudit('Nota de cobranza','Cobranza',(p.id||id)+' · valor registrado en el historial del expediente.');
       if(typeof carteraResave==='function')carteraResave();
     }
-  }catch(error){}
-  try{if(typeof closeModal==='function')closeModal();}catch(error){}
-  try{if(typeof renderPortfolio==='function')renderPortfolio();}catch(error){}
+  }catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
+  try{if(typeof closeModal==='function')closeModal();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
+  try{if(typeof renderPortfolio==='function')renderPortfolio();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   toast('Gestión guardada en este navegador.');return true;
 }
 function portfolioOpenNote(id){
@@ -294,7 +294,7 @@ function portfolioPrecobranzaDays(){
       const days=Number(carteraCobranzaRead().days&&carteraCobranzaRead().days.precobranza);
       if(Number.isInteger(days)&&days>=0)return days;
     }
-  }catch(error){}
+  }catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   return 3;
 }
 function portfolioCollectionBucket(credit,today){
@@ -308,7 +308,7 @@ function portfolioCollectionBucket(credit,today){
       if(id==='vence_hoy'||id==='acuerdo_hoy')return 'vence_hoy';
       if(id==='precobranza')return 'precobranza';
       return 'sin_accion';
-    }catch(error){}
+    }catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   }
   if(portfolioCreditDpd(credit,today)>0)return 'cobranza';
   const next=(credit.installments||[]).filter(row=>row.pending>0&&row.date&&row.date>=today).sort((a,b)=>a.date.localeCompare(b.date))[0];
@@ -430,7 +430,7 @@ function portfolioUnwindRows(rows,payments){
     }
   }
   for(const row of copy){
-    if(typeof dispersionHydrateConcepts==='function'){try{dispersionHydrateConcepts(row,row);}catch(error){}}
+    if(typeof dispersionHydrateConcepts==='function'){try{dispersionHydrateConcepts(row,row);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}}
     if(dispersionNumber(row.pendingAmount,0)>0&&['Pagado','Pagado anticipado'].includes(String(row.status||'')))row.status='Pendiente';
   }
   return copy;
@@ -551,6 +551,13 @@ function portfolioBarPath(x,y,w,h,r){
   if(radius<=0)return `M${x.toFixed(1)} ${bottom.toFixed(1)}H${right.toFixed(1)}V${y.toFixed(1)}H${x.toFixed(1)}Z`;
   return `M${x.toFixed(1)} ${bottom.toFixed(1)}V${(y+radius).toFixed(1)}Q${x.toFixed(1)} ${y.toFixed(1)} ${(x+radius).toFixed(1)} ${y.toFixed(1)}H${(right-radius).toFixed(1)}Q${right.toFixed(1)} ${y.toFixed(1)} ${right.toFixed(1)} ${(y+radius).toFixed(1)}V${bottom.toFixed(1)}Z`;
 }
+function portfolioChartFill(color){
+  const hex=String(color||'#20C7D4').toUpperCase();
+  if(hex==='#64748B')return 'var(--pz-chart-slate,#64748B)';
+  if(hex==='#DC2626')return 'var(--pz-chart-red,#DC2626)';
+  if(hex==='#16A34A')return 'var(--pz-chart-green,#16A34A)';
+  return 'var(--pz-chart-aqua,#20C7D4)';
+}
 function portfolioChartSvg(title,bars,grouped){
   const width=720,height=248,padL=52,padR=12,padT=12,padB=28;
   const plotW=width-padL-padR,plotH=height-padT-padB,slot=plotW/Math.max(bars.length,1);
@@ -570,16 +577,21 @@ function portfolioChartSvg(title,bars,grouped){
       const barW=Math.max(5,Math.min(9,slot*0.18)),gap=Math.max(2,Math.min(4,slot*0.06)),pair=barW*2+gap,origin=x+(slot-pair)/2;
       const h1=(bar.value||0)/scaleMax*plotH,h2=(bar.value2||0)/scaleMax*plotH;
       const mark=bar.current?`<rect class="portfolio-month-current" x="${(x+1).toFixed(1)}" y="${padT}" width="${(slot-2).toFixed(1)}" height="${plotH.toFixed(1)}"></rect>`:'';
-      const scheduled=h1>0?`<path class="portfolio-svg-bar is-scheduled" d="${portfolioBarPath(origin,baseline-h1,barW,h1,2)}" style="fill:#20C7D4"><title>${escapeHtml(bar.label)} programado ${escapeHtml(portfolioFormatMoney(bar.value||0))}</title></path>`:'';
-      const collected=h2>0?`<path class="portfolio-svg-bar is-collected" d="${portfolioBarPath(origin+barW+gap,baseline-h2,barW,h2,2)}" style="fill:#16A34A"><title>${escapeHtml(bar.label)} cobrado ${escapeHtml(portfolioFormatMoney(bar.value2||0))}</title></path>`:'';
+      const scheduled=h1>0?`<path class="portfolio-svg-bar is-scheduled" d="${portfolioBarPath(origin,baseline-h1,barW,h1,2)}" style="fill:var(--pz-chart-aqua,#20C7D4)"><title>${escapeHtml(bar.label)} programado ${escapeHtml(portfolioFormatMoney(bar.value||0))}</title></path>`:'';
+      const collected=h2>0?`<path class="portfolio-svg-bar is-collected" d="${portfolioBarPath(origin+barW+gap,baseline-h2,barW,h2,2)}" style="fill:var(--pz-chart-green,#16A34A)"><title>${escapeHtml(bar.label)} cobrado ${escapeHtml(portfolioFormatMoney(bar.value2||0))}</title></path>`:'';
       return `<g class="portfolio-bar-group${bar.current?' is-current':''}">${mark}${scheduled}${collected}${tip}</g>`;
     }
     const barW=Math.max(14,Math.min(28,slot*0.42)),h=(bar.value||0)/scaleMax*plotH;
-    const path=h>0?`<path class="portfolio-svg-bar" d="${portfolioBarPath(x+(slot-barW)/2,baseline-h,barW,h,2)}" style="fill:${bar.color||'#20C7D4'}"><title>${escapeHtml(bar.label)} ${escapeHtml(portfolioFormatMoney(bar.value||0))}</title></path>`:'';
+    const fill=portfolioChartFill(bar.color);
+    const path=h>0?`<path class="portfolio-svg-bar" d="${portfolioBarPath(x+(slot-barW)/2,baseline-h,barW,h,2)}" style="fill:${fill}"><title>${escapeHtml(bar.label)} ${escapeHtml(portfolioFormatMoney(bar.value||0))}</title></path>`:'';
     return `<g class="portfolio-bar-group">${path}${tip}</g>`;
   }).join('');
   const labels=bars.map((bar,index)=>`<text class="portfolio-axis-label${bar.current?' is-current':''}" x="${(padL+index*slot+slot/2).toFixed(1)}" y="${height-8}" text-anchor="middle">${escapeHtml(bar.label)}</text>`).join('');
-  return `<svg class="portfolio-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeAttr(title)}"><g class="portfolio-axis">${grid}<line class="portfolio-axis-line" x1="${padL}" y1="${padT}" x2="${padL}" y2="${baseline.toFixed(1)}"></line><line class="portfolio-axis-line" x1="${padL}" y1="${baseline.toFixed(1)}" x2="${width-padR}" y2="${baseline.toFixed(1)}"></line></g>${shapes}${labels}</svg>`;
+  const summary=bars.map(bar=>grouped
+    ? `${bar.label}: programado ${portfolioFormatMoney(bar.value||0)}, cobrado ${portfolioFormatMoney(bar.value2||0)}`
+    : `${bar.label}: ${portfolioFormatMoney(bar.value||0)}${bar.count!=null?', '+bar.count+' créditos':''}`
+  ).join('. ');
+  return `<svg class="portfolio-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeAttr(title+(summary?'. '+summary:''))}"><g class="portfolio-axis">${grid}<line class="portfolio-axis-line" x1="${padL}" y1="${padT}" x2="${padL}" y2="${baseline.toFixed(1)}"></line><line class="portfolio-axis-line" x1="${padL}" y1="${baseline.toFixed(1)}" x2="${width-padR}" y2="${baseline.toFixed(1)}"></line></g>${shapes}${labels}</svg>`;
 }
 /* v72.5.17 · Indicadores de Cartera. Solo lectura: reutilizan DPD, pendientes y capital ya calculados. */
 const PORTFOLIO_CONCENTRATION_KEY='pulzzo.cartera.concentracion.v1';
@@ -709,7 +721,7 @@ function portfolioConcentrationLimit(){
     const parsed=JSON.parse(raw);
     const n=Number(parsed&&parsed.limit);
     if(Number.isFinite(n)&&n>=1&&n<=100)return Math.round(n*10)/10;
-  }catch(error){}
+  }catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   return PORTFOLIO_CONCENTRATION_DEFAULT;
 }
 function portfolioCanEditConcentration(){return typeof can==='function'&&can('settings');}
@@ -812,7 +824,7 @@ function pzInfoNoteEnhance(root){
 }
 function pzInfoNoteHook(fn){
   if(typeof fn!=='function'||fn.__pzInfo)return fn;
-  const wrapped=function(){const result=fn.apply(this,arguments);try{pzInfoNoteEnhance(document.getElementById('dashboard')||document.body);pzInfoNoteEnhance(document.getElementById('portfolio')||document.body);pzInfoNoteEnhance(document.getElementById('insightsMetrics')||document.body);}catch(error){}return result;};
+  const wrapped=function(){const result=fn.apply(this,arguments);try{pzInfoNoteEnhance(document.getElementById('dashboard')||document.body);pzInfoNoteEnhance(document.getElementById('portfolio')||document.body);pzInfoNoteEnhance(document.getElementById('insightsMetrics')||document.body);}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}return result;};
   wrapped.__pzInfo=true;
   return wrapped;
 }

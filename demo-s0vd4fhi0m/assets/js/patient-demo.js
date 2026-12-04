@@ -64,7 +64,7 @@
       }
     }catch(error){
       // Restore only our own write; never erase a newer tab's account.
-      if(nextPatient!==patientRaw && storage.getItem('pulzzo_patient')===nextPatient){try{storage.setItem('pulzzo_patient',patientRaw);}catch(_){}}
+      if(nextPatient!==patientRaw && storage.getItem('pulzzo_patient')===nextPatient){try{storage.setItem('pulzzo_patient',patientRaw);}catch(_){try{console.error('Pulzzo',_);}catch(_log){}}}
       throw error;
     }
     return patient;
@@ -207,7 +207,7 @@
     win.PulzzoPatientRedirectGuard={target};
     win.stop();
     win.location.replace(target);
-  }catch(e){}
+  }catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
 })(typeof window!=='undefined'?window:null);
 
 /* v70 · D-14: mensajes de validación del navegador en español (es-MX), aunque el navegador esté en inglés.

@@ -64,4 +64,29 @@
     desktop=nextDesktop;
   });
   apply();
+  // PIP-26 · 3.2: señal visible de que el menú sigue hacia abajo (iPad horizontal).
+  // No quita opciones: solo muestra una marca cuando la lista tiene más contenido abajo.
+  const nav=document.getElementById('nav');
+  if(nav && sidebar && typeof document.createElement==='function'){
+    const cue=document.createElement('div');
+    cue.className='nav-scroll-cue';
+    cue.setAttribute('aria-hidden','true');
+    cue.innerHTML='<span class="nav-scroll-cue-mark">⌄</span>';
+    sidebar.appendChild(cue);
+    const updateCue=()=>{
+      const more=nav.scrollHeight-nav.clientHeight-nav.scrollTop>2;
+      cue.hidden=!more;
+      const navBox=nav.getBoundingClientRect();
+      const sideBox=sidebar.getBoundingClientRect();
+      cue.style.top=Math.round(navBox.bottom-sideBox.top-26)+'px';
+    };
+    nav.addEventListener('scroll',updateCue,{passive:true});
+    window.addEventListener('resize',updateCue);
+    if(typeof ResizeObserver==='function'){
+      const ro=new ResizeObserver(updateCue);
+      ro.observe(nav);
+      ro.observe(sidebar);
+    }
+    updateCue();
+  }
 })();

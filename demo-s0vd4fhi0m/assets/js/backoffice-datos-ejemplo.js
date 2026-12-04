@@ -32,7 +32,7 @@
 
  function kams(){
   let roster=[];
-  try{const s=typeof staffAccess!=='undefined'?staffAccess:null;if(s&&typeof s.listKamRoster==='function')roster=s.listKamRoster().map(u=>({id:u.id,name:u.name}));}catch(e){}
+  try{const s=typeof staffAccess!=='undefined'?staffAccess:null;if(s&&typeof s.listKamRoster==='function')roster=s.listKamRoster().map(u=>({id:u.id,name:u.name}));}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
   const pick=(id,fallbackName)=>roster.find(u=>u.id===id)||roster.find(u=>String(u.id).includes(id.replace('kam_','')))||{id,name:fallbackName};
   return [pick('kam_ana','Ana · KAM'),pick('kam_luis','Luis · KAM')];
  }
@@ -162,6 +162,7 @@
     const doctor=db.providers.find(x=>x&&x.id===DOCTORES[spec.doc].id);
     const p=buildCliente(spec,doctor,kamList[spec.kam]);
     db.patients.push(p);addedPatients.push(p);used.add(spec.id);
+    if(typeof v72525StampNewCredit==='function')v72525StampNewCredit(p);
     if(spec.kind==='mora')note=addMoraGestion(p,kamList[spec.kam]);
    });
    if(note){const saved=readNotes();if(saved.ok)localStorage.setItem(NOTE_KEY,JSON.stringify(saved.notes.concat([note])));}
@@ -177,10 +178,10 @@
    return {ok:true,added:0,unchanged:true};
   }
   if(typeof addAudit==='function')addAudit('Datos de ejemplo cargados','Configuración',`Se agregaron ${addedPatients.length} clientes y ${addedProviders.length} doctores o clínicas de ejemplo.`,'configuracion');
-  try{if(typeof carteraResave==='function')carteraResave();}catch(e){}
+  try{if(typeof carteraResave==='function')carteraResave();}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
   if(typeof persist==='function')persist();
-  if(typeof renderSettings==='function')try{renderSettings();}catch(e){}
-  if(typeof render==='function')try{render();}catch(e){}
+  if(typeof renderSettings==='function')try{renderSettings();}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
+  if(typeof render==='function')try{render();}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
   if(typeof toast==='function')toast(`Datos de ejemplo cargados: ${addedPatients.length} clientes y ${addedProviders.length} doctores o clínicas.`);
   return {ok:true,added:addedPatients.length,providers:addedProviders.length};
  }
@@ -206,14 +207,14 @@
   try{
    const saved=readNotes();
    if(saved.ok){const kept=saved.notes.filter(n=>{if(n&&ids.has(String(n.creditId||''))){notas++;return false;}return true;});if(kept.length!==saved.notes.length)localStorage.setItem(NOTE_KEY,JSON.stringify(kept));}
-  }catch(e){}
-  if(typeof selectedPatientId!=='undefined'&&ids.has(String(selectedPatientId))){try{selectedPatientId=null;}catch(e){}}
+  }catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
+  if(typeof selectedPatientId!=='undefined'&&ids.has(String(selectedPatientId))){try{selectedPatientId=null;}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}}
   if(typeof addAudit==='function')addAudit('Datos de ejemplo borrados','Configuración',`Se borraron ${before.clientes} clientes y ${before.doctores} doctores o clínicas de ejemplo.`,'configuracion');
-  try{if(typeof carteraResave==='function')carteraResave();}catch(e){}
-  if(typeof closeModal==='function')try{closeModal();}catch(e){}
+  try{if(typeof carteraResave==='function')carteraResave();}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
+  if(typeof closeModal==='function')try{closeModal();}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
   if(typeof persist==='function')persist();
-  if(typeof renderSettings==='function')try{renderSettings();}catch(e){}
-  if(typeof render==='function')try{render();}catch(e){}
+  if(typeof renderSettings==='function')try{renderSettings();}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
+  if(typeof render==='function')try{render();}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
   if(typeof toast==='function')toast('Datos de ejemplo borrados. No se tocó ningún otro dato.');
   return {ok:true,removed:before,notas};
  }

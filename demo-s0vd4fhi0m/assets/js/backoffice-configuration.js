@@ -49,7 +49,7 @@ function configStampProductRules(p,date){
  if(!configValidDate(when)){try{when=today();}catch(e){when=CONFIG_PRODUCT_RULES_SINCE;}}
  if(!configValidDate(when)||when<CONFIG_PRODUCT_RULES_SINCE)return p;
  const stamp={at:when,versionId:'config-base'};
- try{stamp.versionId=configResolveRules(null,when).versionId||'config-base';}catch(e){}
+ try{stamp.versionId=configResolveRules(null,when).versionId||'config-base';}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
  const a=p.application||(p.application={});
  const o=p.offer||(p.offer={});
  a.productRulesStamp=stamp;o.productRulesStamp=stamp;
@@ -347,7 +347,7 @@ function configCrmContext(){
 }
 function configCrmPage(){
  if(!can('crmManage'))return `<section class="cfg-area-card"><h3>Reglas del CRM</h3><p class="cfg-helper">Solo Administración configura las reglas del CRM.</p></section>`;
- let c,policy,history=[];try{c=configCrmContext();policy=c.store.getIntakeRouting();try{history=c.store.listIntakeRoutingHistory();}catch(e){}}catch(e){return `<section class="cfg-area-card"><p role="alert">${configEscape(e.message)}</p></section>`;}
+ let c,policy,history=[];try{c=configCrmContext();policy=c.store.getIntakeRouting();try{history=c.store.listIntakeRoutingHistory();}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}}catch(e){return `<section class="cfg-area-card"><p role="alert">${configEscape(e.message)}</p></section>`;}
  const E=configEscape,recipients=c.sa.getIntakeRecipientRoster()||[],kams=c.sa.getIntakeKamRoster()||[];
  const picker=(role,title,help)=>{const rows=recipients.filter(r=>r.role===role),key=role+'OwnerId',sel=policy[key]||(!Object.prototype.hasOwnProperty.call(policy,key)&&rows.length===1?rows[0].id:'');const gone=sel&&!rows.some(r=>r.id===sel);return `<label class="field" for="crmcfg-${key}"><span>${title}</span><select id="crmcfg-${key}" name="${key}"><option value="">Selecciona un responsable</option>${gone?`<option value="${E(sel)}" selected disabled>${E(c.label(sel))} · No disponible; elige otro</option>`:''}${rows.map(r=>`<option value="${E(r.id)}"${r.id===sel?' selected':''}>${E(c.label(r.id))}</option>`).join('')}</select><small class="cfg-helper">${help}</small></label>`;};
  const modes=[['leader','Líder','El líder de KAMs recibe el registro y decide a quién asignarlo.'],['admin','Administración','Administración recibe el registro y lo asigna o lo atiende.'],['round_robin','Reparto por turnos','Se asigna en orden a los KAMs activados abajo: uno a Ana, el siguiente a Luis, y así.']];
@@ -415,10 +415,10 @@ function configOfferLimitCheck(){
 // v72.5.7 (PZ-095): simulador de tabla en Configuración. No guarda, no toca créditos ni historial.
 function configSimCanOpen(){return typeof can==='function'&&can('settings');}
 function configSimMoney(v){return typeof fmtMoney==='function'?fmtMoney(v):('$'+Number(v||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2}));}
-function configSimToday(){try{if(typeof dispersionBusinessDateMX==='function'){const d=dispersionBusinessDateMX();if(d)return d;}}catch(e){}try{if(typeof today==='function'){const d=today();if(d)return d;}}catch(e){}return new Date().toISOString().slice(0,10);}
+function configSimToday(){try{if(typeof dispersionBusinessDateMX==='function'){const d=dispersionBusinessDateMX();if(d)return d;}}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}try{if(typeof today==='function'){const d=today();if(d)return d;}}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}return new Date().toISOString().slice(0,10);}
 function configSimWeeklyAllowed(){
- try{if(typeof PulzzoPaymentFrequency!=='undefined'&&PulzzoPaymentFrequency.readSettings){if(PulzzoPaymentFrequency.readSettings(typeof localStorage!=='undefined'?localStorage:null).weekly)return true;}}catch(e){}
- try{if(typeof v711WeeklyEnabled==='function'&&v711WeeklyEnabled())return true;}catch(e){}
+ try{if(typeof PulzzoPaymentFrequency!=='undefined'&&PulzzoPaymentFrequency.readSettings){if(PulzzoPaymentFrequency.readSettings(typeof localStorage!=='undefined'?localStorage:null).weekly)return true;}}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
+ try{if(typeof v711WeeklyEnabled==='function'&&v711WeeklyEnabled())return true;}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
  return false;
 }
 function configSimFrequencies(){
@@ -445,7 +445,7 @@ function configSimDayOptions(frequency){
  ];
 }
 function configSimDefaultDay(frequency){return frequency==='biweekly'?'15_last_day':frequency==='weekly'?'weekly_1':'1';}
-function configSimRules(){try{if(typeof configResolveRules==='function')return configResolveRules({id:'SIM-CONFIG'},configSimToday());}catch(e){}return typeof CONFIG_BASE!=='undefined'?Object.assign({},CONFIG_BASE):{};}
+function configSimRules(){try{if(typeof configResolveRules==='function')return configResolveRules({id:'SIM-CONFIG'},configSimToday());}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}return typeof CONFIG_BASE!=='undefined'?Object.assign({},CONFIG_BASE):{};}
 function configSimPrefill(base){
  const rules=configSimRules()||{};
  const freq=rules.defaultPaymentFrequency==='biweekly'?'biweekly':'monthly';
@@ -466,7 +466,7 @@ function configSimFee(amount,rules,hint){
  const base=typeof roundToCents==='function'?roundToCents((Number(amount)||0)*(Number.isFinite(rate)?rate:0.05)):Math.round((Number(amount)||0)*(Number.isFinite(rate)?rate:0.05)*100)/100;
  const p=hint||{application:{openingFeeMode:(rules&&rules.openingFeeMode)||'upfront'}};
  if(typeof openingFeeTaxBreakdown==='function'){
-  try{const br=openingFeeTaxBreakdown(p,base);if(br&&br.openingFeeAmount!=null)return br;}catch(e){}
+  try{const br=openingFeeTaxBreakdown(p,base);if(br&&br.openingFeeAmount!=null)return br;}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
  }
  const ivaRate=(rules&&rules.ivaEnabled===false)?0:Number(rules&&Number.isFinite(Number(rules.ivaRate))?rules.ivaRate:0.16);
  const iva=typeof roundToCents==='function'?roundToCents(base*ivaRate):Math.round(base*ivaRate*100)/100;
@@ -606,7 +606,7 @@ function configSimOpen(base){
 function configSimClose(){
  const box=typeof document!=='undefined'?document.getElementById('cfg-sim-panel'):null;
  if(box){box.hidden=true;box.innerHTML='';}
- if(typeof closeModal==='function')try{closeModal();}catch(e){}
+ if(typeof closeModal==='function')try{closeModal();}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
  return true;
 }
 function configSimRefreshDays(){

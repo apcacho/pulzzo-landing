@@ -183,8 +183,8 @@
   if(typeof selectedPatientId!=='undefined'&&PREFIX.test(String(selectedPatientId||'')))selectedPatientId=null;
  }
  function casosRerender(){
-  try{if(typeof renderSettings==='function')renderSettings();}catch(error){}
-  try{if(typeof render==='function')render();}catch(error){}
+  try{if(typeof renderSettings==='function')renderSettings();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
+  try{if(typeof render==='function')render();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
  }
  function casosDeny(){if(typeof toast==='function')toast('Solo el administrador puede cambiar el modo pruebas.');return {ok:false,error:'Solo el administrador puede cambiar el modo pruebas.'};}
 
@@ -223,7 +223,7 @@
    const key=typeof portfolioNoteKey!=='undefined'?portfolioNoteKey:'pulzzo.backoffice.collectionNotes.v1';
    const raw=localStorage.getItem(key);
    if(raw){const list=JSON.parse(raw);if(Array.isArray(list)){const keep=list.filter(n=>!(n&&PREFIX.test(String(n.creditId||''))));notes=list.length-keep.length;if(notes)localStorage.setItem(key,JSON.stringify(keep));}}
-  }catch(error){}
+  }catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   casosClearSelection();
   return {ids:[...ids],audit:before-db.audit.length,notes};
  }
@@ -233,7 +233,7 @@
   const removed=casosRemoveAll();
   db.casosPrueba={...(db.casosPrueba||{}),deleted:true,deletedAt:new Date().toISOString()};
   addAudit('Pruebas borradas','Configuración',`Se borraron ${removed.ids.length} créditos de prueba (${removed.ids.join(', ')||'ninguno'}), sus pagos y recibos, ${removed.audit} eventos de su historial y ${removed.notes} notas de gestión. No se tocó ningún otro expediente.`,'configuracion');
-  if(typeof closeModal==='function')try{closeModal();}catch(error){}
+  if(typeof closeModal==='function')try{closeModal();}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
   casosRerender();
   if(typeof toast==='function')toast('Pruebas borradas. Puedes regenerarlas cuando quieras.');
   return {ok:true,removed};
@@ -357,7 +357,7 @@
  if(typeof persist==='function'&&!persist.carteraDatosFicticios){
   const originalPersist=persist;
   persist=function(...args){
-   try{const p=Array.isArray(db?.patients)&&db.patients.find(x=>x&&x.id==='APP-PUL-1001');if(p&&ficticioNeeded(p))ficticioWalk(db,{n:0});}catch(error){}
+   try{const p=Array.isArray(db?.patients)&&db.patients.find(x=>x&&x.id==='APP-PUL-1001');if(p&&ficticioNeeded(p))ficticioWalk(db,{n:0});}catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
    return originalPersist.apply(this,args);
   };
   persist.carteraDatosFicticios=true;

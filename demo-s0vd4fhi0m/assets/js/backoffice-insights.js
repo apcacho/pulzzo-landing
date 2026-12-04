@@ -131,9 +131,9 @@ function insightsKamRoster(){try{const s=insightsStaff();return s&&typeof s.list
 function insightsKamName(id,roster){if(!id)return 'Sin KAM asignado';const u=(roster||insightsKamRoster()).find(r=>r.id===id);return u?u.name:id;}
 function insightsCrmSnapshot(){
   if(typeof window==='undefined'||!window.PulzzoCRMStore)return null;
-  if(typeof crmOfficeReader==='function'&&(insightsCan('viewPatients')||insightsCan('viewProviders'))){try{return crmOfficeReader().snapshot();}catch(e){}}
+  if(typeof crmOfficeReader==='function'&&(insightsCan('viewPatients')||insightsCan('viewProviders'))){try{return crmOfficeReader().snapshot();}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}}
   // Perfil con solo «Consultar desempeño y metas KAM»: únicamente el KAM asignado por contacto enviado.
-  if(insightsCan('viewKamPerformance')&&typeof window.PulzzoCRMStore.createKamAttributionReader==='function'){try{const staff=insightsStaff(),reader=window.PulzzoCRMStore.createKamAttributionReader({storage:localStorage,staffSession:typeof session!=='undefined'?session:null,staffAccess:staff}),map=reader.assignments(),contacts={};for(const [id,kam] of Object.entries(map))contacts[id]={assignedKam:kam};return {contacts};}catch(e){}}
+  if(insightsCan('viewKamPerformance')&&typeof window.PulzzoCRMStore.createKamAttributionReader==='function'){try{const staff=insightsStaff(),reader=window.PulzzoCRMStore.createKamAttributionReader({storage:localStorage,staffSession:typeof session!=='undefined'?session:null,staffAccess:staff}),map=reader.assignments(),contacts={};for(const [id,kam] of Object.entries(map))contacts[id]={assignedKam:kam};return {contacts};}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}}
   return null;
 }
 function insightsKamOf(p,snapshot){
@@ -499,7 +499,7 @@ function insightsInstall(){
   if(typeof renderSummaryProfileTab==='function'){const original=renderSummaryProfileTab;renderSummaryProfileTab=function(p){const html=original.apply(this,arguments);try{return html+insightsKamCardHtml(p);}catch(e){return html;}};}
   if(typeof renderPatients==='function'){const original=renderPatients;renderPatients=function(){const result=original.apply(this,arguments);try{if(patientRequestMode!=='detail'&&insightsCan('viewPatients')&&insightsCanExport()){const head=document.querySelector('#patients .patient-request-list-head');if(head&&!head.querySelector('.insights-export'))head.insertAdjacentHTML('beforeend',insightsExportBarHtml('solicitudes','Solicitudes filtradas'));}}catch(e){console.error(e);}return result;};}
   if(typeof renderPortfolioBody==='function'){const original=renderPortfolioBody;renderPortfolioBody=function(){const result=original.apply(this,arguments);try{const tab=portfolioState.tab,target=document.getElementById('portfolioContent');if(target){const bar=!insightsCanExport()?'':tab==='credits'&&insightsCan('viewPortfolio')?insightsExportBarHtml('cartera','Cartera filtrada'):tab==='collections'&&insightsCan('viewPortfolio')&&insightsCan('manageCollections')?insightsExportBarHtml('cobranza','Cobranza filtrada'):'';if(bar&&!target.querySelector('.insights-export'))target.insertAdjacentHTML('afterbegin',bar);}}catch(e){console.error(e);}return result;};}
-  if(typeof setView==='function'){const original=setView;setView=function(){const result=original.apply(this,arguments);try{insightsRefreshChrome();}catch(e){}return result;};}
+  if(typeof setView==='function'){const original=setView;setView=function(){const result=original.apply(this,arguments);try{insightsRefreshChrome();}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}return result;};}
   const mount=()=>{insightsMountSearch();insightsRefreshChrome();};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
   window.addEventListener('pulzzo:office-ready',mount);
