@@ -66,3 +66,7 @@
 #appView>#sidebar>.nav-scroll-cue{position:absolute;left:0;right:0;height:26px;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(to bottom,rgba(6,17,38,0),rgba(6,17,38,.92));z-index:2}
 #appView>#sidebar>.nav-scroll-cue[hidden]{display:none}
 #appView>#sidebar>.nav-scroll-cue-mark,.nav-scroll-cue-mark{color:#7FE7EF;font-size:18px;line-height:1;font-weight:600;text-shadow:0 0 6px rgba(32,199,212,.8)}
+
+/* v72.5.27.3: botón «Ver toda la Configuración» arriba de la pantalla Usuarios. */
+.v72-usuarios-actions{display:flex;justify-content:flex-end;margin:0 0 12px}
+.v72-usuarios-actions .v72-usuarios-config-link{font-weight:600}

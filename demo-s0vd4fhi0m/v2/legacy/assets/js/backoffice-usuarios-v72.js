@@ -13,7 +13,22 @@
     for(var i=0;i<list.length;i++){var b=list[i],on=b.dataset.id==='users';b.classList.toggle('active',on);b.setAttribute('aria-current',on?'page':'false');}
     var t=root.document.getElementById('pageTitle'),s=root.document.getElementById('pageSub');
     if(t)t.textContent='Usuarios';
-    if(s)s.textContent='Cuentas internas, grupos y permisos. Solo Administración.';
+    if(s)s.textContent='Cuentas, grupos, permisos y directorio del personal.';
+  }
+  function ensureConfigButton(){
+    var doc=root.document;
+    if(typeof doc.querySelector!=='function'||typeof doc.createElement!=='function')return;
+    var host=doc.querySelector('#settings .v72-usuarios');
+    if(!host||host.querySelector('.v72-usuarios-config-link'))return;
+    var bar=doc.createElement('div');
+    bar.className='v72-usuarios-actions';
+    var btn=doc.createElement('button');
+    btn.type='button';
+    btn.className='btn btn-secondary v72-usuarios-config-link';
+    btn.textContent='Ver toda la Configuración';
+    btn.addEventListener('click',function(){setView('settings');});
+    bar.appendChild(btn);
+    host.insertBefore(bar,host.firstChild);
   }
   function install(){
     if(typeof navItems==='undefined'||typeof staffCanView!=='function'||typeof setView!=='function'||typeof renderSettings!=='function')return false;
@@ -43,6 +58,7 @@
         var host=root.document.getElementById('settings');
         if(host){host.innerHTML='<div class="v72-usuarios" data-usuarios-v72><div id="staffAdministration"></div></div>';}
         if(typeof renderStaffAdministration==='function')renderStaffAdministration();
+        ensureConfigButton();
         markNav();return;
       }
       return origRenderSettings.apply(this,arguments);
