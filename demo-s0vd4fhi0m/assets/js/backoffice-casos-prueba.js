@@ -92,8 +92,19 @@
  // y mismas condiciones (opción B, 6 meses, 36%). Se desplaza un mes completo (dispersión 01/12/2025,
  // reestructura 25/09/2026, primera cuota 25/10/2026) para que el pago de la primera cuota se pueda
  // registrar hoy y no quede con fecha futura. Las cifras son idénticas.
- function casoRestructure(ID,shift){
-  const source=db.patients.find(p=>p.id==='APP-PUL-1015');
+ // v72.5.29: desde v72.5.20 la demo publicada arranca vacía y APP-PUL-1015 no está en db.patients. En ese caso
+// se arma el mismo expediente que crea el arranque con datos integrados (baseState + ensureBiweeklyExtensionDemoPatient
+// + seedFinancedCommissionDemos) en una copia aparte; la demo no recibe ese expediente y no se guarda nada.
+function casosExpedienteBase(){
+  const live=db.patients.find(p=>p.id==='APP-PUL-1015');
+  if(live)return live;
+  if(typeof baseState!=='function'||typeof ensureBiweeklyExtensionDemoPatient!=='function'||typeof seedFinancedCommissionDemos!=='function')return null;
+  const saved=db;
+  try{db=baseState();ensureBiweeklyExtensionDemoPatient();seedFinancedCommissionDemos();return db.patients.find(p=>p.id==='APP-PUL-1015')||null;}
+  finally{db=saved;}
+}
+function casoRestructure(ID,shift){
+  const source=casosExpedienteBase();
   if(!source)throw Error('reestructura: no se encontró el expediente base de la demo');
   const p=JSON.parse(JSON.stringify(source));
   p.id=ID;p.application.applicationId=ID;delete p.demoBridge;delete p.patientAccountId;

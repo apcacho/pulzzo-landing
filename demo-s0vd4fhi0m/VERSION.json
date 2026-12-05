@@ -1,7 +1,7 @@
 {
-  "version": "v72.5.28.1",
+  "version": "v72.5.29",
   "previous_version": "v72.5.4",
-  "note": "v72.5.28.1 · local. Inicio › «Indicadores de cobranza» ya cuenta las promesas cumplidas (antes siempre marcaba 0) con la misma regla que Cartera › Cobranza, así que los dos números coinciden. En celular, la insignia «Caso de prueba» de las tarjetas de Cobranza se acomoda en varias líneas y la pantalla ya no se mueve de lado. No cambia montos ni créditos. Incluye v72.5.28.",
+  "note": "v72.5.29 · local. Cuatro indicadores más, de solo lectura: en Inicio, margen financiero neto (intereses y comisiones cobrados menos el costo de fondeo sobre el saldo promedio) por mes y por segmento; en Cartera › Resumen, pérdida esperada y reservas por rango de atraso (estimación interna; debe validarla el contador), primer pago no pagado a 30 días por cosecha, clínica y doctor, e IMOR ajustado (no disponible: el sistema no registra castigos). En Configuración › Cartera › Indicadores, el costo de fondeo (12% anual) y el % de reserva por rango; solo el administrador los cambia, cada cambio queda en el Historial de configuración y no tocan cuotas, tasas ni montos de los créditos. Corrección: «Regenerar pruebas» ya funciona en la liga publicada (antes fallaba con «no se encontró el expediente base de la demo»); genera exactamente los mismos casos y no toca otros expedientes. Incluye v72.5.28.1.",
   "status": "demo_local",
   "files": {
     ".gitignore": "2c62d94803eae85a53d70e6fa7d0ac64104081bc934648dfd8b0830a589eae12",
