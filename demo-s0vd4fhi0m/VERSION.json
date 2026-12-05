@@ -1,7 +1,7 @@
 {
-  "version": "v72.5.27.4",
+  "version": "v72.5.27.5",
   "previous_version": "v72.5.4",
-  "note": "v72.5.27.4 · local. En créditos Insoluto nuevos, la última cuota puede quedar hasta $0.30 abajo y nunca más de $0.05 arriba de la cuota regular; ambos montos se cambian en Configuración (solo Administrador, con historial). Los créditos existentes no cambian al centavo. Incluye v72.5.27.3.",
+  "note": "v72.5.27.5 · local. En créditos Insoluto nuevos, la última cuota puede quedar hasta $0.80 abajo (antes $0.30, por decisión de AP) y nunca más de $0.05 arriba de la cuota regular; ambos montos se cambian en Configuración (solo Administrador, con historial). Si el navegador guardó 0.30 sin cambio de un administrador, pasa a 0.80 con una versión de sistema en el historial. Los créditos existentes no cambian al centavo. Incluye v72.5.27.4.",
   "status": "demo_local",
   "files": {
     ".gitignore": "2c62d94803eae85a53d70e6fa7d0ac64104081bc934648dfd8b0830a589eae12",
