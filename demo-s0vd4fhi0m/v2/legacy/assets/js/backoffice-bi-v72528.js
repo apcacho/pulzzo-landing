@@ -168,11 +168,13 @@
     for (var i = n - 1; i >= 0; i--) { var ym = shiftMonth(m, -i); var end = monthEnd(ym); out.push({ month: ym, label: monthLabel(ym), end: end < cut ? end : cut }); }
     return out;
   }
+  /* v72.5.30: un crédito castigado al corte ya no es cartera vigente (no cuenta en IMOR ni en el rodamiento). */
+  function castigado(c, date) { return has('portfolioIsCastigado') ? !!g.portfolioIsCastigado(c, date) : false; }
   function imor(credits, cut, cache) {
     var notes = [];
     var series = monthPoints(cut, 6).map(function (pt) {
       var book = bookAt(credits, pt.end, cache); notes = notes.concat(book.notes || []);
-      var active = book.credits.filter(function (c) { return !c.settled; });
+      var active = book.credits.filter(function (c) { return !c.settled && !castigado(c, pt.end); });
       var principal = cents(active.reduce(function (s, c) { return s + num(c.outstanding, 0); }, 0));
       var vencida = active.filter(function (c) { return dpdOf(c, pt.end) >= 90; });
       var capital = cents(vencida.reduce(function (s, c) { return s + num(c.outstanding, 0); }, 0));
@@ -232,9 +234,9 @@
       var trans = spec.slice(0, -1).map(function (s, i) { return { from: s.label, to: spec[i + 1].label, base: 0, moved: 0 }; });
       var back = { base: 0, returned: 0 };
       (b0.credits || []).forEach(function (c) {
-        if (c.settled) return;
+        if (c.settled || castigado(c, startDate)) return;
         var i0 = agingIndex(dpdOf(c, startDate)), c1 = after[c.id];
-        var i1 = !c1 ? i0 : c1.settled ? -1 : agingIndex(dpdOf(c1, pt.end));
+        var i1 = !c1 ? i0 : c1.settled ? -1 : castigado(c1, pt.end) ? spec.length - 1 : agingIndex(dpdOf(c1, pt.end));
         if (i0 < spec.length - 1) { trans[i0].base++; if (i1 > i0) trans[i0].moved++; }
         if (i0 > 0) { back.base++; if (i1 <= 0) back.returned++; }
       });

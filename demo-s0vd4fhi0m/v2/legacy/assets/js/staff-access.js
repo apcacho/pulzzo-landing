@@ -30,6 +30,8 @@
     authorizeExtensions: ['Autorizar prórrogas de pago', 'portfolio'],
     manageCollections: ['Seguimiento de cobranza', 'portfolio'],
     forgiveMoratory: ['Condonar moratorios', 'portfolio'],
+    // v72.5.30: castigar un crédito con 90 días o más de atraso. Por omisión solo Admin; Admin puede darlo por persona.
+    writeOffCredit: ['Castigar crédito', 'portfolio'],
     // v71 (aprobado 27/10/2026): exportar datos. Solo lectura no exporta por defecto; Admin lo otorga por persona con vencimiento.
     exportData: ['Exportar datos (solicitudes, cartera, cobranza)', 'portfolio'],
     crmView: ['Consultar CRM', 'crm'], crmEdit: ['Editar CRM', 'crm'], crmAssign: ['Asignar CRM', 'crm'],
@@ -86,7 +88,7 @@
     function fresh() {
       const at = stamp(), users = {};
       for (const [index, [id, email, name, role]] of seeds.entries()) users[id] = { id, email, name, phone: '55000001' + String(10 + index), roles: [role], active: true, status: 'active', demoSeed: true, authentication: 'demo', sessionVersion: 1, createdAt: at, updatedAt: at };
-      return { schemaVersion: SCHEMA_VERSION, policyVersion: 5, revision: 1, users, roles: seedRoles(), sessions: {}, invitations: {}, audit: [] };
+      return { schemaVersion: SCHEMA_VERSION, policyVersion: 5, writeOffPolicy: 1, revision: 1, users, roles: seedRoles(), sessions: {}, invitations: {}, audit: [] };
     }
     function save(state) {
       try { storage.setItem(STORAGE_KEY, JSON.stringify(state)); }
@@ -157,6 +159,21 @@
         for (const user of Object.values(state.users)) if (user.roles.includes('admin') && added.admin.length || user.roles.includes('leader') && added.leader.length) invalidate(state, user);
         state.policyVersion = 5;
         state.audit.push({ id: 'migration_staff_forgive_moratory_v5', actorId: 'system_staff_policy', actorName: 'Migración demo', action: 'policy_updated', subjectId: 'leader', at: stamp(), before: { policyVersion: 4 }, after: { policyVersion: 5, added } });
+        state.revision += 1;
+        save(state);
+      }
+      // v72.5.30: permiso aparte «Castigar crédito», solo para el rol Admin.
+      // Ningún otro rol lo recibe. Las ediciones guardadas de roles se conservan.
+      // El permiso se lee en vivo; no hace falta cerrar la sesión de nadie.
+      // No sube policyVersion: otras copias de la demo en el mismo sitio (por ejemplo v2) comparten este
+      // directorio y solo aceptan hasta la versión 5; para ellas el permiso nuevo simplemente no existe.
+      if (state.writeOffPolicy !== 1) {
+        const admin = lookup(state.roles, 'admin');
+        if (!dictionary(admin) || !dictionary(admin.grants)) throw failure('DIRECTORY_INVALID', 'El directorio local no tiene una estructura de usuarios y roles válida.');
+        const added = !own(admin.grants, 'writeOffCredit');
+        if (added) admin.grants.writeOffCredit = 'all';
+        state.writeOffPolicy = 1;
+        state.audit.push({ id: 'migration_staff_write_off_credit', actorId: 'system_staff_policy', actorName: 'Migración demo', action: 'policy_updated', subjectId: 'admin', at: stamp(), before: {}, after: { added: added ? ['writeOffCredit'] : [] } });
         state.revision += 1;
         save(state);
       }
