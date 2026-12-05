@@ -1,0 +1,11 @@
+/* v72.5.29 · Margen financiero neto, pérdida esperada y reservas, primer pago no pagado, IMOR ajustado
+   y los valores para indicadores en Configuración. Usa las clases bi-* de v72.5.28; aquí solo lo nuevo.
+   Colores por variables del tema (día y noche). Peso máximo 600. Todo visible, nada colapsado. */
+.bi-card[data-bi="imor-ajustado"] .bi-kpi-value{font-size:18px;color:var(--muted,#64748B)}
+.bi2-config-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:14px 0 0}
+.bi2-config-fields .field{min-width:0}
+.bi2-config-actions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0}
+#bi2ConfigEstado{margin:10px 0 0;min-height:1.4em}
+@media (max-width:520px){
+  .bi2-config-actions .btn{width:100%}
+}
