@@ -376,7 +376,7 @@ function crmCobranzaIndicators(patients){
     const ags=((p.application||{}).carteraAgreements||[]).filter(a=>a&&a.type==='created'&&a.compromiseDate);
     ags.forEach(ag=>{
       promises+=1;
-      if(typeof carteraAgreementCovered==='function'&&carteraAgreementCovered(p,ag))kept+=1;
+      if(typeof PulzzoBI==='object'&&PulzzoBI&&typeof PulzzoBI.promiseStatus==='function'?PulzzoBI.promiseStatus(p,ag,today)==='cumplido':(typeof carteraAgreementCovered==='function'&&carteraAgreementCovered(p,ag)))kept+=1;
     });
     const kam=typeof crmKamFacts==='function'?crmKamFacts(p):{};
     const owner=kam.id||kam.label||(p.application&&(p.application.kamId||p.application.assignedKam))||'Sin KAM';

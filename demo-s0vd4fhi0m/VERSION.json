@@ -1,7 +1,7 @@
 {
-  "version": "v72.5.28",
+  "version": "v72.5.28.1",
   "previous_version": "v72.5.4",
-  "note": "v72.5.28 · local. Indicadores de solo lectura: en Inicio, rentabilidad por operación, quién paga mejor (solo análisis), embudo y colocación del mes; en Cartera › Resumen, IMOR con tendencia mensual, cosechas y movimiento entre rangos; en Cartera › Cobranza, recuperación por rango, regresos al corriente, promesas cumplidas y lista de quién cobrar primero. No cambia funciones, montos ni créditos. Incluye v72.5.27.5.",
+  "note": "v72.5.28.1 · local. Inicio › «Indicadores de cobranza» ya cuenta las promesas cumplidas (antes siempre marcaba 0) con la misma regla que Cartera › Cobranza, así que los dos números coinciden. En celular, la insignia «Caso de prueba» de las tarjetas de Cobranza se acomoda en varias líneas y la pantalla ya no se mueve de lado. No cambia montos ni créditos. Incluye v72.5.28.",
   "status": "demo_local",
   "files": {
     ".gitignore": "2c62d94803eae85a53d70e6fa7d0ac64104081bc934648dfd8b0830a589eae12",

@@ -271,15 +271,19 @@
     var paid = (Array.isArray(rec.payments) ? rec.payments : []).filter(function (p) { var d = String(p && (p.date || p.createdAt) || '').slice(0, 10); return p && p.paymentType !== 'reversal' && d >= ag.agreementDate && d <= ag.compromiseDate; }).reduce(function (s, p) { return s + num(p.amountReceived != null ? p.amountReceived : p.amount, 0); }, 0);
     return cents(paid) + 0.009 >= amount && amount > 0;
   }
+  /* Estado de una promesa: el cumplido/incumplido que alguien marcó manda; si no, cumplida si lo pagado cubre el monto; si ya pasó la fecha, incumplida; si no, vigente. Inicio › «Indicadores de cobranza» usa esta misma regla. */
+  function promiseStatus(rec, ag, cut) {
+    var events = ((rec && rec.application || {}).carteraAgreements) || [];
+    var updates = events.filter(function (e) { return e && e.type === 'status' && e.agreementId === ag.id && (e.status === 'cumplido' || e.status === 'incumplido'); });
+    var explicit = updates.length ? updates[updates.length - 1].status : '';
+    return explicit || (agreementCovered(rec || {}, ag) ? 'cumplido' : ag.compromiseDate < cut ? 'incumplido' : 'vigente');
+  }
   function promesas(credits, cut) {
     var out = { total: 0, cumplidas: 0, incumplidas: 0, vigentes: 0, montoCumplido: 0, montoIncumplido: 0, montoVigente: 0 };
     credits.forEach(function (c) {
       var rec = record(c), events = ((rec.application || {}).carteraAgreements) || [];
       events.filter(function (e) { return e && e.type === 'created' && e.compromiseDate && iso(e.agreementDate || e.createdAt) <= cut; }).forEach(function (ag) {
-        var updates = events.filter(function (e) { return e && e.type === 'status' && e.agreementId === ag.id && (e.status === 'cumplido' || e.status === 'incumplido'); });
-        var explicit = updates.length ? updates[updates.length - 1].status : '';
-        var covered = agreementCovered(rec, ag);
-        var status = explicit || (covered ? 'cumplido' : ag.compromiseDate < cut ? 'incumplido' : 'vigente');
+        var status = promiseStatus(rec, ag, cut);
         var amount = cents(num(ag.amount, 0));
         out.total++;
         if (status === 'cumplido') { out.cumplidas++; out.montoCumplido = cents(out.montoCumplido + amount); }
@@ -409,7 +413,7 @@
     return true;
   }
 
-  var api = { rentabilidad: rentabilidad, quienPaga: quienPaga, embudo: embudo, colocacion: colocacion, imor: imor, cosechas: cosechas, rollRates: rollRates, recuperacion: recuperacion, promesas: promesas, prioridad: prioridad, inicio: inicio, cartera: cartera, cobranza: cobranza, inicioHtml: inicioHtml, carteraHtml: carteraHtml, cobranzaHtml: cobranzaHtml, curpFacts: curpFacts, ageRange: ageRange, maxDpd: maxDpd, collectedOf: collectedOf, agingSpec: agingSpec, install: install, mountInicio: mountInicio, mountPortfolio: mountPortfolio };
+  var api = { rentabilidad: rentabilidad, quienPaga: quienPaga, embudo: embudo, colocacion: colocacion, imor: imor, cosechas: cosechas, rollRates: rollRates, recuperacion: recuperacion, promesas: promesas, promiseStatus: promiseStatus, prioridad: prioridad, inicio: inicio, cartera: cartera, cobranza: cobranza, inicioHtml: inicioHtml, carteraHtml: carteraHtml, cobranzaHtml: cobranzaHtml, curpFacts: curpFacts, ageRange: ageRange, maxDpd: maxDpd, collectedOf: collectedOf, agingSpec: agingSpec, install: install, mountInicio: mountInicio, mountPortfolio: mountPortfolio };
   g.PulzzoBI = api;
   if (g.document && g.document.readyState) install();
 })(typeof globalThis !== 'undefined' ? globalThis : window);
