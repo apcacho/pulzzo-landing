@@ -1,7 +1,7 @@
 {
-  "version": "v72.5.27.2",
+  "version": "v72.5.27.3",
   "previous_version": "v72.5.4",
-  "note": "v72.5.27.2 · local. Las reglas de IVA (interruptor, tasa, IVA en intereses ordinarios y IVA en moratorios) solo aplican a créditos nuevos, aunque en «Aplicar a» se elija «Créditos existentes y nuevos» o «Solo créditos seleccionados». Los créditos existentes conservan su IVA. Incluye v72.5.27.1.",
+  "note": "v72.5.27.3 · local. La pantalla «Usuarios» del menú lateral muestra el título «Usuarios», el subtítulo «Cuentas, grupos, permisos y directorio del personal.» y el botón «Ver toda la Configuración», que abre Configuración con sus seis pestañas. Configuración no cambia. Incluye v72.5.27.2.",
   "status": "demo_local",
   "files": {
     ".gitignore": "2c62d94803eae85a53d70e6fa7d0ac64104081bc934648dfd8b0830a589eae12",
