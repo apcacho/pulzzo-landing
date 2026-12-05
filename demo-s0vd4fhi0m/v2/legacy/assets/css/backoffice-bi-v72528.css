@@ -42,3 +42,7 @@ p.bi-empty{margin:0;font-size:13px}
   .bi-kpis{grid-template-columns:minmax(0,1fr)}
   .bi-table th,.bi-table td{padding:8px 10px}
 }
+
+/* v72.5.28.1: en celular la insignia «Caso de prueba» de las tarjetas de Cartera › Cobranza se acomoda en varias líneas en lugar de salirse de la pantalla. La insignia se queda igual de visible. */
+#portfolio .portfolio-mobile-card .portfolio-card-head>.cartera-who{flex:0 1 auto;min-width:0}
+#portfolio .portfolio-mobile-card .cartera-who small.portfolio-caso-prueba{max-width:100%;white-space:normal;overflow-wrap:anywhere}
