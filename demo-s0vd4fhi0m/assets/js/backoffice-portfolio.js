@@ -35,6 +35,19 @@ function portfolioCredits(){
     return {record,disbursed:true,id:record.id,code:dispersionApplicationCode(p),name:p.patient?.fullName||p.name||'Sin nombre',terms,installments,outstanding:settled?0:outstanding,settled,overdue,next};
   });
 }
+/* v72.5.30: castigo. Un crédito castigado sale de la cartera vigente desde la fecha del castigo
+   (cartera total, vencida, IMOR, reservas); sigue en cobranza. No cambia cuotas ni montos. */
+function portfolioCastigoOf(item){
+  const record=item&&item.record?item.record:item;
+  const castigo=record&&record.application&&record.application.castigo;
+  return castigo&&typeof castigo==='object'&&portfolioDate(castigo.date)?castigo:null;
+}
+function portfolioIsCastigado(item,asOf){
+  const castigo=portfolioCastigoOf(item);
+  if(!castigo)return false;
+  const cut=portfolioDate(asOf)||portfolioToday();
+  return portfolioDate(castigo.date)<=cut;
+}
 function portfolioReceiptCredits(credits=portfolioCredits()){
   const seen=new Set(credits.map(c=>c.id));
   return [...credits,...(db.patients||[]).filter(p=>!seen.has(p.id)&&(p.payments||[]).length).map(record=>{const p=JSON.parse(JSON.stringify(record));return {record,id:p.id,code:dispersionApplicationCode(p),name:p.patient?.fullName||p.name||'Sin nombre',terms:dispersionTerms(p),installments:[],outstanding:0,overdue:0,settled:dispersionIsCreditLiquidated(p),disbursed:false};})];
@@ -833,20 +846,23 @@ function portfolioDashboard(credits,asOf){
   const resolved=portfolioResolveAsOf(asOf);
   const source=Array.isArray(credits)?credits:[];
   const replay=resolved.historical?portfolioReplayBook(source,resolved.date):{credits:source,notes:[]};
-  const list=replay.credits;
+  const all=replay.credits;
   const today=resolved.date;
-  const metrics=resolved.historical?portfolioMetrics(list,portfolioReceiptCredits(list).filter(portfolioMatches),today):portfolioMetrics(list);
+  // Cartera vigente: sin los créditos castigados al corte. La cobranza (cobrado, próximos pagos, gestiones) los conserva.
+  const list=all.filter(credit=>!portfolioIsCastigado(credit,today));
+  const metrics=resolved.historical?portfolioMetrics(list,portfolioReceiptCredits(all).filter(portfolioMatches),today):portfolioMetrics(list,portfolioReceiptCredits(all).filter(portfolioMatches));
+  const flow=list.length===all.length?metrics:(resolved.historical?portfolioMetrics(all,portfolioReceiptCredits(all).filter(portfolioMatches),today):portfolioMetrics(all));
   const contractual=portfolioContractualPending(list);
   const lateShare=metrics.principal>0?Math.round(metrics.latePrincipal/metrics.principal*1000)/10:0;
-  const months=portfolioMonthSeries(list,today);
+  const months=portfolioMonthSeries(all,today);
   const vencida=portfolioVencidaResumen(list,metrics.principal,today);
   const atraso=portfolioAtrasoResumen(list,today);
   const par30=portfolioParOf(list,30,today);
   const par60=portfolioParOf(list,60,today);
-  const cobranzaMes=portfolioCobranzaMes(list,metrics.received,today);
+  const cobranzaMes=portfolioCobranzaMes(all,metrics.received,today);
   const concentration=portfolioConcentration(list,metrics.principal,today);
   const exigible=portfolioExigibleTotal(list,today);
-  return {today,historical:resolved.historical,notes:replay.notes,principal:metrics.principal,disbursed:portfolioNetDisbursed(list,resolved.historical?today:undefined),overdue:metrics.overdue,latePrincipal:metrics.latePrincipal,lateShare,received:metrics.received,upcoming:metrics.upcoming,contractual,active:metrics.active,buckets:portfolioDashboardAgingBuckets(list,today),months,clients:portfolioTopClients(list,metrics.principal),dues:portfolioUpcomingRows(list,today),collections:portfolioCollectionCounts(list,today),exigible,vencida,atraso,par30,par60,cobranzaMes,concentration};
+  return {today,historical:resolved.historical,notes:replay.notes,principal:metrics.principal,disbursed:portfolioNetDisbursed(all,resolved.historical?today:undefined),overdue:metrics.overdue,latePrincipal:metrics.latePrincipal,lateShare,received:metrics.received,upcoming:flow.upcoming,contractual,active:metrics.active,buckets:portfolioDashboardAgingBuckets(list,today),months,clients:portfolioTopClients(list,metrics.principal),dues:portfolioUpcomingRows(all,today),collections:portfolioCollectionCounts(all,today),exigible,vencida,atraso,par30,par60,cobranzaMes,concentration};
 }
 function portfolioConcentrationCard(board){
   const item=board&&board.concentration||portfolioConcentration([],0);

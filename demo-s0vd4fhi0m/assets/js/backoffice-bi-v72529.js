@@ -86,7 +86,9 @@
     if (cache) cache[date] = out;
     return out;
   }
-  function capitalOf(c) { return c && !c.settled ? cents(num(c.outstanding, 0)) : 0; }
+  /* v72.5.30: un crédito castigado a la fecha ya no tiene saldo en la cartera vigente. */
+  function castigado(c, date) { return has('portfolioIsCastigado') ? !!g.portfolioIsCastigado(c, date) : false; }
+  function capitalOf(c, date) { return c && !c.settled && !(date && castigado(c, date)) ? cents(num(c.outstanding, 0)) : 0; }
   function collectedTotal(c) { var B = bi(); if (!c || !B || !B.collectedOf) return { interest: 0, commission: 0 }; var x = B.collectedOf(c); return { interest: x.interest, commission: x.commission }; }
 
   /* ---------- 2) Margen financiero neto ----------
@@ -111,7 +113,7 @@
       (b1.credits || []).forEach(function (c1) {
         var c0 = before[c1.id] || null, got1 = collectedTotal(c1), got0 = c0 ? collectedTotal(c0) : { interest: 0, commission: 0 };
         var interest = cents(got1.interest - got0.interest), commission = cents(got1.commission - got0.commission);
-        var average = cents((capitalOf(c0) + capitalOf(c1)) / 2);
+        var average = cents((capitalOf(c0, pt.from) + capitalOf(c1, pt.to)) / 2);
         if (!(average > 0) && !interest && !commission) return;
         var funding = cents(average * rate * n / 360);
         var it = { credit: c1, month: pt.month, days: n, interest: interest, commission: commission, collected: cents(interest + commission), average: average, funding: funding, margin: cents(interest + commission - funding) };
@@ -146,7 +148,7 @@
     var spec = agingSpec(), set = settings(cut), book = bookAt(credits, cut, cache || {});
     if (spec.length !== RESERVE_KEYS.length) return { cut: cut, computable: false, rows: [], notes: ['Los rangos de atraso no coinciden con los porcentajes de reserva; no se calculó.'] };
     var rows = spec.map(function (s, i) { return { id: s.id, label: s.label, key: RESERVE_KEYS[i], rate: set[RESERVE_KEYS[i]], count: 0, capital: 0, reserve: 0 }; });
-    (book.credits || []).forEach(function (c) { if (c.settled || !(num(c.outstanding, 0) > 0)) return; var r = rows[agingIndex(dpdOf(c, cut), spec)]; r.count++; r.capital = cents(r.capital + capitalOf(c)); });
+    (book.credits || []).forEach(function (c) { if (c.settled || castigado(c, cut) || !(num(c.outstanding, 0) > 0)) return; var r = rows[agingIndex(dpdOf(c, cut), spec)]; r.count++; r.capital = cents(r.capital + capitalOf(c, cut)); });
     rows.forEach(function (r) { r.reserve = cents(r.capital * r.rate); });
     var capital = cents(rows.reduce(function (s, r) { return s + r.capital; }, 0)), reserve = cents(rows.reduce(function (s, r) { return s + r.reserve; }, 0));
     var vencida = rows[rows.length - 1].capital;
@@ -179,11 +181,39 @@
     return { cut: cut, total: fin('Total', items), waiting: waiting, unknown: unknown, cosechas: group(function (i) { return i.month; }, true), clinicas: group(function (i) { return clinicOf(i.credit); }), doctores: group(function (i) { return doctorOf(i.credit); }) };
   }
 
-  /* ---------- 5) IMOR ajustado ----------
-     (vencida 90+ + castigos de los últimos 12 meses) ÷ (cartera total + esos castigos).
-     El sistema no tiene un registro de castigos (créditos dados de baja como pérdida), así que no se calcula. */
-  function imorAjustado() {
-    return { computable: false, reason: 'El sistema todavía no registra castigos (créditos que se dan de baja como pérdida). Sin ese dato no se calcula para no inventar una cifra.' };
+  /* ---------- 5) IMOR ajustado (v72.5.30) ----------
+     Al cierre de cada mes (los últimos 6, el mes en curso hasta el corte):
+       cartera total = saldo de capital de los créditos activos no castigados (igual que el IMOR);
+       vencida 90+   = de esa cartera, el saldo de los créditos con 90 días o más de atraso;
+       castigos      = saldo de capital castigado con fecha de castigo en los 12 meses anteriores al cierre
+                       (después del mismo día del año anterior y hasta el cierre);
+       IMOR ajustado = (vencida 90+ + castigos) ÷ (cartera total + castigos).
+     Sin castigos en esos 12 meses es igual al IMOR. */
+  function yearBefore(date) { var p = String(date).split('-'); return (Number(p[0]) - 1) + '-' + p[1] + '-' + p[2]; }
+  function castigosBetween(credits, from, to) {
+    var total = 0, count = 0;
+    (credits || []).forEach(function (c) {
+      var k = has('portfolioCastigoOf') ? g.portfolioCastigoOf(c) : null; if (!k) return;
+      var d = iso(k.date); if (!d || d <= from || d > to) return;
+      count++; total += num(k.saldoCapital, 0);
+    });
+    return { count: count, capital: cents(total) };
+  }
+  function imorAjustado(credits, cut, cache) {
+    cut = iso(cut) || today(); cache = cache || {};
+    var notes = [], pts = [];
+    for (var i = 5; i >= 0; i--) { var ym = shiftMonth(cut.slice(0, 7), -i), end = monthEnd(ym); pts.push({ month: ym, label: monthLabel(ym), end: end < cut ? end : cut }); }
+    var series = pts.map(function (pt) {
+      var book = bookAt(credits || [], pt.end, cache); notes = notes.concat(book.notes || []);
+      var active = (book.credits || []).filter(function (c) { return !c.settled && !castigado(c, pt.end); });
+      var principal = cents(active.reduce(function (s, c) { return s + num(c.outstanding, 0); }, 0));
+      var vencida = cents(active.filter(function (c) { return dpdOf(c, pt.end) >= 90; }).reduce(function (s, c) { return s + num(c.outstanding, 0); }, 0));
+      var k = castigosBetween(credits, yearBefore(pt.end), pt.end);
+      var adjusted = pct(vencida + k.capital, principal + k.capital);
+      return { month: pt.month, label: pt.label, date: pt.end, principal: principal, vencida: vencida, castigos: k.capital, castigosCount: k.count, imor: principal > 0 ? Math.round(vencida / principal * 1000) / 10 : 0, index: adjusted == null ? 0 : adjusted };
+    });
+    var last = series[series.length - 1];
+    return { computable: true, cut: cut, series: series, last: last, sinCastigos: !(last && last.castigos > 0), notes: Array.from(new Set(notes)) };
   }
 
   /* ---------- presentación ---------- */
@@ -203,7 +233,20 @@
     return card('margen', 'Margen financiero neto', 'Intereses (ordinarios y moratorios) y comisiones cobrados, sin IVA, menos el costo de fondeo. Saldo promedio del mes: saldo de capital al cierre del mes anterior más saldo de capital al cierre del mes, entre 2. Costo de fondeo: saldo promedio × tasa anual de Configuración × días del mes ÷ 360. El mes en curso llega hasta hoy. Margen anual: margen entre saldo promedio, llevado a 360 días.', head + byMonth + bySeg + notesHtml(m.notes));
   }
   function imorAjustadoHtml(x) {
-    return card('imor-ajustado', 'IMOR ajustado', 'Cartera vencida 90+ más castigos de los últimos 12 meses, entre cartera total más esos castigos.', '<div class="bi-kpis">' + kpi('IMOR ajustado', 'No disponible', 'No se puede calcular') + '</div><p class="bi-note">' + esc(x.reason) + '</p>');
+    var help = 'Cartera vencida 90+ más castigos de los últimos 12 meses, entre cartera total más esos castigos.';
+    if (!x || !x.computable || !x.last) return card('imor-ajustado', 'IMOR ajustado', help, '<p class="bi-empty">No se puede calcular.</p>');
+    var l = x.last;
+    var head = '<div class="bi-kpis">' + kpi('IMOR ajustado al ' + esc(dmy(l.date)), pctText(l.index), '(' + money(l.vencida) + ' vencido 90+ + ' + money(l.castigos) + ' castigado) de ' + money(cents(l.principal + l.castigos))) + kpi('IMOR al ' + esc(dmy(l.date)), pctText(l.imor), money(l.vencida) + ' vencido 90+ de ' + money(l.principal)) + '</div>';
+    var same = x.sinCastigos ? '<p class="bi-note">Sin castigos en los últimos 12 meses: el IMOR ajustado es igual al IMOR.</p>' : '';
+    var trend = table('Tendencia mensual del IMOR ajustado', ['Mes', 'Corte', 'Cartera total', 'Vencida 90+', 'Castigos 12 meses', 'IMOR', 'IMOR ajustado'], x.series.map(function (s) { return [esc(s.label), esc(dmy(s.date)), money(s.principal), money(s.vencida), money(s.castigos), pctText(s.imor), pctText(s.index)]; }));
+    return card('imor-ajustado', 'IMOR ajustado', help, head + same + trend + notesHtml(x.notes));
+  }
+  function castigosHtml(r) {
+    var help = 'Créditos dados de baja como pérdida (90 días o más de atraso). Ya no cuentan en la cartera vigente; siguen en cobranza y lo que pagan después del castigo es recuperación.';
+    if (!r) return card('castigos', 'Castigos y recuperación', help, '<p class="bi-empty">No se puede calcular.</p>');
+    var head = '<div class="bi-kpis">' + kpi('Total castigado', money(r.capital), r.count + ' crédito' + (r.count === 1 ? '' : 's') + ' al ' + esc(dmy(r.cut))) + kpi('Recuperación de castigados', money(r.recovered), r.pct == null ? 'Sin castigos' : pctText(r.pct) + ' de lo castigado') + '</div>';
+    var rows = r.rows.map(function (x) { return [esc(x.code), esc(dmy(x.date)), String(x.dpd), money(x.capital), money(x.recovered)]; });
+    return card('castigos', 'Castigos y recuperación', help, head + table('Créditos castigados', ['Crédito', 'Fecha de castigo', 'Días de atraso', 'Saldo castigado', 'Recuperado'], rows, 'Sin créditos castigados.'));
   }
   function primerPagoHtml(p) {
     function cell(x) { return x.exposed ? pctText(x.pct) + ' <span class="bi-muted">(' + x.reached + ' de ' + x.exposed + ')</span>' : '—'; }
@@ -300,11 +343,12 @@
     var host = doc.getElementById('biCartera'); if (!host) return '';
     var credits = allCredits().filter(function (c) { return has('portfolioMatches') ? g.portfolioMatches(c) : true; });
     var cut = has('portfolioAsOf') ? g.portfolioAsOf() : today(), cache = {};
-    var a = imorAjustadoHtml(imorAjustado()), b = primerPagoHtml(primerPago(credits, cut)), c = reservasHtml(reservas(credits, cut, cache));
+    var a = imorAjustadoHtml(imorAjustado(credits, cut, cache)), k = castigosHtml(g.PulzzoCastigos && g.PulzzoCastigos.resumen ? g.PulzzoCastigos.resumen(credits, cut) : null), b = primerPagoHtml(primerPago(credits, cut)), c = reservasHtml(reservas(credits, cut, cache));
     place(host, '[data-bi="imor"]', 'imor-ajustado', a);
+    place(host, '[data-bi="imor-ajustado"]', 'castigos', k);
     place(host, '[data-bi="cosechas"]', 'primer-pago', b);
     place(host, '[data-bi="rodamiento"]', 'reservas', c);
-    return a + b + c;
+    return a + k + b + c;
   }
   function onClick(ev) {
     var t = ev && ev.target, btn = t && t.closest ? t.closest('[data-bi2-action="save-config"]') : null;
@@ -321,6 +365,6 @@
     return true;
   }
 
-  g.PulzzoBI2 = { keys: KEYS, reserveKeys: RESERVE_KEYS, settings: settings, margen: margen, reservas: reservas, primerPago: primerPago, imorAjustado: imorAjustado, margenHtml: margenHtml, reservasHtml: reservasHtml, primerPagoHtml: primerPagoHtml, imorAjustadoHtml: imorAjustadoHtml, configCard: configCard, saveSettings: saveSettings, readForm: readForm, submitForm: submitForm, mountInicio: mountInicio, mountPortfolio: mountPortfolio, install: install };
+  g.PulzzoBI2 = { keys: KEYS, reserveKeys: RESERVE_KEYS, settings: settings, margen: margen, reservas: reservas, primerPago: primerPago, imorAjustado: imorAjustado, margenHtml: margenHtml, reservasHtml: reservasHtml, primerPagoHtml: primerPagoHtml, imorAjustadoHtml: imorAjustadoHtml, castigosHtml: castigosHtml, configCard: configCard, saveSettings: saveSettings, readForm: readForm, submitForm: submitForm, mountInicio: mountInicio, mountPortfolio: mountPortfolio, install: install };
   if (g.document && g.document.readyState) install();
 })(typeof globalThis !== 'undefined' ? globalThis : window);
