@@ -1,7 +1,7 @@
 {
-  "version": "v72.5.27.5",
+  "version": "v72.5.28",
   "previous_version": "v72.5.4",
-  "note": "v72.5.27.5 · local. En créditos Insoluto nuevos, la última cuota puede quedar hasta $0.80 abajo (antes $0.30, por decisión de AP) y nunca más de $0.05 arriba de la cuota regular; ambos montos se cambian en Configuración (solo Administrador, con historial). Si el navegador guardó 0.30 sin cambio de un administrador, pasa a 0.80 con una versión de sistema en el historial. Los créditos existentes no cambian al centavo. Incluye v72.5.27.4.",
+  "note": "v72.5.28 · local. Indicadores de solo lectura: en Inicio, rentabilidad por operación, quién paga mejor (solo análisis), embudo y colocación del mes; en Cartera › Resumen, IMOR con tendencia mensual, cosechas y movimiento entre rangos; en Cartera › Cobranza, recuperación por rango, regresos al corriente, promesas cumplidas y lista de quién cobrar primero. No cambia funciones, montos ni créditos. Incluye v72.5.27.5.",
   "status": "demo_local",
   "files": {
     ".gitignore": "2c62d94803eae85a53d70e6fa7d0ac64104081bc934648dfd8b0830a589eae12",
