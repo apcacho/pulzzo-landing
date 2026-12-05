@@ -4776,9 +4776,8 @@ function dispersionPickInsolutoLevelPayment(base,tolerance,totalPeriods,lastFor)
     // Nunca más arriba que la tolerancia: el paciente no paga de más en la última cuota.
     if(diff>aboveCents)continue;
     if(-diff<=belowCents){
-      // El paciente nunca paga de más: entre las cuotas válidas gana la de menor total; si empatan, la menor.
-      const total=roundToCents((totalPeriods-1)*payment+last);
-      if(!best||total<best.total-0.004||(Math.abs(total-best.total)<=0.004&&payment<best.payment))best={payment,total};
+      // Entre las cuotas válidas gana la que deja la última más cerca de la regular; si empatan, la menor.
+      if(!best||Math.abs(diff)<best.gap||(Math.abs(diff)===best.gap&&payment<best.payment))best={payment,gap:Math.abs(diff)};
     }else if(!fallback||-diff<fallback.short||(-diff===fallback.short&&payment<fallback.payment))fallback={payment,short:-diff};
   }
   // Con cuotas parejas al centavo a veces ninguna cuota deja la última dentro de la tolerancia: se usa la que queda más cerca sin pasar arriba.

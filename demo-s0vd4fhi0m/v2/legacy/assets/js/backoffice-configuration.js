@@ -1,6 +1,6 @@
 /* Versioned demo configuration. One append-only storage envelope; never rewrites credit data. */
 const CONFIG_STORAGE_KEY='pulzzo_backoffice_configuration_v1';
-const CONFIG_BASE=Object.freeze({extension15Rate:.03,extension15Minimum:300,extension30Rate:.05,extension30Minimum:500,extensionMonthlyDays:Object.freeze([15,30]),extensionBiweeklyDays:Object.freeze([15]),prepayWaitMonths:3,defaultInterestCalculationBase:'global',interestRateType:'equivalente',defaultAnnualInsolutoRate:.5,defaultAnnualGlobalRate:.28,openingFeeRate:.05,openingFeeMode:'upfront',defaultPaymentFrequency:'monthly',ivaEnabled:true,ivaRate:.16,ivaInterestEnabled:true,ivaMoratoryEnabled:true,moratoryRateMultiplier:2,settlementWaitMonths:3,preventiveExtensionMax:3,preventiveFeeInsolutoRate:.02,preventiveFeeGlobalRate:.03,preventiveExtensionModality:'COLA_FINAL',restructureCommissionARate:.03,restructureCommissionBRate:.02,globalReduceCuotaRecalcInterest:true,globalFirstShortCuota:'dias_reales',defaultExtensionModality:'COLA_FINAL',restructureWaitMonths:3,gerenteCondonacionDesdeInicio:true,gerenteCondonacionTope:2000,gerenteCondonacionTopeIncluyeIva:true,kamPuedeCondonar:false,globalFirstLongCuota:'dias_reales',globalSettlementInterestOnOutstanding:true,insolutoLastCuotaBelow:.3,insolutoLastCuotaAbove:.05});
+const CONFIG_BASE=Object.freeze({extension15Rate:.03,extension15Minimum:300,extension30Rate:.05,extension30Minimum:500,extensionMonthlyDays:Object.freeze([15,30]),extensionBiweeklyDays:Object.freeze([15]),prepayWaitMonths:3,defaultInterestCalculationBase:'global',interestRateType:'equivalente',defaultAnnualInsolutoRate:.5,defaultAnnualGlobalRate:.28,openingFeeRate:.05,openingFeeMode:'upfront',defaultPaymentFrequency:'monthly',ivaEnabled:true,ivaRate:.16,ivaInterestEnabled:true,ivaMoratoryEnabled:true,moratoryRateMultiplier:2,settlementWaitMonths:3,preventiveExtensionMax:3,preventiveFeeInsolutoRate:.02,preventiveFeeGlobalRate:.03,preventiveExtensionModality:'COLA_FINAL',restructureCommissionARate:.03,restructureCommissionBRate:.02,globalReduceCuotaRecalcInterest:true,globalFirstShortCuota:'dias_reales',defaultExtensionModality:'COLA_FINAL',restructureWaitMonths:3,gerenteCondonacionDesdeInicio:true,gerenteCondonacionTope:2000,gerenteCondonacionTopeIncluyeIva:true,kamPuedeCondonar:false,globalFirstLongCuota:'dias_reales',globalSettlementInterestOnOutstanding:true,insolutoLastCuotaBelow:.8,insolutoLastCuotaAbove:.05});
 // v72.5.0 (PZ-038..PZ-045): créditos ya existentes o creados antes del 30/11/2026 conservan estos valores; los nuevos usan CONFIG_BASE.
 const CONFIG_PRODUCT_RULES_SINCE='2026-11-30';
 const CONFIG_LEGACY_DEFAULTS=Object.freeze({settlementWaitMonths:6,globalReduceCuotaRecalcInterest:false,globalFirstShortCuota:'periodo_completo',defaultExtensionModality:'CORTA',globalFirstLongCuota:'periodo_completo',globalSettlementInterestOnOutstanding:false,insolutoLastCuotaBelow:null,insolutoLastCuotaAbove:null});
@@ -311,7 +311,7 @@ function configEditor(rules){
   +`<label class="field" for="cfg-gerenteCondonacionTopeIncluyeIva"><span>El tope incluye moratorio e IVA</span><select id="cfg-gerenteCondonacionTopeIncluyeIva" ${dis} aria-describedby="cfg-tope-iva-help"><option value="true" ${rules.gerenteCondonacionTopeIncluyeIva!==false?'selected':''}>Sí</option><option value="false" ${rules.gerenteCondonacionTopeIncluyeIva===false?'selected':''}>No</option></select><small class="cfg-helper" id="cfg-tope-iva-help">Si es sí, el tope se compara con el total que el cliente deja de pagar (moratorio más IVA).</small></label>`
   +`<label class="field" for="cfg-kamPuedeCondonar"><span>Un KAM puede condonar</span><select id="cfg-kamPuedeCondonar" ${dis} aria-describedby="cfg-kam-condona-help"><option value="false" ${rules.kamPuedeCondonar!==true?'selected':''}>No</option><option value="true" ${rules.kamPuedeCondonar===true?'selected':''}>Sí</option></select><small class="cfg-helper" id="cfg-kam-condona-help">Por omisión un KAM nunca condona; la solicitud sube a Administración.</small></label>`
   +configField('moratoryRateMultiplier','Tasa moratoria (veces la ordinaria)',rules.moratoryRateMultiplier,!!dis,'Escribe 2 para un moratorio del doble de la tasa ordinaria. Solo créditos nuevos.')
-  +configField('insolutoLastCuotaBelow','Última cuota Insoluto: puede quedar abajo hasta (MXN)',rules.insolutoLastCuotaBelow==null?CONFIG_BASE.insolutoLastCuotaBelow:rules.insolutoLastCuotaBelow,!!dis,'La última cuota puede salir hasta este monto por debajo de la cuota regular. Por omisión $0.30. Solo créditos nuevos.')
+  +configField('insolutoLastCuotaBelow','Última cuota Insoluto: puede quedar abajo hasta (MXN)',rules.insolutoLastCuotaBelow==null?CONFIG_BASE.insolutoLastCuotaBelow:rules.insolutoLastCuotaBelow,!!dis,'La última cuota puede salir hasta este monto por debajo de la cuota regular. Por omisión $0.80. Solo créditos nuevos.')
   +configField('insolutoLastCuotaAbove','Última cuota Insoluto: puede quedar arriba hasta (MXN)',rules.insolutoLastCuotaAbove==null?CONFIG_BASE.insolutoLastCuotaAbove:rules.insolutoLastCuotaAbove,!!dis,'La última cuota nunca pasa de este monto por encima de la cuota regular. Por omisión $0.05. Solo créditos nuevos.')
  );}
  else if(configTab==='tax')fields=block('Comisión de apertura','Solo para nuevos créditos. Los importes existentes se conservan.',configField('openingFeeRate','Porcentaje de apertura (%)',rules.openingFeeRate,disabled,'Escribe 5 para una comisión de 5%. Se agrega IVA 16%.')+`<label class="field" for="cfg-openingFeeMode"><span>Forma de cobro</span><select id="cfg-openingFeeMode" ${dis} aria-describedby="cfg-opening-mode-help"><option value="upfront" ${rules.openingFeeMode==='upfront'?'selected':''}>Anticipada antes de liberar</option><option value="financed" ${rules.openingFeeMode==='financed'?'selected':''}>Financiada</option></select><small class="cfg-helper" id="cfg-opening-mode-help">La modalidad debe corresponder al contrato.</small></label>`);
@@ -694,3 +694,25 @@ if(typeof document!=='undefined'&&document.addEventListener){
  document.addEventListener('change',e=>{if(e.target&&/^offer/.test(e.target.id||''))configOfferLimitCheck();},true);
  if(typeof MutationObserver==='function'&&document.body)new MutationObserver(()=>{if(document.getElementById('offerTermMonths')&&!document.getElementById('offerLimitWarning'))configOfferLimitCheck();}).observe(document.body,{childList:true,subtree:true});
 }
+
+// v72.5.27.5 (AP, 4/12/2026: «Sí, súbelo a $0.80»): el límite de abajo de la última cuota Insoluto pasa de $0.30 a $0.80.
+// Si este navegador guardó 0.30 sin que ningún administrador lo cambiara (todas las versiones que lo traen dejan 0.30 igual que antes),
+// se agrega UNA versión de sistema al historial con 0.80. Si un administrador lo cambió, se conserva su valor. No se borra ni se edita nada.
+function configMigrateInsolutoBelow(){
+ try{
+  if(typeof localStorage==='undefined'||!localStorage.getItem(CONFIG_STORAGE_KEY))return false;
+  const key='insolutoLastCuotaBelow',state=configRead();
+  const withKey=state.versions.filter(v=>v.patch&&Object.prototype.hasOwnProperty.call(v.patch,key));
+  if(!withKey.length)return false;
+  if(!withKey.every(v=>v.patch[key]===0.3&&v.previousValues&&v.previousValues[key]===0.3&&v.actorId!=='system'))return false;
+  const effectiveDate=[today(),...withKey.map(v=>v.effectiveDate)].sort().pop();
+  const original=localStorage.getItem(CONFIG_STORAGE_KEY);
+  const version={patch:{[key]:0.8},scope:'newonly',effectiveDate,selectedIds:[],excludedIds:configCreditIds(),authorizationReference:'',authorizationConfirmed:false,affectedIds:[],beforeRules:[],previousValues:{[key]:0.3},id:'config-v'+(state.revision+1),createdAt:new Date().toISOString(),actorId:'system',createdBy:'Sistema · cambio aprobado por AP (04/12/2026): el límite de abajo de la última cuota Insoluto pasa de $0.30 a $0.80',previousVersion:'config-v'+state.revision};
+  const next={schema:1,revision:state.revision+1,versions:[...state.versions,version]};
+  configValidatePatch(version.patch);
+  if(localStorage.getItem(CONFIG_STORAGE_KEY)!==original)return false;
+  localStorage.setItem(CONFIG_STORAGE_KEY,JSON.stringify(next));
+  return localStorage.getItem(CONFIG_STORAGE_KEY)===JSON.stringify(next);
+ }catch(error){try{console.error('Pulzzo',error);}catch(_log){}return false;}
+}
+configMigrateInsolutoBelow();
