@@ -1,7 +1,7 @@
 {
-  "version": "v72.5.27.3",
+  "version": "v72.5.27.4",
   "previous_version": "v72.5.4",
-  "note": "v72.5.27.3 · local. La pantalla «Usuarios» del menú lateral muestra el título «Usuarios», el subtítulo «Cuentas, grupos, permisos y directorio del personal.» y el botón «Ver toda la Configuración», que abre Configuración con sus seis pestañas. Configuración no cambia. Incluye v72.5.27.2.",
+  "note": "v72.5.27.4 · local. En créditos Insoluto nuevos, la última cuota puede quedar hasta $0.30 abajo y nunca más de $0.05 arriba de la cuota regular; ambos montos se cambian en Configuración (solo Administrador, con historial). Los créditos existentes no cambian al centavo. Incluye v72.5.27.3.",
   "status": "demo_local",
   "files": {
     ".gitignore": "2c62d94803eae85a53d70e6fa7d0ac64104081bc934648dfd8b0830a589eae12",
