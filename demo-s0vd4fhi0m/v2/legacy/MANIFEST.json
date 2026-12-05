@@ -1,10 +1,10 @@
 {
-  "source": "pulzzo-estabilizacion 3b722d1 (v72.5.27.3)",
+  "source": "pulzzo-estabilizacion 9dc5919 (v72.5.27.4)",
   "inlineScripts": [
     {
       "name": "inline-1.js",
-      "bytes": 895491,
-      "sha256": "2d3b2e99dae9b1e0f03e6fe8b9e208e86f3bfe73bdc9816bb0cfc7dd0abd2dd6"
+      "bytes": 899339,
+      "sha256": "ece423aa368232ca10888ecb6bb3895716e9c7be9ef6d8c2046e2a7c4e42d05c"
     },
     {
       "name": "inline-2.js",

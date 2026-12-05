@@ -4719,7 +4719,70 @@ function calculateFixedPaymentOutstandingBalance(config){
     const mid=(low+high)/2;
     if(simulate(mid)>0.005)low=mid; else high=mid;
   }
-  return roundToCents(high);
+  const base=roundToCents(high);
+  // v72.5.27.4: tolerancia de la última cuota (solo créditos nuevos). Sin regla vigente se conserva la cuota de siempre.
+  const tolerance=dispersionInsolutoLastTolerance(config?.ivaCredit,startDate);
+  if(!tolerance)return base;
+  const lastFor=(payment)=>{
+    let balance=principal;
+    let previousDate=startDate;
+    for(let i=0;i<totalPeriods;i++){
+      const dueDate=dueDates[i]||dispersionNextPreferredDate(startDate,terms.preferredDay||15,i);
+      const calc=dispersionInterestForPeriod({...terms,interestCalculationBase:'outstanding_balance'},balance,dueDate,previousDate);
+      const interest=roundToCents(calc.interest);
+      const interestIva=roundToCents(interest*ivaRates[i]);
+      if(i===totalPeriods-1)return roundToCents(balance+interest+interestIva);
+      let capital=roundToCents(payment-interest-interestIva);
+      capital=Math.min(Math.max(capital,0),balance);
+      balance=roundToCents(Math.max(balance-capital,0));
+      previousDate=dueDate;
+    }
+    return 0;
+  };
+  return dispersionPickInsolutoLevelPayment(base,tolerance,totalPeriods,lastFor);
+}
+// v72.5.27.4: la última cuota Insoluto puede quedar hasta «below» abajo y nunca más de «above» arriba de la cuota regular.
+// Sin regla vigente (créditos existentes) devuelve null y se conserva el cálculo de siempre.
+function dispersionInsolutoLastTolerance(p,date){
+  try{
+    if(typeof configResolveRules==='function'){
+      const rules=typeof configValidDate==='function'&&configValidDate(date)?configResolveRules(p||null,date):configResolveRules(p||null);
+      const below=rules.insolutoLastCuotaBelow,above=rules.insolutoLastCuotaAbove;
+      if(Number.isFinite(below)&&Number.isFinite(above)&&below>=0&&above>=0)return {below,above};
+    }
+  }catch(error){try{console.error('Pulzzo',error);}catch(_log){}}
+  return null;
+}
+// Créditos existentes: se conserva la regla de siempre (la última no pasa de $0.05 arriba). Créditos nuevos: el tope de arriba es el de Configuración.
+function dispersionLastCuotaAccepted(p,regular,last){
+  const tolerance=dispersionInsolutoLastTolerance(p,p&&p.offer&&p.offer.contractedSchedule&&p.offer.contractedSchedule.startDate);
+  if(!tolerance)return !(last>regular+0.05);
+  return Math.round(roundToCents(last-regular)*100)<=Math.round(tolerance.above*100);
+}
+function dispersionLastCuotaInTolerance(regular,last,tolerance){
+  const diff=Math.round(roundToCents(last-regular)*100);
+  return diff<=Math.round(tolerance.above*100)&&-diff<=Math.round(tolerance.below*100);
+}
+function dispersionPickInsolutoLevelPayment(base,tolerance,totalPeriods,lastFor){
+  const aboveCents=Math.round(tolerance.above*100),belowCents=Math.round(tolerance.below*100);
+  const baseLast=lastFor(base);
+  if(dispersionLastCuotaInTolerance(base,baseLast,tolerance))return base;
+  let best=null,fallback=null;
+  for(let cents=-5;cents<=5;cents++){
+    const payment=roundToCents(base+cents/100);
+    if(!(payment>0))continue;
+    const last=cents?lastFor(payment):baseLast;
+    const diff=Math.round(roundToCents(last-payment)*100);
+    // Nunca más arriba que la tolerancia: el paciente no paga de más en la última cuota.
+    if(diff>aboveCents)continue;
+    if(-diff<=belowCents){
+      // El paciente nunca paga de más: entre las cuotas válidas gana la de menor total; si empatan, la menor.
+      const total=roundToCents((totalPeriods-1)*payment+last);
+      if(!best||total<best.total-0.004||(Math.abs(total-best.total)<=0.004&&payment<best.payment))best={payment,total};
+    }else if(!fallback||-diff<fallback.short||(-diff===fallback.short&&payment<fallback.payment))fallback={payment,short:-diff};
+  }
+  // Con cuotas parejas al centavo a veces ninguna cuota deja la última dentro de la tolerancia: se usa la que queda más cerca sin pasar arriba.
+  return best?best.payment:fallback?fallback.payment:base;
 }
 function dispersionApplyFixedPeriodMath(row,terms,isLastPeriod){
   const updated={...row};
@@ -6176,7 +6239,7 @@ function dispersionValidateContractedQuote(p,date){
   const error=dispersionContractedScheduleIssue(p,date);if(error)return {error};
   const candidate=JSON.parse(JSON.stringify(p));candidate.application={...candidate.application,dispersionDate:date,disbursedAt:date};candidate.contract={...candidate.contract,signedAt:p.offer.contractedSchedule.startDate};candidate.paymentSchedule=[];
   const rows=dispersionBuildSchedule(candidate),q=p.offer.contractedSchedule;
-  if(rows.length!==q.numberOfPeriods||rows.some((r,i)=>r.capital<=0||(i<rows.length-1&&Math.abs(r.payment-q.regularPayment)>0.005))||rows.at(-1).payment>q.regularPayment+0.05)return {error:'Revisión requerida: la cuota aceptada no amortiza el crédito en el calendario contratado. No se modificó cuota ni plazo.'};
+  if(rows.length!==q.numberOfPeriods||rows.some((r,i)=>r.capital<=0||(i<rows.length-1&&Math.abs(r.payment-q.regularPayment)>0.005))||!dispersionLastCuotaAccepted(p,q.regularPayment,rows.at(-1).payment))return {error:'Revisión requerida: la cuota aceptada no amortiza el crédito en el calendario contratado. No se modificó cuota ni plazo.'};
   return {rows};
 }
 
