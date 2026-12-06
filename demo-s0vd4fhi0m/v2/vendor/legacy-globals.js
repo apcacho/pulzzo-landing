@@ -5,6 +5,10 @@
  * aquí se declaran igual (mismo ámbito léxico global de los scripts clásicos) y siguen la misma sesión del personal
  * (pulzzo.staff.session.v1, staff-access) y el mismo estado guardado (pulzzo_backoffice_demo).
  * No se declaran currentView ni providerMode: esos módulos solo los leen con «typeof …==='undefined'». */
+// Etapa 6b · Solicitudes de pacientes: backoffice-insights.js se carga solo por su barra «Exportar CSV/Excel»;
+// su montaje (búsqueda global y botón «Desempeño y metas KAM» de la barra superior) no se instala aquí, porque
+// el armazón ya tiene esa barra. insightsInstall() no hace nada si esta marca está puesta.
+window.__pulzzoInsightsInstalled = true;
 let session = null;
 let db = null;
 function pzLegacyGlobalsStaff() {
