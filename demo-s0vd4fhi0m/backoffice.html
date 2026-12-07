@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8po8mIhH+W0uXLT8VcXoP9nc3zvhvCSmgIOqkK0pMO4=' 'sha256-oEUafTv6/Kfet/YLePVMb2a8ZUrbMYM1OPa7eVDIjHs=' 'sha256-vQIuWM1W8WXI+/I2NL5Uycv3Qh76myZuYdpyO9fHzDw='; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; frame-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6u539hFstB3lOU+BgKC++6ufe+wqzbFDrohWwChGza4=' 'sha256-oEUafTv6/Kfet/YLePVMb2a8ZUrbMYM1OPa7eVDIjHs=' 'sha256-vQIuWM1W8WXI+/I2NL5Uycv3Qh76myZuYdpyO9fHzDw='; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; frame-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'">
 <link rel="stylesheet" href="assets/css/flat-design-tokens.css">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -5655,7 +5655,15 @@ function renderPatientList(){
   const rows=getFilteredPatientApplications();
 
   const head=$('.patient-request-count');
-  if(head)head.textContent=`${rows.length} solicitud${rows.length===1?'':'es'}`;
+  if(head){
+    const countText=`${rows.length} solicitud${rows.length===1?'':'es'}`;
+    const btn=typeof head.querySelector==='function'?head.querySelector('#modoPruebasNuevaSolicitudBtn'):null;
+    if(btn&&btn.id==='modoPruebasNuevaSolicitudBtn'&&typeof document!=='undefined'&&typeof document.createTextNode==='function'&&typeof head.replaceChildren==='function'){
+      head.replaceChildren(document.createTextNode(countText+' '),btn);
+    }else{
+      head.textContent=countText;
+    }
+  }
 
   const pageData=patientRequestPagination(rows.length);
   const visible=rows.slice((patientRequestPage-1)*PATIENT_REQUESTS_PAGE_SIZE,patientRequestPage*PATIENT_REQUESTS_PAGE_SIZE);
@@ -13648,5 +13656,5 @@ document.addEventListener('DOMContentLoaded',()=>{
   try{session=staffAccess?.getSession()||null;if(session){$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden');initApp();}}catch(error){session=null;staffShowLoggedOut();}
 });
 </script>
-<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.30</aside></body>
+<aside aria-label="Estado de revisión" style="position:fixed;bottom:6px;right:8px;z-index:2147483647;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font:11px system-ui;pointer-events:none">v72.5.30.1</aside></body>
 </html>

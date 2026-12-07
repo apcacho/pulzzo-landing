@@ -1,7 +1,7 @@
 {
-  "version": "v72.5.30",
+  "version": "v72.5.30.1",
   "previous_version": "v72.5.4",
-  "note": "v72.5.30 · local. Castigos de crédito. Permiso nuevo «Castigar crédito», por omisión solo Admin (Admin puede darlo por persona, con vencimiento e historial, como los demás permisos). Solo se castigan créditos con 90 días o más de atraso; pide motivo obligatorio y una confirmación. Queda en el historial del expediente y en la bitácora con quién, cuándo, motivo y saldo de capital castigado; no se borra nada ni cambian cuotas, saldos ni la prelación de pagos. El crédito castigado sale de la cartera vigente (cartera total, vencida 90+, IMOR, rodamiento, reservas y saldo del margen) y sigue en cobranza; lo que pague después cuenta como recuperación de castigados. En Cartera › Resumen, el IMOR ajustado ya se calcula ((vencida 90+ + castigos de los últimos 12 meses) ÷ (cartera total + esos castigos), con tendencia de 6 meses; sin castigos es igual al IMOR) y una tarjeta nueva muestra el total castigado y la recuperación. Sin castigos, todas las cifras existentes quedan iguales. Incluye v72.5.29.",
+  "note": "v72.5.30.1 · local. En Solicitudes de pacientes, el botón «Nueva solicitud de prueba» vuelve a verse cuando el modo pruebas está prendido y hay permiso para aprobar crédito (Admin). Al actualizar el conteo de la bandeja ya no se borra el botón. No cambia reglas, montos ni otras funciones. Incluye v72.5.30.",
   "status": "demo_local",
   "files": {
     ".gitignore": "2c62d94803eae85a53d70e6fa7d0ac64104081bc934648dfd8b0830a589eae12",
