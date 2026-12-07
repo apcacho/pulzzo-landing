@@ -392,7 +392,7 @@
   'confirmCorrection','confirmInitial','confirmNote','confirmPatientReopen','confirmReject',
   'contractSaveBaseDocument','contractSaveSignedDocument',
   'crmAgendaOpen','crmAgendaSetFilter','crmAgendaSetOwner',
-  'dashboardOpenPriority','datosEjemploBorrar','datosEjemploCargar','datosEjemploConfirmBorrar',
+  'dashboardOpenPriority','datosCarteraAmpliaCargar','datosEjemploBorrar','datosEjemploCargar','datosEjemploConfirmBorrar',
   'dispersionApplyPayment','dispersionBeneficiaryRowHtml','dispersionDownloadAmortizationPdf','dispersionInvalidateSettlementQuote','dispersionManageActionApply','dispersionMarkProviderDispersed','dispersionOpenManagePaymentModal','dispersionOpenReceiptReversal','dispersionReverseReceipt','dispersionSaveBeneficiariesFromDom','dispersionSimulateEarlySettlement','dispersionSwitchDemo','dispersionToggleAmortizationDetail','dispersionUpdatePaymentTypeUI','dispersionUpdateProviderReceiptName',
   'downloadSimulatedDoc','fmtMoney','formatMxReferencePhoneInput','formatOfferMoneyInput',
   'insightsAssignKam','insightsExport','insightsFilterActivity','insightsOpenGoals','insightsOpenPerformance','insightsOpenResult','insightsSetMetricsTab','insightsSetPanelPeriod','insightsSubmitActivity','insightsSubmitGoals','insightsTogglePerformance',
