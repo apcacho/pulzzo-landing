@@ -1,10 +1,10 @@
 {
-  "source": "pulzzo-estabilizacion v72.5.31 (rama pip/v72531-cartera-prueba-amplia)",
+  "source": "pulzzo-v2 v72.5.32 (v72.5.31 + botón Nueva solicitud de prueba en la copia)",
   "inlineScripts": [
     {
       "name": "inline-1.js",
-      "bytes": 899279,
-      "sha256": "f29a3c988847f96d2e5cb4fc55c5e83fd9dcdf3be1bc24a68083aa90ad2930ee"
+      "bytes": 901807,
+      "sha256": "eaee77f6116cb41de5394f8180a0befbab9f7bec2acdb143ae8856c02846cdae"
     },
     {
       "name": "inline-2.js",

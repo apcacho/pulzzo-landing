@@ -1585,7 +1585,15 @@ function renderPatientList(){
   const rows=getFilteredPatientApplications();
 
   const head=$('.patient-request-count');
-  if(head)head.textContent=`${rows.length} solicitud${rows.length===1?'':'es'}`;
+  if(head){
+    const countText=`${rows.length} solicitud${rows.length===1?'':'es'}`;
+    const btn=typeof head.querySelector==='function'?head.querySelector('#modoPruebasNuevaSolicitudBtn'):null;
+    if(btn&&btn.id==='modoPruebasNuevaSolicitudBtn'&&typeof document!=='undefined'&&typeof document.createTextNode==='function'&&typeof head.replaceChildren==='function'){
+      head.replaceChildren(document.createTextNode(countText+' '),btn);
+    }else{
+      head.textContent=countText;
+    }
+  }
 
   const pageData=patientRequestPagination(rows.length);
   const visible=rows.slice((patientRequestPage-1)*PATIENT_REQUESTS_PAGE_SIZE,patientRequestPage*PATIENT_REQUESTS_PAGE_SIZE);
