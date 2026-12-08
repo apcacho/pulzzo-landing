@@ -359,10 +359,17 @@
   }
   return {kind:'value',value:undefined};
  };
+ const LEXICAL_ASSIGN={
+  dispersionTableView:function(v){ try{ dispersionTableView=v; }catch(e){ globalThis.dispersionTableView=v; } },
+  dispersionExpandedRows:function(v){ try{ dispersionExpandedRows=v; }catch(e){ globalThis.dispersionExpandedRows=v; } }
+ };
  Parser.prototype.assign=function(left,value){
   if(left.kind==='id'){
    if(this.locals && Object.prototype.hasOwnProperty.call(this.locals,left.name)){this.locals[left.name]=value; return;}
-   (this.scope||globalThis)[left.name]=value; return;
+   const target=this.scope||globalThis;
+   // Variables `let` de nivel superior (no son propiedades de window): se asignan por nombre.
+   if(target===globalThis && LEXICAL_ASSIGN[left.name]){ LEXICAL_ASSIGN[left.name](value); return; }
+   target[left.name]=value; return;
   }
   if(left.kind==='member'){
    const base=this.resolve(left.base).value;

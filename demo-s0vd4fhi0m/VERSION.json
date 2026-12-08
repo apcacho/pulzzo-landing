@@ -1,7 +1,7 @@
 {
-  "version": "v72.5.30.1",
+  "version": "v72.5.30.2",
   "previous_version": "v72.5.4",
-  "note": "v72.5.30.1 · local. En Solicitudes de pacientes, el botón «Nueva solicitud de prueba» vuelve a verse cuando el modo pruebas está prendido y hay permiso para aprobar crédito (Admin). Al actualizar el conteo de la bandeja ya no se borra el botón. No cambia reglas, montos ni otras funciones. Incluye v72.5.30.",
+  "note": "v72.5.30.2 · local. Los cinco filtros de la tabla de amortización (Todos, Pagos iniciales, Próximos 6, Pendientes, Vencidos) vuelven a filtrar al hacer clic. Los nombres de ejemplo del reporte de buró y del estimador ya no llevan «Prueba». No cambia reglas, montos ni otras funciones. Incluye v72.5.30.1.",
   "status": "demo_local",
   "files": {
     ".gitignore": "2c62d94803eae85a53d70e6fa7d0ac64104081bc934648dfd8b0830a589eae12",
