@@ -1,0 +1,81 @@
+/* Pulzzo · documentos generados (simulación, tabla de amortización, recibos).
+   Una sola familia (Inter), pesos 400 a 600, cifras tabulares. Sirve para pantalla, Carta y A4. */
+:root { color-scheme: light; }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body.pz-doc {
+  margin: 0; background: #EEF2F7; color: #07142F;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 13px; line-height: 1.45; font-weight: 400; font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.pz-doc button, .pz-doc table, .pz-doc th, .pz-doc td, .pz-doc dt, .pz-doc dd, .pz-doc p, .pz-doc h1, .pz-doc h2 { font-family: inherit; }
+
+/* Barra superior (solo pantalla) */
+.pz-toolbar { position: sticky; top: 0; z-index: 5; display: flex; justify-content: flex-end; gap: 10px; max-width: 1100px; margin: 0 auto; padding: 14px 16px 0; }
+.pz-btn {
+  appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 40px; padding: 0 20px; border: 1px solid #07142F; border-radius: 10px; background: #07142F; color: #FFFFFF;
+  font-size: 13px; font-weight: 600; line-height: 1; cursor: pointer; box-shadow: 0 4px 14px rgba(7, 20, 47, .18);
+}
+.pz-btn:hover { background: #0B1E3D; }
+.pz-btn:focus-visible { outline: 3px solid #20C7D4; outline-offset: 2px; }
+
+/* Hoja */
+.pz-sheet { max-width: 1100px; margin: 14px auto 32px; padding: 28px 32px 32px; background: #FFFFFF; border: 1px solid #D7E1EE; border-radius: 14px; box-shadow: 0 8px 28px rgba(7, 20, 47, .08); }
+.pz-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-bottom: 18px; margin-bottom: 20px; border-bottom: 1px solid #E8EEF6; }
+.pz-brand { display: flex; align-items: center; gap: 10px; }
+.pz-logo { display: block; width: 36px; height: 36px; padding: 4px; border-radius: 9px; background: #07142F; object-fit: contain; flex: 0 0 auto; }
+.pz-word { font-size: 24px; font-weight: 600; line-height: 1; letter-spacing: -.045em; color: #07142F; }
+.pz-stamp { margin: 0; font-size: 12px; font-weight: 500; color: #64748B; text-align: right; overflow-wrap: anywhere; }
+.pz-title { margin: 0 0 4px; font-size: 22px; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; }
+.pz-lead { margin: 0; font-size: 12px; color: #64748B; }
+.pz-legend { display: inline-flex; align-items: center; margin: 14px 0 0; padding: 7px 14px; border: 1px solid #20C7D4; border-radius: 999px; background: #E8FAFB; color: #07142F; font-size: 13px; font-weight: 600; line-height: 1.2; }
+
+/* Datos del documento */
+.pz-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 20px 0; padding: 0; }
+.pz-meta > div { min-width: 0; padding: 9px 12px; border: 1px solid #E8EEF6; border-radius: 10px; background: #FAFBFD; }
+.pz-meta dt { margin: 0 0 3px; font-size: 10.5px; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; color: #64748B; }
+.pz-meta dd { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+
+.pz-heading { margin: 22px 0 10px; font-size: 15px; font-weight: 600; }
+
+/* Tablas */
+.pz-tablewrap { overflow-x: auto; border: 1px solid #E8EEF6; border-radius: 10px; }
+.pz-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.pz-table th, .pz-table td { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid #EEF2F7; }
+.pz-table thead th { vertical-align: bottom; background: #F4F7FB; border-bottom: 1px solid #D7E1EE; font-size: 10.5px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: #475569; }
+.pz-table tbody tr:nth-child(even) td { background: #FAFBFD; }
+.pz-table .num { text-align: right; white-space: nowrap; }
+.pz-table thead th.num { white-space: normal; }
+.pz-table tfoot th, .pz-table tfoot td { background: #F4F7FB; border-top: 2px solid #CBD5E1; border-bottom: 0; font-weight: 600; }
+.pz-table--wide { font-size: 11.5px; }
+.pz-table--wide th, .pz-table--wide td { padding: 7px 8px; }
+.pz-table--list td:first-child { width: 62%; }
+.pz-note { margin: 14px 0 0; padding: 10px 14px; border-left: 3px solid #20C7D4; border-radius: 0 10px 10px 0; background: #F4F7FB; font-size: 12px; overflow-wrap: anywhere; }
+.pz-summary { margin: 14px 0 0; }
+
+/* Impresión y PDF: Carta y A4, sin cortar columnas ni filas */
+@page { size: auto; margin: 12mm 10mm; }
+@media print {
+  body.pz-doc { background: #FFFFFF; font-size: 11px; }
+  .pz-toolbar { display: none !important; }
+  .pz-sheet { max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .pz-top { margin-bottom: 14px; padding-bottom: 12px; }
+  .pz-title { font-size: 18px; }
+  .pz-meta { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 14px 0; }
+  .pz-meta > div { padding: 6px 9px; break-inside: avoid; page-break-inside: avoid; }
+  .pz-meta dd { font-size: 11.5px; }
+  .pz-tablewrap { overflow: visible; border: 0; }
+  .pz-table { font-size: 9.5px; }
+  .pz-table th, .pz-table td { padding: 5px 4px; }
+  .pz-table thead { display: table-header-group; }
+  .pz-table tfoot { display: table-row-group; }
+  .pz-table tr, .pz-note, .pz-legend { break-inside: avoid; page-break-inside: avoid; }
+  .pz-table thead th { font-size: 8px; letter-spacing: 0; }
+  .pz-table--wide { font-size: 9.5px; }
+  .pz-table--wide th, .pz-table--wide td { padding: 5px 3px; }
+  .pz-table--wide thead th { font-size: 7.5px; }
+  .pz-table--list { font-size: 11px; }
+  .pz-table--list th, .pz-table--list td { padding: 6px 6px; }
+}

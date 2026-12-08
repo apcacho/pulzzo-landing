@@ -10,6 +10,9 @@
  const LOTE='lote-cartera-amplia-v72531';
  const NOTE_KEY='pulzzo.backoffice.collectionNotes.v1';
  const VERSION='v72.5.31';
+ // Dominio de los correos inventados (TLD reservado .example: nunca entrega). Cambiarlo aquí basta.
+ const EMAIL_DOMAIN='pulzzo.example';
+ const OLD_EMAIL_DOMAIN='example.test';
 
  function isAdmin(){return typeof can==='function'&&can('settings');}
  function deny(){if(typeof toast==='function')toast('Solo el administrador puede cargar datos de ejemplo.');return {ok:false,error:'Solo el administrador puede cargar datos de ejemplo.'};}
@@ -122,7 +125,7 @@
    const ci=(i*3)%CIUDADES.length,c=CIUDADES[ci],ids=curp(i,female,r);
    out.push({n:i+1,id:patientId(i+1),kind:k.kind,dpd:k.dpd,name:first+' '+a1+' '+a2,female,procedure,amount,term,
     base:i%5<3?'global':'outstanding_balance',frequency:biweekly?'biweekly':'monthly',city:c,curp:ids.curp,rfc:ids.rfc,
-    phone:c.lada+' 0000 '+String(2001+i),email:slug(first+' '+a1)+'.'+(i+1)+'@example.test',
+    phone:c.lada+' 0000 '+String(2001+i),email:slug(first+' '+a1)+'.'+(i+1)+'@'+EMAIL_DOMAIN,
     income:Math.max(18000,Math.round((amount*0.6+14000+r()*30000)/500)*500),
     incomeType:['Nómina','Negocio propio','Honorarios'][i%3],housing:['Propia','Rentada','Familiar'][(i+1)%3],
     colonia:COLONIAS[(i*7)%COLONIAS.length],street:100+((i*53)%890),seed:i});
@@ -136,7 +139,7 @@
   const lic='00'+String(40000+spec.n*137).slice(-5);
   return {
    id:providerId(spec.n),status:'aprobado',[FLAG]:true,demoSeed:true,loteEjemplo:LOTE,assignedKam:kam.id,
-   profile:{name:spec.name,prefix:spec.prefix,accountType:spec.type,establishmentType:spec.est,state:city.state,city:city.city,email:'contacto.'+slug(spec.name).slice(0,28)+'@example.test'},
+   profile:{name:spec.name,prefix:spec.prefix,accountType:spec.type,establishmentType:spec.est,state:city.state,city:city.city,email:'contacto.'+slug(spec.name).slice(0,28)+'@'+EMAIL_DOMAIN},
    files:[],fiscal:{rfc:'XEXX0101010'+String(20+spec.n),banco:['BBVA','Banorte','Santander','HSBC'][spec.n%4],clabe:'0000000000000000'+String(10+spec.n),titular:spec.name},
    contact:{registered:phone,officePhone:phone,officeWhats:phone,visible:true},
    links:{website:'https://'+slug(spec.name).slice(0,30)+'.example.test',instagram:'@'+sl.replace(/\./g,'_'),facebook:sl,doctoralia:'doctoralia/'+sl,linkedin:'linkedin/'+sl,other:'linktr.ee/'+sl},
@@ -252,9 +255,31 @@
    {action:'Oferta aceptada',at:addDays(disp,-3)+'T12:00:00.000Z',comment:'El cliente aceptó la oferta.',user:u},
    {action:'Solicitud creada',at:ab+'T12:00:00.000Z',comment:'Solicitud recibida.',user:u}
   ];
+  registerOpeningFeeCollected(p,disp);
   return p;
  }
- // Llamadas, promesa y nota de cobranza para los créditos con atraso (mismas estructuras que Cartera).
+ // Aprobado por AP (7 dic 2026): solo en la cartera ampliada de prueba, la comisión de apertura por adelantado se registra
+ // como cobrada en la fecha de dispersión, con el mismo movimiento que «Comisión por apertura upfront» (base e IVA separados).
+ // No toca otros créditos ni cuotas.
+ function registerOpeningFeeCollected(p,disp){
+  const a=p.application||(p.application={});
+  const terms=typeof dispersionTerms==='function'?dispersionTerms(p):a;
+  if((terms.openingFeeMode||a.openingFeeMode||'upfront')!=='upfront')return false;
+  const fee=roundToCents(dispersionNumber(terms.openingFeeAmount,dispersionNumber(a.openingFeeAmount,0)));
+  if(!(fee>0)||!disp)return false;
+  if(!Array.isArray(p.payments))p.payments=[];
+  if(p.payments.some(m=>m&&['opening_fee_upfront','commission_upfront'].includes(String(m.paymentType||m.type||m.target||''))))return false;
+  const iva=roundToCents(dispersionNumber(terms.openingFeeIvaAmount,dispersionNumber(a.openingFeeIvaAmount,0)));
+  const base=roundToCents(fee-iva);
+  const u=actorEmail()||'admin';
+  p.payments.push({receiptId:'REC-APERTURA-'+p.id,paymentType:'commission_upfront',type:'commission_upfront',target:'commission_upfront',date:disp,effectiveDate:disp,
+   amount:fee,amountReceived:fee,totalApplied:fee,unappliedAmount:0,method:'SPEI',reference:'COM-'+p.id.slice(-4)+'-'+String(disp).replace(/-/g,''),
+   movementLabel:'Comisión por apertura upfront',movementCopy:'Comisión pagada '+(typeof fmtMoney==='function'?fmtMoney(fee):('$'+Number(fee).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2}))),actor:u,carteraFase1:true,createdAt:disp+'T12:00:00.000Z',
+   allocations:[{concept:'commission_upfront',amount:base},...(iva>0?[{concept:'commission_upfront_iva',amount:iva}]:[])]});
+  a.openingFeeUpfrontPaid=true;a.openingFeeUpfrontPaidAmount=fee;
+  if(p.offer){p.offer.openingFeeUpfrontPaid=true;p.offer.openingFeeUpfrontPaidAmount=fee;}
+  return true;
+ }
  function gestion(p,spec,kam){
   const t=today(),rows=dispersionBuildSchedule(p),open=rows.find(r=>dispersionNumber(r.pendingAmount,0)>0)||{},createdAt=new Date().toISOString(),a=p.application;
   const calls=spec.dpd<15?1:spec.dpd<46?2:3,mail=kam.id+'@pulzzo.mx';
@@ -298,7 +323,7 @@
    const a1=APELLIDOS[(j*13+9)%APELLIDOS.length];let a2=APELLIDOS[(j*17+4)%APELLIDOS.length];if(a2===a1)a2=APELLIDOS[(j*17+5)%APELLIDOS.length];
    const c=CIUDADES[(j*7+2)%CIUDADES.length],proc=procNames[(j*5+1)%procNames.length],esp=PROCS[proc].esp;
    const name=type==='doctor'?(female?'Dra. ':'Dr. ')+first+' '+a1+' '+a2:first+' '+a1+' '+a2;
-   out.push({j,type,stage,name,email:slug(first+' '+a1)+'.'+(200+j)+'@example.test',phone:c.lada+' 0000 '+String(4001+j),
+   out.push({j,type,stage,name,email:slug(first+' '+a1)+'.'+(200+j)+'@'+EMAIL_DOMAIN,phone:c.lada+' 0000 '+String(4001+j),
     source:CRM_FUENTES[j%CRM_FUENTES.length],
     notes:type==='doctor'?'Consultorio de '+esp.toLowerCase()+' en '+c.city+'. Quiere ofrecer pagos en cuotas a sus pacientes.':'Pregunta por '+proc.toLowerCase()+' en '+c.city+'. Quiere conocer cómo funcionan los pagos en cuotas.'});
   }});
@@ -330,7 +355,7 @@
   const reason={no_response:'No contestó después de tres intentos.',not_interested:'Decidió posponer el tratamiento.'};
   let added=0;
   crmPlan().forEach(sp=>{
-   if(have.has(sp.email))return;
+   if(have.has(sp.email)||have.has(sp.email.replace('@'+EMAIL_DOMAIN,'@'+OLD_EMAIL_DOMAIN)))return;
    const kam=roster[sp.j%roster.length];
    const c=must(store.createContact({type:sp.type,name:sp.name,email:sp.email,phone:sp.phone,originalSource:sp.source,assignedKam:kam.id,notes:sp.notes},rev()));
    created.push(c.id);added++;
@@ -396,8 +421,12 @@
    if(typeof toast==='function')toast('No se pudo cargar la cartera de ejemplo. No se cambió nada.');
    return {ok:false,error:String(error&&error.message||error)};
   }
+  // Cartera ampliada cargada antes de este cambio: se le registra la comisión de apertura cobrada (solo a sus créditos dispersados, una sola vez).
+  let aperturas=0;
+  (db.patients||[]).forEach(p=>{if(inLote(p)&&!addedPatients.includes(p)){const a=p.application||{};const disp=a.dispersionDate||(a.disbursedAt&&String(a.disbursedAt).slice(0,10));if(disp&&registerOpeningFeeCollected(p,disp))aperturas++;}});
+  if(aperturas>0){if(typeof persist==='function')persist();}
   if(!addedPatients.length&&!addedProviders.length&&!prospectos){
-   if(typeof toast==='function')toast('La cartera de ejemplo ya está cargada.');
+   if(typeof toast==='function')toast(aperturas>0?`La cartera de ejemplo ya estaba cargada. Se registró la comisión de apertura cobrada en ${aperturas} créditos.`:'La cartera de ejemplo ya está cargada.');
    return {ok:true,added:0,unchanged:true};
   }
   if(typeof addAudit==='function')addAudit('Cartera de ejemplo cargada','Configuración',`Se agregaron ${addedPatients.length} clientes, ${addedProviders.length} doctores o clínicas y ${prospectos} prospectos de CRM de ejemplo.`,'configuracion');

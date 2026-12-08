@@ -673,11 +673,29 @@ function configSimShow(){
  if(!result.ok&&typeof toast==='function')toast(result.error);
  return result;
 }
+function configSimDocCells(result){
+ const rows=result.rows||[];
+ const body=rows.map((row,i)=>{
+  const fecha=row.currentDueDate||row.dueDate||'';
+  const fechaTxt=typeof formatMaybeDate==='function'?formatMaybeDate(fecha):fecha;
+  return [String(i+1),String(fechaTxt),configSimMoney(row.totalPayment||row.payment||0),configSimMoney(row.capital||0),configSimMoney(row.interest||0),configSimMoney(row.interestIva||0),configSimMoney(row.commission||0),configSimMoney(row.balanceEnd||0)];
+ });
+ const t=result.totals||{};
+ const foot=[configSimMoney(t.cuota||0),configSimMoney(t.capital||0),configSimMoney(t.interest||0),configSimMoney(t.iva||0),configSimMoney(t.commission||0)];
+ return {body,foot};
+}
 function configSimPdfHtml(result){
- const E=typeof configEscape==='function'?configEscape:s=>String(s??'');
- const table=configSimTableHtml(result);
- const logo=(typeof location!=='undefined'&&location.href)?new URL('assets/images/logo-pulzzo.png',location.href).href:'assets/images/logo-pulzzo.png';
- return `<!doctype html><html lang="es"><head><meta charset="UTF-8"><title>Simulación de tabla de amortización</title><style>body{font-family:Arial,sans-serif;color:#07142F;margin:24px;font-weight:400;}h1{font-size:20px;font-weight:600;margin:8px 0 4px;}img{height:36px;}p{margin:0 0 8px;font-size:12px;}.cfg-sim-legend{font-weight:600;margin:12px 0;}table{width:100%;border-collapse:collapse;font-size:10px;}th,td{border-bottom:1px solid #E8EEF6;padding:6px 5px;text-align:right;}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left;}th,tfoot th,tfoot td{font-weight:600;}@media print{body{margin:12mm;}button{display:none;}thead{display:table-header-group;}}</style></head><body><img src="${E(logo)}" alt="PULZZO"><h1>Tabla de amortización</h1><p class="cfg-sim-legend">Simulación, no es oferta</p>${table}<script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script></body></html>`;
+ const cells=configSimDocCells(result);
+ const baseLabel=result.base==='outstanding_balance'?'Saldos insolutos':'Global';
+ const freqLabel=(configSimFrequencies().find(f=>f.id===result.frequency)||{}).label||result.frequency;
+ const cols=[{label:'#'},{label:'Fecha'},{label:'Cuota',num:true},{label:'Capital',num:true},{label:'Interés',num:true},{label:'IVA',num:true},{label:'Comisión',num:true},{label:'Saldo',num:true}];
+ const table={cols,rows:cells.body,wide:true};
+ if(cells.body.length)table.foot=[{text:'Totales',head:true,span:2},...cells.foot.map(text=>({text,num:true})),{text:''}];
+ const blocks=[{table}];
+ if(!cells.body.length)blocks.push({note:'Sin cuotas.'});
+ return PulzzoDoc.build({kind:'simulacion',tabTitle:'Simulación de tabla de amortización · Pulzzo',title:'Tabla de amortización',legend:'Simulación, no es oferta',printLabel:'Descargar PDF',
+  meta:[['Tipo de amortización',baseLabel],['Monto',configSimMoney(result.amount)],['Plazo',result.termMonths+' meses'],['Tasa anual',(result.annualRate*100).toFixed(2).replace(/\.00$/,'')+'%'],['Frecuencia',freqLabel],['Comisión de apertura',configSimMoney(result.fee)]],
+  blocks},'window');
 }
 function configSimDownloadPdf(){
  if(!configSimCanOpen())return false;

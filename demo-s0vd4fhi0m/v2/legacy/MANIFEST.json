@@ -1,10 +1,10 @@
 {
-  "source": "pulzzo-v2 v72.5.32 (v72.5.31 + botón Nueva solicitud de prueba en la copia)",
+  "source": "pulzzo-v2 v72.5.34 (v72.5.33 + ajuste visual del backoffice v2 y correos de ejemplo @pulzzo.example)",
   "inlineScripts": [
     {
       "name": "inline-1.js",
-      "bytes": 901807,
-      "sha256": "eaee77f6116cb41de5394f8180a0befbab9f7bec2acdb143ae8856c02846cdae"
+      "bytes": 900091,
+      "sha256": "1d33c1667c0aef4850d40f1f68b476482b93f31d59f74c61e62aabac3454f45e"
     },
     {
       "name": "inline-2.js",

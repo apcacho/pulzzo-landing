@@ -147,6 +147,8 @@ function crmActivityFormFields(p){
 /* ---------- agenda de seguimiento ---------- */
 let crmAgendaFilter='proximas';
 let crmAgendaOwner='all';
+let crmAgendaShowAll=false;
+const CRM_AGENDA_PAGE=10;
 function crmAgendaSources(){
   const items=[],today=crmToday(),patients=typeof db!=='undefined'&&db&&Array.isArray(db.patients)?db.patients:[];
   const notes=(typeof portfolioReadNotes==='function'?portfolioReadNotes().notes:[])||[];
@@ -175,6 +177,31 @@ function crmAgendaSources(){
   });
   return items.map(it=>Object.assign(it,{overdue:it.date&&it.date<today,upcoming:it.date&&it.date>=today})).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.client.localeCompare(b.client,'es'));
 }
+// Responsable: el valor guardado puede ser un id de usuario (kam_ana), un correo (ana.kam@pulzzo.mx), un correo armado con el id
+// (kam_ana@pulzzo.mx) o el actor interno del CRM (bo_admin). Se muestra el nombre de la persona cuando se reconoce; si no, el valor.
+function crmStaffDirectory(){
+  const out=[];
+  try{
+    const s=(typeof staffAccess!=='undefined'&&staffAccess)||(typeof window!=='undefined'&&window.PulzzoStaffAccess)||null;
+    const add=u=>{if(u&&u.id&&!out.some(x=>x.id===String(u.id)))out.push({id:String(u.id),name:String(u.name||''),email:String(u.email||''),roles:Array.isArray(u.roles)?u.roles:[]});};
+    if(s&&typeof s.listUsers==='function'&&crmCan('users')){try{(s.listUsers(crmSession())||[]).forEach(add);}catch(_){}}
+    if(s&&typeof s.listDemoUsers==='function')(s.listDemoUsers()||[]).forEach(add);
+    if(s&&typeof s.listKamRoster==='function')(s.listKamRoster()||[]).forEach(u=>{if(u&&u.id&&!out.some(x=>x.id===String(u.id)))out.push({id:String(u.id),name:String(u.name||''),email:'',roles:Array.isArray(u.roles)?u.roles:['kam']});});
+  }catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
+  return out;
+}
+function crmOwnerPerson(owner,dir){
+  const o=String(owner||'').trim();
+  if(!o)return null;
+  dir=dir||crmStaffDirectory();
+  const low=o.toLowerCase();
+  let hit=dir.find(u=>u.id===o)||dir.find(u=>u.email&&u.email.toLowerCase()===low);
+  if(!hit&&low.includes('@'))hit=dir.find(u=>u.id.toLowerCase()===low.split('@')[0]);
+  if(!hit&&/^bo_/.test(low)){const role=low.slice(3);hit=dir.find(u=>u.id.toLowerCase()===role)||dir.find(u=>u.roles.includes(role)&&u.id.toLowerCase().startsWith(role));}
+  return hit&&hit.name?hit:null;
+}
+function crmOwnerKey(owner,dir){const u=crmOwnerPerson(owner,dir);return u?'user:'+u.id:String(owner||'').trim();}
+function crmOwnerLabel(owner,dir){const u=crmOwnerPerson(owner,dir);return u?u.name:crmDisplayUser(owner);}
 function crmAgendaItems(filter,owner){
   filter=filter||crmAgendaFilter;owner=owner==null?crmAgendaOwner:owner;
   let rows=crmAgendaSources();
@@ -184,13 +211,13 @@ function crmAgendaItems(filter,owner){
   }
   if(filter==='vencidas')rows=rows.filter(it=>it.overdue);
   else if(filter==='proximas')rows=rows.filter(it=>it.upcoming);
-  if(owner&&owner!=='all')rows=rows.filter(it=>crmOwnerMatches(it.owner,owner,owner));
+  if(owner&&owner!=='all'){const dir=crmStaffDirectory();rows=rows.filter(it=>crmOwnerMatches(it.owner,owner,owner)||crmOwnerKey(it.owner,dir)===owner);}
   return rows;
 }
 function crmAgendaOwners(items){
-  const map=new Map();
-  (items||crmAgendaSources()).forEach(it=>{if(it.owner)map.set(it.owner,it.owner);});
-  return [...map.keys()].sort((a,b)=>a.localeCompare(b,'es'));
+  const map=new Map(),dir=crmStaffDirectory();
+  (items||crmAgendaSources()).forEach(it=>{if(it.owner){const k=crmOwnerKey(it.owner,dir);if(!map.has(k))map.set(k,crmOwnerLabel(it.owner,dir));}});
+  return [...map.entries()].map(([key,label])=>({key,label})).sort((a,b)=>a.label.localeCompare(b.label,'es'));
 }
 function crmAgendaHtml(){
   if(!(crmCan('notes')||crmCan('manageCollections')||crmCan('crmView')||crmCan('viewPortfolio')))return '';
@@ -199,19 +226,26 @@ function crmAgendaHtml(){
   const owners=crmAgendaOwners(scoped);
   const filters=[['proximas','Próximas'],['vencidas','Vencidas'],['todas','Todas']];
   const empty=rows.length?'':`<div class="pz-empty crm-agenda-empty" role="status">${crmAgendaFilter==='vencidas'?'No hay acciones vencidas.':crmAgendaFilter==='proximas'?'No hay acciones próximas.':'No hay acciones de seguimiento.'}</div>`;
-  const body=rows.map(it=>`<tr class="${it.overdue?'is-overdue':''}"><td>${crmEsc(crmDMY(it.date)||'Sin fecha')}</td><td>${crmEsc(it.client)}</td><td>${crmEsc(it.title)}${it.text?`<small>${crmEsc(it.text)}</small>`:''}</td><td class="insights-num">${it.amount?crmMoney(it.amount):'—'}</td><td>${crmEsc(crmDisplayUser(it.owner)||'Sin responsable')}</td><td>${it.overdue?'Vencida':'Pendiente'}</td><td>${it.patientId?`<button type="button" class="btn btn-sm btn-secondary" onclick="crmAgendaOpen('${crmEsc(it.patientId)}')">Abrir expediente</button>`:'—'}</td></tr>`).join('');
+  const dir=crmStaffDirectory();
+  const shown=crmAgendaShowAll?rows:rows.slice(0,CRM_AGENDA_PAGE);
+  // Expediente: el del paciente; si la tarea es de un prospecto del CRM sin expediente, se abre su ficha en el CRM.
+  const openCell=it=>it.patientId?`<button type="button" class="btn btn-sm btn-secondary" onclick="crmAgendaOpen('${crmEsc(it.patientId)}')">Abrir expediente</button>`:(it.contactId?`<button type="button" class="btn btn-sm btn-secondary" onclick="crmAgendaOpenContact('${crmEsc(it.contactId)}')">Abrir en CRM</button>`:'<span class="muted">Sin expediente</span>');
+  const body=shown.map(it=>`<tr class="${it.overdue?'is-overdue':''}"><td>${crmEsc(crmDMY(it.date)||'Sin fecha')}</td><td>${crmEsc(it.client)}</td><td>${crmEsc(it.title)}${it.text?`<small>${crmEsc(it.text)}</small>`:''}</td><td class="insights-num">${it.amount?crmMoney(it.amount):'—'}</td><td>${crmEsc(it.owner?crmOwnerLabel(it.owner,dir):'Sin responsable')}</td><td>${it.overdue?'Vencida':'Pendiente'}</td><td>${openCell(it)}</td></tr>`).join('');
+  const more=rows.length>CRM_AGENDA_PAGE?`<div class="crm-agenda-more"><span class="muted">Mostrando ${shown.length} de ${rows.length} acciones.</span> <button type="button" class="btn btn-sm btn-secondary" onclick="crmAgendaToggleAll()">${crmAgendaShowAll?'Ver menos':'Ver todas ('+rows.length+')'}</button></div>`:'';
   return `<section class="dashboard-block insights-block crm-agenda" id="crmAgenda" aria-labelledby="crmAgendaTitle">
     <div class="dashboard-block-head"><div><h3 id="crmAgendaTitle">Agenda de seguimiento</h3><p>Próximas acciones, vencidas y por responsable. Un clic abre el expediente. Fechas en DD/MM/AAAA (Ciudad de México). El sistema no envía recordatorios.</p></div>
       <div class="insights-actions"><div class="period-tabs" role="tablist" aria-label="Filtro de agenda">${filters.map(([id,label])=>`<button type="button" role="tab" class="period-btn ${crmAgendaFilter===id?'active':''}" aria-selected="${crmAgendaFilter===id}" onclick="crmAgendaSetFilter('${id}')">${label}</button>`).join('')}</div>
-      <label class="field crm-agenda-owner"><span>Responsable</span><select onchange="crmAgendaSetOwner(this.value)"><option value="all">Todos</option>${owners.map(o=>`<option value="${crmEsc(o)}" ${crmAgendaOwner===o?'selected':''}>${crmEsc(crmDisplayUser(o))}</option>`).join('')}</select></label></div></div>
-    <div class="table-wrap insights-table-wrap">${rows.length?`<table class="table insights-table"><thead><tr><th>Fecha</th><th>Cliente</th><th>Acción</th><th class="insights-num">Monto</th><th>Responsable</th><th>Estado</th><th>Expediente</th></tr></thead><tbody>${body}</tbody></table>`:empty}</div>
+      <label class="field crm-agenda-owner"><span>Responsable</span><select onchange="crmAgendaSetOwner(this.value)"><option value="all">Todos</option>${owners.map(o=>`<option value="${crmEsc(o.key)}" ${crmAgendaOwner===o.key?'selected':''}>${crmEsc(o.label)}</option>`).join('')}</select></label></div></div>
+    <div class="table-wrap insights-table-wrap">${rows.length?`<table class="table insights-table"><thead><tr><th>Fecha</th><th>Cliente</th><th>Acción</th><th class="insights-num">Monto</th><th>Responsable</th><th>Estado</th><th>Expediente</th></tr></thead><tbody>${body}</tbody></table>${more}`:empty}</div>
   </section>`;
 }
 function crmAgendaOpen(id){
   id=String(id||'').trim();
   if(!id)return false;
   try{
-    if(typeof openPatientRequestDetail==='function'){openPatientRequestDetail(id);return true;}
+    // Igual que los demás «Ver» de Resumen: cambia a Solicitudes de pacientes y abre el expediente (antes se quedaba en la vista actual).
+    if(typeof openDashboardRecord==='function')return openDashboardRecord('patient',id)!==false;
+    if(typeof openPatientRequestDetail==='function'){if(typeof setView==='function')setView('patients');openPatientRequestDetail(id);return true;}
     if(typeof selectedPatientId!=='undefined')selectedPatientId=id;
     if(typeof setView==='function')setView('patients');
     if(typeof patientRequestMode!=='undefined')patientRequestMode='detail';
@@ -276,17 +310,32 @@ function crmListOpenTasks(){
   }catch(e){try{console.error('Pulzzo',e);}catch(_log){}}
   return out;
 }
-function crmAgendaSetFilter(id){crmAgendaFilter=id==='vencidas'?'vencidas':id==='todas'?'todas':'proximas';crmAgendaRefresh();}
-function crmAgendaSetOwner(id){crmAgendaOwner=id||'all';crmAgendaRefresh();}
+function crmAgendaSetFilter(id){crmAgendaFilter=id==='vencidas'?'vencidas':id==='todas'?'todas':'proximas';crmAgendaShowAll=false;crmAgendaRefresh();}
+function crmAgendaSetOwner(id){crmAgendaOwner=id||'all';crmAgendaShowAll=false;crmAgendaRefresh();}
+function crmAgendaToggleAll(){crmAgendaShowAll=!crmAgendaShowAll;crmAgendaRefresh();}
+function crmAgendaOpenContact(contactId){
+  contactId=String(contactId||'').trim();
+  if(!contactId||typeof location==='undefined')return false;
+  // Misma ruta que los avisos del CRM. Si el backoffice está dentro de otra página del mismo sitio, la dirección se cambia en esa página.
+  const hash='#crm/patient/contacts/'+encodeURIComponent(contactId);
+  let target=location;
+  try{if(typeof window!=='undefined'&&window.top&&window.top!==window&&window.top.location&&window.top.location.origin===location.origin)target=window.top.location;}catch(_){target=location;}
+  target.hash=hash;
+  return true;
+}
 function crmAgendaRefresh(){const el=typeof document!=='undefined'&&document.getElementById('crmAgenda');if(el)el.outerHTML=crmAgendaHtml();}
 
 /* ---------- tablero por KAM ---------- */
-function crmKamFacts(p,today){
-  const credit=typeof portfolioCredits==='function'?(portfolioCredits().find(c=>c.id===p.id)||null):null;
+// creditMap (opcional): créditos de Cartera por id, armados una sola vez por tablero (portfolioCredits() arma toda la cartera).
+function crmCreditMap(){const m=new Map();try{if(typeof portfolioCredits==='function')(portfolioCredits()||[]).forEach(c=>{if(c&&!m.has(c.id))m.set(c.id,c);});}catch(e){try{console.error('Pulzzo',e);}catch(_log){}}return m;}
+function crmKamFacts(p,today,creditMap){
+  const credit=creditMap?(creditMap.get(p.id)||null):(typeof portfolioCredits==='function'?(portfolioCredits().find(c=>c.id===p.id)||null):null);
   const facts=typeof carteraCreditFacts==='function'?carteraCreditFacts(credit||p,today):{dpd:0,amount:0,balance:0};
   const outstanding=credit&&!credit.settled?Number(credit.outstanding||facts.balance||0)||0:0;
   const disbursed=typeof insightsDisbursed==='function'?insightsDisbursed(p):!!(p.application&&p.application.dispersionDate);
-  return {dpd:facts.dpd||0,overdue:Number(facts.amount)||0,outstanding,disbursed,settled:!!(credit&&credit.settled)};
+  // v72.5.30: el crédito castigado sale de la cartera vigente (Cartera total); sigue contando en mora y cobranza.
+  const castigado=typeof portfolioIsCastigado==='function'&&!!portfolioIsCastigado(credit||p,today);
+  return {dpd:facts.dpd||0,overdue:Number(facts.amount)||0,outstanding,disbursed,settled:!!(credit&&credit.settled),castigado};
 }
 function crmKamBoardRows(patients,options){
   options=options||{};
@@ -301,17 +350,18 @@ function crmKamBoardRows(patients,options){
     return map.get(id||'');
   };
   roster.forEach(r=>ensure(r.id));
+  const creditMap=crmCreditMap();
   list.forEach(p=>{
     const kam=typeof insightsKamOf==='function'?insightsKamOf(p,snapshot):{id:''};
     const row=ensure(kam.id||'');
     row.referred+=1;
-    const facts=crmKamFacts(p,today);
+    const facts=crmKamFacts(p,today,creditMap);
     const step=typeof insightsFunnelStep==='function'?insightsFunnelStep(p):'';
     if(!facts.disbursed&&!facts.settled)row.prospects+=1;
     if(facts.disbursed||facts.settled){
       row.disbursed+=1;
       row.assigned+=1;
-      row.assignedAmount+=facts.outstanding;
+      if(!facts.castigado)row.assignedAmount+=facts.outstanding;
       if(facts.dpd>0){row.mora+=1;row.moraAmount+=facts.overdue;}
     }
     void step;
@@ -342,7 +392,7 @@ function crmKamBoardHtml(patients,options){
   const body=rows.map(r=>`<tr><td><strong>${crmEsc(r.label)}</strong></td><td class="insights-num">${r.assigned}</td><td class="insights-num">${crmMoney(r.assignedAmount)}</td><td class="insights-num">${r.prospects}</td><td class="insights-num">${r.conversion==null?'Sin base':r.conversion.toLocaleString('es-MX',{maximumFractionDigits:1})+'%'}</td><td class="insights-num">${r.mora}</td><td class="insights-num">${crmMoney(r.moraAmount)}</td></tr>`).join('');
   const scope=crmCan('viewKamPerformance')?'Todos los KAM. El KAM solo ve la suya cuando no tiene este permiso.':'Solo tu cartera asignada.';
   return `<section class="dashboard-block insights-block crm-kam-board" id="crmKamBoard" aria-labelledby="crmKamBoardTitle">
-    <div class="dashboard-block-head"><div><h3 id="crmKamBoardTitle">Tablero por KAM</h3><p>Cartera asignada, prospectos, conversión a crédito dispersado y mora. ${crmEsc(scope)} Los importes coinciden con Cartera.</p></div></div>
+    <div class="dashboard-block-head"><div><h3 id="crmKamBoardTitle">Tablero por KAM</h3><p>Cartera asignada, prospectos, conversión a crédito dispersado y mora. ${crmEsc(scope)} Los importes coinciden con Cartera.${options&&options.alCorte?` Al corte de hoy (${crmEsc(crmDMY(crmToday()))}): toda la cartera, sin el periodo de arriba.`:''}</p></div></div>
     ${summary}${rows.length?crmIndTable('<th>KAM</th><th class="insights-num">Créditos asignados</th><th class="insights-num">Saldo de cartera</th><th class="insights-num">Prospectos</th><th class="insights-num">Conversión</th><th class="insights-num">En mora</th><th class="insights-num">Monto en mora</th>',body):crmIndEmpty('Sin cartera asignada en esta vista.')}
   </section>`;
 }
@@ -350,9 +400,9 @@ function crmKamBoardHtml(patients,options){
 function crmScopePatients(patients){
   patients=Array.isArray(patients)?patients:(typeof db!=='undefined'&&db&&Array.isArray(db.patients)?db.patients:[]);
   if(!crmCan('viewKamPerformance')&&crmCan('crmView')){
-    const id=crmActorId(),name=crmActorName();
+    const id=crmActorId(),name=crmActorName(),creditMap=crmCreditMap();
     patients=patients.filter(p=>{
-      const facts=typeof crmKamFacts==='function'?crmKamFacts(p):{};
+      const facts=typeof crmKamFacts==='function'?crmKamFacts(p,undefined,creditMap):{};
       const owner=facts.id||(p.application&&(p.application.kamId||p.application.assignedKam))||p.assignedKam||'';
       const label=facts.label||(p.application&&p.application.kamName)||'';
       return crmOwnerMatches(owner,id,name)||crmOwnerMatches(label,id,name);
@@ -360,14 +410,17 @@ function crmScopePatients(patients){
   }
   return patients;
 }
-function crmCobranzaIndicators(patients){
+function crmCobranzaIndicators(patients,options){
+  options=options||{};
   const today=crmToday();
+  const inPeriod=typeof options.inPeriod==='function'?options.inPeriod:null;
   patients=crmScopePatients(patients);
   const tramos=pulzzoAgingSpec().map(s=>({id:s.id,label:s.label,min:s.min,max:s.max,count:0,amount:0}));
   let promises=0,kept=0;
   const gestiones=new Map();
+  const creditMap=crmCreditMap();
   patients.forEach(p=>{
-    const credit=typeof portfolioCredits==='function'?(portfolioCredits().find(c=>c.id===p.id)||null):null;
+    const credit=creditMap.get(p.id)||null;
     const facts=typeof carteraCreditFacts==='function'?carteraCreditFacts(credit||p,today):(typeof carteraFactsForPatient==='function'?carteraFactsForPatient(p,today):{dpd:0,amount:0});
     const dpd=Number(facts.dpd)||0;
     const amount=Number(facts.amount)||0;
@@ -378,19 +431,20 @@ function crmCobranzaIndicators(patients){
       promises+=1;
       if(typeof PulzzoBI==='object'&&PulzzoBI&&typeof PulzzoBI.promiseStatus==='function'?PulzzoBI.promiseStatus(p,ag,today)==='cumplido':(typeof carteraAgreementCovered==='function'&&carteraAgreementCovered(p,ag)))kept+=1;
     });
-    const kam=typeof crmKamFacts==='function'?crmKamFacts(p):{};
+    const kam=typeof crmKamFacts==='function'?crmKamFacts(p,undefined,creditMap):{};
     const owner=kam.id||kam.label||(p.application&&(p.application.kamId||p.application.assignedKam))||'Sin KAM';
     const label=kam.label||owner;
-    const acts=(p.timeline||[]).filter(ev=>ev&&(ev.kind==='activity'||ev.channel||ev.result||ev.promiseDate||/nota|llamada|actividad|promesa|acuerdo/i.test(String(ev.action||ev.title||''))));
+    const acts=(p.timeline||[]).filter(ev=>ev&&(ev.kind==='activity'||ev.channel||ev.result||ev.promiseDate||/nota|llamada|actividad|promesa|acuerdo/i.test(String(ev.action||ev.title||'')))&&(!inPeriod||inPeriod(ev.at||ev.createdAt||ev.date)));
     const cur=gestiones.get(owner)||{id:owner,label,count:0};
     cur.count+=acts.length;
     gestiones.set(owner,cur);
   });
   return {tramos,promises,kept,rate:promises?Math.round(kept/promises*1000)/10:null,gestiones:[...gestiones.values()].sort((a,b)=>b.count-a.count||String(a.label).localeCompare(String(b.label),'es'))};
 }
-function crmCobranzaIndicatorsHtml(patients){
+function crmCobranzaIndicatorsHtml(patients,options){
   if(!(crmCan('notes')||crmCan('manageCollections')||crmCan('crmView')||crmCan('viewPortfolio')||crmCan('viewKamPerformance')))return '';
-  const data=crmCobranzaIndicators(patients);
+  options=options||{};
+  const data=crmCobranzaIndicators(patients,options);
   const overdue=data.tramos.filter(s=>s.min>0);
   const moraCount=overdue.reduce((n,s)=>n+s.count,0);
   const moraAmount=overdue.reduce((n,s)=>n+(Number(s.amount)||0),0);
@@ -403,8 +457,9 @@ function crmCobranzaIndicatorsHtml(patients){
   const current=data.tramos.find(s=>s.min===0);
   const tramoDetail=overdueZero?('Sin casos en atraso'+(current?' · Al corriente: '+current.count:'')):overdue.map(s=>crmEsc(s.label)+': '+s.count).join(' · ')+(current?' · Al corriente: '+current.count:'');
   const tramosBody=data.tramos.map(s=>`<tr><td>${crmEsc(s.label)}</td><td class="insights-num">${s.count}</td><td class="insights-num">${s.amount?crmMoney(s.amount):'—'}</td></tr>`).join('');
-  const gest=data.gestiones.map(g=>`<tr><td>${crmEsc(crmDisplayUser(g.label)||g.label)}</td><td class="insights-num">${g.count}</td></tr>`).join('');
-  const scope=crmCan('viewKamPerformance')?'Toda la cartera visible.':'Solo tu cartera asignada.';
+  const staffDir=crmStaffDirectory();
+  const gest=data.gestiones.map(g=>`<tr><td>${crmEsc(crmOwnerLabel(g.label,staffDir)||g.label)}</td><td class="insights-num">${g.count}</td></tr>`).join('');
+  const scope=(crmCan('viewKamPerformance')?'Toda la cartera visible.':'Solo tu cartera asignada.')+(options.inPeriod?' Al corte de hoy ('+crmDMY(crmToday())+'): mora, tramos y promesas. Periodo: gestiones del periodo seleccionado arriba.':'');
   const allQuiet=tramosZero&&gestZero;
   const detail=allQuiet?`<div class="pz-empty crm-ind-empty-state" role="status">Sin casos en atraso, promesas ni gestiones en esta vista.</div>`:(
     (tramosZero?'':`<div class="crm-ind-panel"><h4>Tramo de atraso</h4>${crmIndTable('<th>Tramo de atraso</th><th class="insights-num">Créditos</th><th class="insights-num">Monto en mora</th>',tramosBody)}</div>`)+
@@ -550,6 +605,17 @@ function crmInstall(){
       return original(patientId);
     };
   }
+  // Resumen · Doctores y clínicas: un perfil sin fecha de alta (p. ej. los cargados como ejemplo) quedaba fuera de cualquier periodo.
+  // Si no trae fecha propia, cuenta la fecha en que se aprobó o la primera de su historial. Los pacientes no cambian.
+  if(typeof dashboardFilteredProviders==='function'&&typeof dashboardEntityDate==='function'&&typeof dashboardDate==='function'&&typeof isWithinDashboardRange==='function'){
+    const providerDate=pr=>{
+      const own=dashboardEntityDate(pr);if(own)return own;
+      const approved=dashboardDate(pr&&pr.onboarding&&pr.onboarding.approvedAt);if(approved)return approved;
+      return (Array.isArray(pr&&pr.timeline)?pr.timeline:[]).map(ev=>dashboardDate(ev&&ev.at)).filter(Boolean).sort((a,b)=>a-b)[0]||null;
+    };
+    dashboardFilteredProviders=function(){return ((typeof db!=='undefined'&&db&&db.providers)||[]).filter(pr=>isWithinDashboardRange(providerDate(pr)));};
+    pub('dashboardFilteredProviders',dashboardFilteredProviders);
+  }
   if(typeof renderDashboard==='function'){
     const original=renderDashboard;
     renderDashboard=function(){
@@ -558,10 +624,13 @@ function crmInstall(){
         const host=typeof document!=='undefined'&&document.getElementById('dashboard');
         if(host&&result!==false){
           if(!host.querySelector('#crmAgenda'))host.insertAdjacentHTML('beforeend',crmAgendaHtml());
-          const patients=typeof dashboardFilteredPatients==='function'?dashboardFilteredPatients():(typeof db!=='undefined'&&db.patients)||[];
-          const ind=crmCobranzaIndicatorsHtml(patients),indEl=host.querySelector('#crmCobranzaIndicators');
+          // Cobranza y tablero por KAM son de cartera (al corte de hoy, como dicen sus textos y como Cartera): toda la cartera
+          // visible, sin el filtro de fechas de solicitud. Solo «Gestiones del periodo» usa el periodo seleccionado.
+          const patients=(typeof db!=='undefined'&&db&&Array.isArray(db.patients)&&db.patients)||[];
+          const inPeriod=typeof isWithinDashboardRange==='function'?(v=>isWithinDashboardRange(v)):null;
+          const ind=crmCobranzaIndicatorsHtml(patients,{inPeriod}),indEl=host.querySelector('#crmCobranzaIndicators');
           if(indEl)indEl.outerHTML=ind;else if(ind)host.insertAdjacentHTML('beforeend',ind);
-          const kam=crmCan('viewKamPerformance')||crmCan('crmView')?crmKamBoardHtml(patients):'',kamEl=host.querySelector('#crmKamBoard');
+          const kam=crmCan('viewKamPerformance')||crmCan('crmView')?crmKamBoardHtml(patients,{alCorte:true}):'',kamEl=host.querySelector('#crmKamBoard');
           if(kamEl){if(kam)kamEl.outerHTML=kam;else kamEl.remove();}
           else if(kam)host.insertAdjacentHTML('beforeend',kam);
         }
