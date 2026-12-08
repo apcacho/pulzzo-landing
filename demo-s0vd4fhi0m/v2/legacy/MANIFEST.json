@@ -1,10 +1,10 @@
 {
-  "source": "pulzzo-v2 v72.5.35 (v72.5.34 + Cartera: arreglo visual y desglose de Cobranza del mes)",
+  "source": "pulzzo-v2 v72.5.36 (v72.5.35 + Resumen como tablero: Hoy, Periodo y Análisis; «Saldos globales» en la tabla de amortización)",
   "inlineScripts": [
     {
       "name": "inline-1.js",
-      "bytes": 901776,
-      "sha256": "9bff382085375ba06bdaeb391b21f1837e74c4eb9942cef705f02c6d71f24f3e"
+      "bytes": 901871,
+      "sha256": "0c7c666905ab74efc84daf26a50bffbad08cb5c437e76b098d29fcb80b5207a3"
     },
     {
       "name": "inline-2.js",

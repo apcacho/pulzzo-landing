@@ -7779,7 +7779,7 @@ function renderDispersionTab(p){
   const scheduleMessage=!contractSigned?'La tabla se generará cuando el contrato esté firmado.':(initialRequired===0&&!hasDispersionDate?'Captura la fecha de dispersión para activar la tabla de amortización.':'');
   const chipTone=(label)=>{const s=String(label||'').toLowerCase(); if(s.includes('dispersada')||s.includes('activa')||s.includes('cubierto')||s==='sí'||s.includes('cumplido')||s.includes('pagado'))return 'green'; if(s.includes('lista')||s.includes('preliminar')||s.includes('pendiente')||s.includes('parcial'))return 'amber'; if(s.includes('bloqueada')||s.includes('bloqueado')||s.includes('programado')||s.includes('no requerido')||s==='no')return 'gray'; if(s.includes('vencido')||s.includes('error'))return 'red'; return 'aqua';};
   const mini=(label,value)=>`<div class="dispersion-mini-card"><small>${escapeHtml(label)}</small><strong>${escapeHtml(String(value??'No especificado'))}</strong></div>`;
-  const baseLabel=interestCalculationBaseLabel(terms.interestCalculationBase||'global');
+  const baseLabel=(terms.interestCalculationBase||'global')==='outstanding_balance'?interestCalculationBaseLabel(terms.interestCalculationBase):amortizationTypeDisplayLabel('global');
   const providerField=(label,value)=>`<div class="dispersion-provider-field"><span class="dispersion-provider-label">${escapeHtml(label)}</span><strong class="dispersion-provider-value">${escapeHtml(String(value??'No especificado'))}</strong></div>`;
   const dispersionCleanPill=(value)=>`<span class="dispersion-status-pill ${chipTone(value)}">${escapeHtml(String(value||'Pendiente'))}</span>`;
   const providerPaymentRows=providerPayments.map((row,index)=>{
