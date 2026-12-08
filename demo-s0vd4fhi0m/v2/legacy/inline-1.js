@@ -1345,7 +1345,7 @@ function renderPatients(){
           <h2>Bandeja de solicitudes</h2>
           <p>Busca solicitudes por datos del paciente, estatus o etapa del proceso.</p>
         </div>
-        <div class="patient-request-count">${db.patients.length} solicitudes${typeof modoPruebasActivo==='function'&&modoPruebasActivo()&&can('approveCredit')?` <button type="button" class="btn btn-primary" id="modoPruebasNuevaSolicitudBtn" onclick="modoPruebasOpenNuevaSolicitud()">Nueva solicitud de prueba</button>`:''}</div>
+        <div class="patient-request-count-group"><span class="patient-request-count"><span class="patient-request-count-text">${db.patients.length} solicitudes</span></span>${typeof modoPruebasActivo==='function'&&modoPruebasActivo()&&can('approveCredit')?` <button type="button" class="btn btn-primary" id="modoPruebasNuevaSolicitudBtn" onclick="modoPruebasOpenNuevaSolicitud()">Nueva solicitud de prueba</button>`:''}</div>
       </div>
       <div class="tray patient-list-card">
         <div class="tray-head">
@@ -3146,8 +3146,28 @@ function bureauDashboardInjectApiResponse(template,response){
   return template.replace(/const\s+apiResponse\s*=\s*\{[\s\S]*?\n\};/,`const apiResponse = ${payload};`);
 }
 
-function bureauDashboardFrame(template,response,height,title){
-  const html=bureauDashboardInjectApiResponse(template,response);
+// v2 · Buró: solo cambia lo que se muestra. El nombre del encabezado es el del expediente del paciente y las fechas
+// AAAA-MM-DD se muestran DD/MM/AAAA. No cambia datos ni puntajes del reporte; en modo noche el reporte usa los colores de noche.
+function bureauDisplayAdjustHtml(html,p){
+  let out=String(html||'');
+  const name=String(p&&p.patient&&p.patient.fullName||p&&p.name||'').trim();
+  if(name){
+    const safe=escapeHtml(name);
+    out=out.replace(/(<div[^>]*\bid="h-nombre"[^>]*>)([\s\S]*?)(<\/div>)/,(m,a,b,c)=>a+safe+c);
+  }
+  out=out.replace(/>([^<]*)</g,(m,text)=>'>'+text.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g,'$3/$2/$1')+'<');
+  const dark='<style id="pz-buro-noche">html[data-pz-theme="dark"]{--white:#0f1e3b;--navy:#E6EDF7;--gray-50:#0c1a33;--gray-100:#243149;--gray-300:#374353;--gray-500:#9FB0C6;--gray-700:#C9D4E3;color-scheme:dark}'
+    +'html[data-pz-theme="dark"] body{background:#0b1730}'
+    +'html[data-pz-theme="dark"] .expand-btn,html[data-pz-theme="dark"] #btn-todos{background:#0f1e3b;border-color:#374353;color:#8FD8E3}'
+    +'html[data-pz-theme="dark"] .expand-panel{background:#0c1a33}'
+    +'html[data-pz-theme="dark"] .mop-cell-big:hover::after,html[data-pz-theme="dark"] .mop-cell-big:focus::after{color:#E6EDF7}</style>';
+  const isDark=document.documentElement.getAttribute('data-pz-theme')==='dark';
+  out=out.replace(/<html(\s|>)/,(m,e)=>'<html'+(isDark?' data-pz-theme="dark"':'')+e);
+  out=out.includes('</head>')?out.replace('</head>',dark+'</head>'):dark+out;
+  return out;
+}
+function bureauDashboardFrame(template,response,height,title,p){
+  const html=bureauDisplayAdjustHtml(bureauDashboardInjectApiResponse(template,response),p);
   return `<div class="bureau-dashboard-frame-wrap"><iframe class="bureau-dashboard-frame" title="${escapeAttr(title)}" sandbox="allow-scripts allow-same-origin" style="height:${height}px" srcdoc="${escapeAttr(html)}"></iframe></div>`;
 }
 
@@ -3170,8 +3190,8 @@ function renderBureauTab(p){
   const creditActive=active==='credit';
   const laeActive=active==='lae';
   const content=creditActive
-    ? bureauDashboardFrame(BUREAU_CREDIT_DASHBOARD_HTML,creditResponse,3100,'Reporte de crédito consolidado, FICO Score y PLD Check')
-    : bureauDashboardFrame(BUREAU_LAE_DASHBOARD_HTML,laeResponse,2100,'Loan Amount Estimator V1.2');
+    ? bureauDashboardFrame(BUREAU_CREDIT_DASHBOARD_HTML,creditResponse,3100,'Reporte de crédito consolidado, FICO Score y PLD Check',p)
+    : bureauDashboardFrame(BUREAU_LAE_DASHBOARD_HTML,laeResponse,2100,'Loan Amount Estimator V1.2',p);
   return `<div class="patient-section-card"><div class="patient-section-head"><div><h3>Buró de Crédito</h3><p>Vista operativa del resultado de consulta crediticia. Aquí se mostrará la información procesada de Círculo de Crédito cuando esté disponible.</p></div></div>
     <div class="bureau-dashboard-tabs" role="tablist" aria-label="Vistas de Buró">
       <button type="button" class="bureau-dashboard-tab ${creditActive?'active':''}" role="tab" aria-selected="${creditActive?'true':'false'}" onclick="setBureauDashboardTab('credit')">Reporte de crédito</button>
@@ -8513,7 +8533,7 @@ function renderProviderList(){
     <div class="pz-dt-cell" role="cell" data-label="Ubicación y tipo"><span class="patient-profile-contact pz-dt-text">${escapeHtml(p.profile.city)}, ${escapeHtml(p.profile.state)} · ${escapeHtml(p.profile.accountType)}</span></div>
     <div class="pz-dt-cell" role="cell" data-label="Contacto">${pzContactCell(p.contact?.registered||p.contact?.officePhone,p.profile?.email||p.contact?.email,'—','—',p.contact?.officeWhats)}</div>
     <div class="pz-dt-cell pz-dt-status" role="cell" data-label="Estado"><div class="pz-dt-pills">${providerMembershipHtml(p)}${providerReviewHtml(p)}${window.PulzzoDoctorPublicationBO?.badge(p)||''}</div></div>
-    <div class="pz-dt-cell pz-dt-status" role="cell" data-label="Expediente"><div class="pz-dt-pills"><span class="pill provider-identity">${p.procedures.length} procedimientos</span><span class="pill pill-gray">Documentos: ${p.files.filter(d=>d.status==='approved').length}/${p.files.length}</span><span class="pill pill-gray">${escapeHtml(p.profile.establishmentType)}</span></div></div>
+    <div class="pz-dt-cell pz-dt-status" role="cell" data-label="Expediente"><div class="pz-dt-pills"><span class="pill provider-identity">${p.procedures.length} procedimientos</span>${(p.files||[]).length?`<span class="pill pill-gray">Documentos: ${p.files.filter(d=>d.status==='approved').length}/${p.files.length}</span>`:''}<span class="pill pill-gray">${escapeHtml(p.profile.establishmentType)}</span></div></div>
     <div class="pz-dt-cell pz-dt-action patient-profile-actions" role="cell"><button class="btn btn-secondary patient-profile-view-btn" type="button" data-provider-id="${escapeAttr(p.id)}">${p.profile.accountType==='Clínica u hospital'?'Ver clínica':'Ver doctor'}</button></div></div>`)):`<div class="empty">${currentView==='providerRequests'?'Sin solicitudes encontradas':'Sin perfiles encontrados'}<br><small>Ajusta los filtros o busca con otro dato.</small></div>`;
   providerElement('providerList').onclick=e=>{const b=e.target.closest('button[data-provider-id]');if(b)openProviderProfile(b.dataset.providerId,currentView);};
 }

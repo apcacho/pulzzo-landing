@@ -1,10 +1,10 @@
 {
-  "source": "pulzzo-v2 v72.5.34 (v72.5.33 + ajuste visual del backoffice v2 y correos de ejemplo @pulzzo.example)",
+  "source": "pulzzo-v2 v72.5.35 (v72.5.34 + Cartera: arreglo visual y desglose de Cobranza del mes)",
   "inlineScripts": [
     {
       "name": "inline-1.js",
-      "bytes": 900091,
-      "sha256": "1d33c1667c0aef4850d40f1f68b476482b93f31d59f74c61e62aabac3454f45e"
+      "bytes": 901776,
+      "sha256": "9bff382085375ba06bdaeb391b21f1837e74c4eb9942cef705f02c6d71f24f3e"
     },
     {
       "name": "inline-2.js",

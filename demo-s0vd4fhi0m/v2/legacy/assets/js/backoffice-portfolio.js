@@ -186,7 +186,7 @@ function portfolioActiveFilters(){
   const f=portfolioFilterConfig(),s=portfolioState,filters=[];
   if(s.query)filters.push(['query','Búsqueda: '+s.query]);
   if(s.casos==='only')filters.push(['casos','Solo casos de prueba']);
-  if(f.credit&&s.creditState!=='all')filters.push(['creditState','Estado: '+({active:'Activos',settled:'Liquidados',all:'Todos'}[s.creditState]||'Activos')]);
+  if(f.credit&&s.creditState!=='all')filters.push(['creditState','Estado: '+({active:'Abiertos',settled:'Liquidados',all:'Todos'}[s.creditState]||'Abiertos')]);
   if(f.due&&s.due!=='all')filters.push(['due','Vencimiento: '+({late:'Con atraso',today:'Hoy',upcoming:'Próximos 30 días',pending:'Con saldo pendiente'}[s.due]||s.due)]);
   if(f.stage&&s.stage&&s.stage!=='all')filters.push(['stage','Etapa: '+portfolioOptionText(portfolioStageOptions(),s.stage)]);
   if(f.aging&&s.aging&&s.aging!=='all')filters.push(['aging','Días de atraso: '+portfolioOptionText(portfolioAgingOptions(),s.aging)]);
@@ -248,7 +248,7 @@ function renderPortfolio(){
   <section id="portfolioFilterShell" class="portfolio-filter-shell portfolio-filters${sheet?' is-sheet':''}${portfolioState.filterOpen?' is-open':''}">
     <div class="portfolio-filter-heading"><h3 id="portfolioFilterTitle">Filtrar cartera</h3><button id="portfolioFilterClose" class="btn btn-secondary portfolio-filter-close" aria-label="Cerrar filtros">Cerrar</button></div>
     <div class="portfolio-filter-main"><label class="portfolio-search">${sheet?'Buscar':'Crédito o cliente'}<input id="portfolioSearch" type="search" placeholder="Nombre o dato del cliente"${sheet?'':' aria-describedby="portfolioSearchHelp"'} value="${escapeAttr(portfolioState.query)}"></label>
-      ${f.credit?portfolioSelect('portfolioCreditState','Estado',portfolioState.creditState,[['active','Activos'],['settled','Liquidados'],['all','Todos']],'portfolio-filter-status'):''}
+      ${f.credit?portfolioSelect('portfolioCreditState','Estado',portfolioState.creditState,[['active','Abiertos'],['settled','Liquidados'],['all','Todos']],'portfolio-filter-status'):''}
       ${f.stage?portfolioSelect('portfolioStage','Etapa',portfolioState.stage||'all',portfolioStageOptions(),'portfolio-filter-stage'):''}
       ${f.aging?portfolioSelect('portfolioAging','Días de atraso',portfolioState.aging||'all',portfolioAgingOptions(),'portfolio-filter-aging'):''}
       ${f.dates?`<label class="portfolio-filter-date">${sheet?'Venc. desde':'Desde'}<input id="portfolioFrom" type="date" lang="es-MX" aria-label="${sheet?'Próximo vencimiento desde':'Desde'}" value="${escapeAttr(portfolioState.from)}"></label><label class="portfolio-filter-date">${sheet?'Venc. hasta':'Hasta'}<input id="portfolioTo" type="date" lang="es-MX" aria-label="${sheet?'Próximo vencimiento hasta':'Hasta'}" value="${escapeAttr(portfolioState.to)}"></label>`:''}
@@ -466,6 +466,10 @@ function portfolioMapCredit(record,rows,today,notes){
   const next=installments.filter(row=>row.pending>0&&row.date).sort((a,b)=>a.date.localeCompare(b.date))[0];
   return {record,disbursed:true,id:record.id,code:dispersionApplicationCode(record),name:record.patient?.fullName||record.name||'Sin nombre',terms:dispersionTerms(record),installments,outstanding:settled?0:outstanding,settled,overdue,next,replayNotes:notes||[]};
 }
+// Recibos que no pagan cuotas (comisión de apertura por adelantado): igual que receivedBetween de los indicadores.
+function portfolioPaymentCoversInstallments(payment){
+  return !['opening_fee_upfront','commission_upfront'].includes(String(payment&&(payment.paymentType||payment.type||payment.target)||''));
+}
 function portfolioReplayCredit(credit,asOf){
   const record=credit&&credit.record||{};
   const notes=[];
@@ -474,8 +478,9 @@ function portfolioReplayCredit(credit,asOf){
   if(!dispersion)notes.push('Sin fecha de dispersión; el crédito se conserva en el corte.');
   const payments=Array.isArray(record.payments)?record.payments:[];
   if(payments.some(payment=>!portfolioPaymentDate(payment)))notes.push('Hay pagos sin fecha; no entran al corte.');
-  const later=payments.filter(payment=>{const date=portfolioPaymentDate(payment);return date&&date>asOf;});
-  const earlier=payments.filter(payment=>{const date=portfolioPaymentDate(payment);return date&&date<=asOf;});
+  // La comisión de apertura por adelantado no cubre cuotas: no decide cómo se reconstruye el calendario.
+  const later=payments.filter(payment=>{const date=portfolioPaymentDate(payment);return date&&date>asOf&&portfolioPaymentCoversInstallments(payment);});
+  const earlier=payments.filter(payment=>{const date=portfolioPaymentDate(payment);return date&&date<=asOf&&portfolioPaymentCoversInstallments(payment);});
   const stored=(credit.installments||[]).map(item=>item.row).filter(Boolean);
   let rows=stored;
   if(later.length&&portfolioScheduleShowsPayment(stored)){
@@ -581,7 +586,7 @@ function portfolioChartSvg(title,bars,grouped){
   const grid=ticks.map(tick=>{const y=yOf(tick);return `<line class="portfolio-grid" x1="${padL}" y1="${y.toFixed(1)}" x2="${width-padR}" y2="${y.toFixed(1)}"></line><text class="portfolio-axis-label" x="${padL-6}" y="${(y+3).toFixed(1)}" text-anchor="end">${escapeHtml(portfolioAxisMoney(tick))}</text>`;}).join('');
   const shapes=bars.map((bar,index)=>{
     const x=padL+index*slot,cx=x+slot/2;
-    const tipLines=grouped?[bar.label,'Programado '+portfolioFormatMoney(bar.value||0),'Cobrado '+portfolioFormatMoney(bar.value2||0)]:[bar.label,portfolioFormatMoney(bar.value||0),(bar.count||0)+' créditos'];
+    const tipLines=grouped?[bar.label,'Programado '+portfolioFormatMoney(bar.value||0),'Cobrado '+portfolioFormatMoney(bar.value2||0)]:[bar.id==='settled'?'Liquidado (no es atraso)':bar.label,portfolioFormatMoney(bar.value||0),(bar.count||0)+' créditos'];
     const tipW=Math.min(188,Math.max(88,...tipLines.map(line=>String(line).length*6.2+16))),tipH=tipLines.length*14+10;
     let tipX=cx-tipW/2;if(tipX<4)tipX=4;if(tipX+tipW>width-4)tipX=width-4-tipW;
     const tipY=Math.max(4,yOf(Math.max(bar.value||0,bar.value2||0))-tipH-6);
@@ -596,8 +601,11 @@ function portfolioChartSvg(title,bars,grouped){
     }
     const barW=Math.max(14,Math.min(28,slot*0.42)),h=(bar.value||0)/scaleMax*plotH;
     const fill=portfolioChartFill(bar.color);
-    const path=h>0?`<path class="portfolio-svg-bar" d="${portfolioBarPath(x+(slot-barW)/2,baseline-h,barW,h,2)}" style="fill:${fill}"><title>${escapeHtml(bar.label)} ${escapeHtml(portfolioFormatMoney(bar.value||0))}</title></path>`:'';
-    return `<g class="portfolio-bar-group">${path}${tip}</g>`;
+    const settled=bar.id==='settled',tipLabel=settled?'Liquidado (no es atraso)':bar.label;
+    const path=h>0?`<path class="portfolio-svg-bar" d="${portfolioBarPath(x+(slot-barW)/2,baseline-h,barW,h,2)}" style="fill:${fill}"><title>${escapeHtml(tipLabel)} ${escapeHtml(portfolioFormatMoney(bar.value||0))}</title></path>`:'';
+    const valueLabel=`<text class="portfolio-bar-value" x="${cx.toFixed(1)}" y="${Math.max(padT+9,baseline-h-5).toFixed(1)}" text-anchor="middle">${escapeHtml(portfolioAxisMoney(bar.value||0))}</text>`;
+    const divider=settled&&index>0?`<line class="portfolio-bar-divider" x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${baseline.toFixed(1)}"></line>`:'';
+    return `<g class="portfolio-bar-group${settled?' is-settled':''}">${divider}${path}${valueLabel}${tip}</g>`;
   }).join('');
   const labels=bars.map((bar,index)=>`<text class="portfolio-axis-label${bar.current?' is-current':''}" x="${(padL+index*slot+slot/2).toFixed(1)}" y="${height-8}" text-anchor="middle">${escapeHtml(bar.label)}</text>`).join('');
   const summary=bars.map(bar=>grouped
@@ -677,7 +685,7 @@ function portfolioClassifyApplied(due,month,cut){
   if(due.slice(0,7)<month)return 'vencidos';
   return 'otro';
 }
-function portfolioCobranzaMes(credits,received,today){
+function portfolioCobranzaMesAnterior(credits,received,today){
   today=today||portfolioToday();
   const month=String(today).slice(0,7);
   const exigible=portfolioMonthExigible(credits,today);
@@ -686,7 +694,7 @@ function portfolioCobranzaMes(credits,received,today){
     const dueById=portfolioRowDueById(credit);
     const payments=(credit.record&&credit.record.payments||[]).filter(payment=>{
       const date=portfolioPaymentDate(payment);
-      return date&&date<=today;
+      return date&&date<=today&&portfolioPaymentCoversInstallments(payment);
     });
     const withAlloc=payments.filter(payment=>Array.isArray(payment.allocations)&&payment.allocations.length);
     const without=payments.filter(payment=>!(Array.isArray(payment.allocations)&&payment.allocations.length));
@@ -727,6 +735,78 @@ function portfolioCobranzaMes(credits,received,today){
   const collected=roundToCents(appliedToMonth);
   return {collected,exigible,ratio:exigible>0?Math.round(collected/exigible*1000)/10:null,adelantos,liquidaciones,recuperacion,sinDesglose,receivedInMonth:roundToCents(received||0)};
 }
+function portfolioCobranzaMesOpcionA(credits,received,today){
+  today=today||portfolioToday();
+  const month=String(today).slice(0,7);
+  const exigible=portfolioMonthExigible(credits,today);
+  let appliedToMonth=0,adelantos=0,liquidaciones=0,recuperacion=0,sinDesglose=0;
+  for(const credit of credits||[]){
+    const dueById=portfolioRowDueById(credit);
+    const payments=(credit.record&&credit.record.payments||[]).filter(payment=>{
+      const date=portfolioPaymentDate(payment);
+      return date&&date<=today&&portfolioPaymentCoversInstallments(payment);
+    });
+    const withAlloc=payments.filter(payment=>Array.isArray(payment.allocations)&&payment.allocations.length);
+    const without=payments.filter(payment=>!(Array.isArray(payment.allocations)&&payment.allocations.length));
+    for(const payment of withAlloc){
+      const kind=portfolioPaymentKind(payment);
+      if(!String(portfolioPaymentDate(payment)).startsWith(month))continue;
+      for(const alloc of payment.allocations||[]){
+        const amount=roundToCents(dispersionNumber(alloc.amount,0));
+        if(!amount)continue;
+        if(kind==='liquidacion'){liquidaciones=roundToCents(liquidaciones+amount);continue;}
+        const concept=String(alloc.concept||'');
+        if(kind==='adelanto'||concept==='capital_prepay'){adelantos=roundToCents(adelantos+amount);continue;}
+        const due=dueById.get(String(alloc.rowId||alloc.installmentId||''))||'';
+        const bucket=portfolioClassifyApplied(due,month,today);
+        if(bucket==='mes')appliedToMonth=roundToCents(appliedToMonth+amount);
+        else if(bucket==='adelanto')adelantos=roundToCents(adelantos+amount);
+        else if(bucket==='vencidos')recuperacion=roundToCents(recuperacion+amount);
+        else sinDesglose=roundToCents(sinDesglose+amount);
+      }
+    }
+    if(without.length&&!withAlloc.length){
+      // Sin asignaciones: cada recibo pagado en el mes (hasta el corte) se reparte a lo que ese crédito tenía pendiente justo antes del recibo,
+      // de la cuota vencida más antigua a la más reciente. Lo que sobra tras cubrir todo cuenta como adelanto.
+      const installments=(credit.installments||[]).map(item=>({id:String(item.id),due:item.date||'',amount:portfolioScheduledAmount(item)}))
+        .filter(x=>x.amount>0).sort((a,b)=>String(a.due).localeCompare(String(b.due)));
+      const paidBefore=new Map();
+      const events=payments.map(p=>({kind:'pay',date:portfolioPaymentDate(p),p})).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+      for(const ev of events){
+        const kind=portfolioPaymentKind(ev.p);
+        const inMonth=String(ev.date).startsWith(month);
+        let left=roundToCents(dispersionNumber(ev.p.totalApplied??ev.p.amountReceived??ev.p.amount,0));
+        for(const inst of installments){
+          if(left<=0)break;
+          const pending=roundToCents(inst.amount-(paidBefore.get(inst.id)||0));
+          if(pending<=0)continue;
+          const take=Math.min(pending,left); left=roundToCents(left-take);
+          paidBefore.set(inst.id,roundToCents((paidBefore.get(inst.id)||0)+take));
+          if(!inMonth)continue;
+          if(kind==='liquidacion'){liquidaciones=roundToCents(liquidaciones+take);continue;}
+          if(kind==='adelanto'){adelantos=roundToCents(adelantos+take);continue;}
+          const bucket=portfolioClassifyApplied(inst.due,month,today);
+          if(bucket==='mes')appliedToMonth=roundToCents(appliedToMonth+take);
+          else if(bucket==='vencidos')recuperacion=roundToCents(recuperacion+take);
+          else adelantos=roundToCents(adelantos+take);
+        }
+        if(inMonth&&left>0){
+          if(kind==='liquidacion')liquidaciones=roundToCents(liquidaciones+left);
+          else adelantos=roundToCents(adelantos+left);
+        }
+      }
+    }
+  }
+  const collected=roundToCents(appliedToMonth);
+  return {collected,exigible,ratio:exigible>0?Math.round(collected/exigible*1000)/10:null,adelantos,liquidaciones,recuperacion,sinDesglose,receivedInMonth:roundToCents(received||0)};
+}
+// Desglose de «Cobranza del mes» (Recuperación de vencidos, Adelantos, Liquidaciones).
+// true  = opción A, elegida por AP el 07/12/2026 («lo que tu recomiendes por ahora»): solo cuenta recibos pagados en el mes del corte;
+//         los recibos sin asignaciones se aplican de la cuota vencida más antigua a la más reciente.
+// false = vuelve al cálculo anterior (acumulado desde el inicio), sin otro cambio. No hay ajuste en pantalla: se cambia aquí.
+const PORTFOLIO_COBRANZA_MES_OPCION_A=true;
+function portfolioCobranzaMes(credits,received,today){return PORTFOLIO_COBRANZA_MES_OPCION_A?portfolioCobranzaMesOpcionA(credits,received,today):portfolioCobranzaMesAnterior(credits,received,today);}
+
 function portfolioConcentrationLimit(){
   try{
     const raw=localStorage.getItem(PORTFOLIO_CONCENTRATION_KEY);
@@ -880,6 +960,19 @@ function portfolioSummaryBlocksHtml(kpis,board){
   const block=(title,kinds,extra)=>`<section class="portfolio-summary-block"><h3>${title}</h3><div class="portfolio-kpis" data-dashboard="resumen">${kinds.map(kind=>card(byKind[kind])).join('')}${extra||''}</div></section>`;
   return `<div class="portfolio-summary-blocks">${block('Cartera',['principal','vigente','disbursed','active','exigible'],portfolioConcentrationCard(board))}${block('Atraso y vencimiento',['overdue','vencida','atraso','par30','par60','latePrincipal'])}${block('Cobranza',['received','cobranzaMes','upcoming','contractual'])}</div>`;
 }
+// Aclara la diferencia entre «Cobrado en el mes» y el % de «Cobranza del mes»: el % solo mide lo aplicado a cuotas del mes.
+function portfolioCobranzaMesNote(cm){
+  if(!cm)return '';
+  const parts=[];
+  if((cm.recuperacion||0)>0)parts.push('recuperación de cuotas de meses anteriores '+portfolioFormatMoney(cm.recuperacion));
+  if((cm.adelantos||0)>0)parts.push('adelantos '+portfolioFormatMoney(cm.adelantos));
+  if((cm.liquidaciones||0)>0)parts.push('liquidaciones '+portfolioFormatMoney(cm.liquidaciones));
+  const applied=roundToCents((cm.collected||0)+(cm.recuperacion||0)+(cm.adelantos||0)+(cm.liquidaciones||0));
+  const other=roundToCents((cm.receivedInMonth||0)-applied);
+  if(other>0.009)parts.push('comisión de apertura u otros recibos que no pagan cuotas '+portfolioFormatMoney(other));
+  if(!parts.length)return '';
+  return ' · El % solo mide lo aplicado a cuotas del mes; «Cobrado en el mes» ('+portfolioFormatMoney(cm.receivedInMonth||0)+') suma además '+parts.join(', ')+'.';
+}
 function portfolioSummaryHtml(credits){
   const asOf=portfolioAsOf();
   const board=portfolioDashboard(credits,asOf);
@@ -895,13 +988,13 @@ function portfolioSummaryHtml(credits){
     ['par60','','PAR 60+',portfolioShareText(board.par60.ratio),portfolioFormatMoney(board.par60.atRisk)],
     ['latePrincipal','alert','% de cartera con atraso',portfolioShareText(board.lateShare),''],
     ['received','good','Cobrado en el mes',portfolioFormatMoney(board.received),''],
-    ['cobranzaMes','good','Cobranza del mes',board.cobranzaMes.ratio==null?'—':portfolioShareText(board.cobranzaMes.ratio),portfolioFormatMoney(board.cobranzaMes.collected)+' aplicado a cuotas del mes de '+portfolioFormatMoney(board.cobranzaMes.exigible)+' exigibles · Adelantos '+portfolioFormatMoney(board.cobranzaMes.adelantos||0)+' · Liquidaciones '+portfolioFormatMoney(board.cobranzaMes.liquidaciones||0)+' · Recuperación de vencidos '+portfolioFormatMoney(board.cobranzaMes.recuperacion||0)],
+    ['cobranzaMes','good','Cobranza del mes',board.cobranzaMes.ratio==null?'—':portfolioShareText(board.cobranzaMes.ratio),portfolioFormatMoney(board.cobranzaMes.collected)+' aplicado a cuotas del mes de '+portfolioFormatMoney(board.cobranzaMes.exigible)+' exigibles · Adelantos '+portfolioFormatMoney(board.cobranzaMes.adelantos||0)+' · Liquidaciones '+portfolioFormatMoney(board.cobranzaMes.liquidaciones||0)+' · Recuperación de vencidos '+portfolioFormatMoney(board.cobranzaMes.recuperacion||0)+portfolioCobranzaMesNote(board.cobranzaMes)],
     ['upcoming','','Por cobrar próximos 30 días',portfolioFormatMoney(board.upcoming),''],
     ['contractual','','Flujo contractual pendiente',portfolioFormatMoney(board.contractual.total),''],
     ['active','','Créditos activos',String(board.active),'']
   ];
   const agingEmpty=board.buckets.every(bucket=>!(bucket.capital>0));
-  const agingBars=board.buckets.map(bucket=>({label:bucket.label,value:bucket.capital,color:bucket.color,count:bucket.count}));
+  const agingBars=board.buckets.map(bucket=>({id:bucket.id,label:bucket.label,value:bucket.capital,color:bucket.color,count:bucket.count}));
   const aging=portfolioChartSvg('Saldo de capital por días de atraso',agingBars,false);
   const months=portfolioChartSvg('Programado vs. cobrado por mes',board.months.map(month=>({label:month.label,value:month.scheduled,value2:month.collected,current:month.current})),true);
   const cutStamp=portfolioFormatDate(board.today);
@@ -913,7 +1006,7 @@ function portfolioSummaryHtml(credits){
   const todayCards=[['cobranza','alert','En cobranza (en atraso)',board.collections.cobranza],['vence_hoy','warn','Vence hoy',board.collections.vence_hoy],['precobranza','warn','Precobranza',board.collections.precobranza],['sin_accion','mute','Sin acción',board.collections.sin_accion]];
   const sheet=(headers,widths,rows,cards,empty)=>`<div class="portfolio-sheet-wrap"><table class="portfolio-sheet"><colgroup>${widths.map(width=>`<col style="width:${width}">`).join('')}</colgroup><thead><tr>${headers.map((header,index)=>`<th scope="col"${index?' class="portfolio-number"':''}>${header}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td class="portfolio-empty" colspan="${headers.length}">${empty}</td></tr>`}</tbody></table></div><div class="portfolio-mobile-cards">${cards||`<p class="portfolio-empty">${empty}</p>`}</div>`;
   return `${credits.length?'':'<p class="portfolio-empty">No hay créditos con esta búsqueda.</p>'}<div class="portfolio-sheet-dashboard">${cutBar}${portfolioSummaryBlocksHtml(kpis,board)}
-  <div class="portfolio-charts"><section class="portfolio-chart"><h3>Saldo de capital por días de atraso</h3>${aging}${agingEmpty?'<p class="portfolio-empty">Sin saldo de capital en esta consulta.</p>':''}</section><section class="portfolio-chart"><h3>Programado vs. cobrado por mes</h3>${months}<p class="portfolio-legend"><span class="is-scheduled">Programado</span><span class="is-collected">Cobrado</span></p></section></div>
+  <div class="portfolio-charts"><section class="portfolio-chart"><h3>Saldo de capital por días de atraso</h3>${aging}${agingEmpty?'<p class="portfolio-empty">Sin saldo de capital en esta consulta.</p>':''}${board.buckets.some(bucket=>bucket.id==='settled')?'<p class="portfolio-legend portfolio-aging-note"><span class="is-settled">Liquidado: no es un tramo de atraso; se muestra aparte como referencia.</span></p>':''}</section><section class="portfolio-chart"><h3>Programado vs. cobrado por mes</h3>${months}<p class="portfolio-legend"><span class="is-scheduled">Programado</span><span class="is-collected">Cobrado</span></p></section></div>
   <div class="portfolio-dashboard-split"><section class="portfolio-sheet-block"><h3>Top clientes por saldo</h3>${sheet(['Cliente','Saldo','% cartera'],['52%','24%','24%'],clientRows,clientCards,'Sin clientes con saldo en esta consulta.')}</section><section class="portfolio-sheet-block portfolio-priority-list"><h3>Próximos vencimientos</h3>${sheet(['Cliente','Fecha','En días','Monto'],['46%','22%','14%','18%'],dueRows,dueCards,'Sin vencimientos próximos en esta consulta.')}</section></div>
   <section class="portfolio-today"><h3>Cobranza de hoy</h3><div class="portfolio-today-grid">${todayCards.map(([id,tone,label,count])=>`<button type="button" class="portfolio-today-card" data-collection="${id}" data-tone="${tone}"><span>${label}</span><strong>${count}</strong></button>`).join('')}</div></section>
   <p class="portfolio-summary-note">Importes en MXN. Corte al ${escapeHtml(cutStamp)}. Los próximos vencimientos son las cuotas de los 30 días siguientes.</p></div>`;
@@ -923,6 +1016,15 @@ function portfolioSplitNote(m){if(!m||!m.splitGroup)return '';const mode=m.split
 function portfolioMovementDetails(m){return portfolioSplitNote(m)+`<details><summary>Detalle del movimiento</summary><p>${escapeHtml(m.reversalOf?'Reverso':dispersionPaymentTypeLabel(m.paymentType))} · ${escapeHtml(m.method||'Sin método')}<br>Referencia: ${escapeHtml(m.reference||'Sin referencia')}<br>Usuario: ${escapeHtml(m.actor||'No registrado')}</p>${(m.allocations||[]).length?m.allocations.map(a=>`<small>${escapeHtml(a.rowId||'Crédito')} · ${escapeHtml(a.concept||'Sin concepto')}: ${portfolioFormatMoney(a.amount)}</small>`).join(''):(typeof carteraExtensionMovementHtml==='function'&&carteraExtensionMovementHtml(m)?`<small>${escapeHtml(carteraExtensionMovementHtml(m))}</small>`:'<small>Sin desglose histórico</small>')}</details><button class="portfolio-link" data-credit="${escapeAttr(m.credit.id)}" data-action="movements">Ver movimientos del crédito</button>`;}
 function portfolioVisibleDate(value){const formatted=portfolioFormatDate(value);return formatted||String(value||'');}
 function portfolioNoteHtml(saved,creditId){const notes=saved.notes.filter(n=>n.creditId===creditId),note=notes.slice(-1)[0];return note?`${escapeHtml(note.note)}<small>${escapeHtml(note.actor)} · ${escapeHtml(portfolioVisibleDate(note.createdAt))}</small><small>${escapeHtml(note.nextAction||'Sin próxima acción')} ${escapeHtml(portfolioVisibleDate(note.nextDate))}</small><details><summary>Historial de gestiones</summary>${notes.map(n=>`<small>${escapeHtml(portfolioVisibleDate(n.createdAt))} · ${escapeHtml(n.actor)}: ${escapeHtml(n.note)} · ${escapeHtml(n.nextAction||'')} ${escapeHtml(portfolioVisibleDate(n.nextDate))}</small>`).join('')}</details>`:'Sin gestión registrada';}
+// Resumen: los controles del corte (Hoy, Fin del mes anterior, fecha) se muestran en la barra de filtros, junto al buscador.
+function portfolioDockCutControls(target){
+  const main=document.querySelector('#portfolioFilterShell .portfolio-filter-main');
+  if(main)for(const old of Array.from(main.querySelectorAll('.portfolio-cut-controls')))old.remove();
+  const controls=target&&target.querySelector&&target.querySelector('.portfolio-sheet-head .portfolio-cut-controls');
+  if(!main||!controls)return;
+  main.insertBefore(controls,main.querySelector('.portfolio-filter-buttons'));
+  controls.onclick=e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-cut-preset]');if(b)portfolioSetCutPreset(b.dataset.cutPreset);};
+}
 function renderPortfolioBody(){
   const target=$('#portfolioContent'),all=portfolioCredits(),credits=all.filter(portfolioMatches),tab=portfolioState.tab;
   if(tab!=='summary'&&portfolioState.from&&portfolioState.to&&portfolioState.from>portfolioState.to){target.innerHTML='<p class="portfolio-warning" role="alert">La fecha desde no puede ser posterior a la fecha hasta.</p>';return;}
@@ -942,6 +1044,7 @@ function renderPortfolioBody(){
     const saved=portfolioReadNotes(),status=r=>{const late=r.pending>0&&r.date&&r.date<portfolioToday();return `<span class="pill portfolio-status ${r.pending<=0?'pill-green':late?'pill-amber':'pill-aqua'}">${escapeHtml(r.row.status||'Pendiente')}</span>${late?`<small>${portfolioDaysBetween(r.date,portfolioToday())} días de atraso</small>`:''}`;},noteAction=r=>tab==='collections'&&can('manageCollections')&&can('notes')?`<button class="btn btn-sm btn-secondary" data-note="${escapeAttr(r.credit.id)}">Registrar gestión</button>`:'';
     target.innerHTML=(tab==='collections'?`<p>Vencimientos hasta hoy. Gestión interna; sin contacto automático.</p>${saved.ok?'':'<p class="portfolio-warning" role="alert">No se pudieron leer las notas locales. No se sobrescribirán.</p>'}`:'<p>Una fila por cuota. Se conserva la fecha original cuando existe una prórroga.</p>')+portfolioTable(['Cliente / crédito','Cuota','Fecha vigente / original',['Pendiente','portfolio-number'],'Estado',...(tab==='collections'?['Última gestión / próxima acción']:[]),'Acciones'],rows.map(r=>`<tr><td>${portfolioCreditCell(r.credit)}</td><td>${escapeHtml(String(r.row.number||r.id))}<small>${escapeHtml(r.row.type||'Cuota')}</small></td><td>${escapeHtml(portfolioVisibleDate(r.date)||'Sin fecha')}<small>Original: ${escapeHtml(portfolioVisibleDate(r.original)||'Sin fecha')}</small>${r.date!==r.original?'<small>Prórroga / fecha ajustada</small>':''}</td><td class="portfolio-number">${portfolioFormatMoney(r.pending)}</td><td>${status(r)}</td>${tab==='collections'?`<td class="portfolio-note">${portfolioNoteHtml(saved,r.credit.id)}</td>`:''}<td>${portfolioActionCell(r.credit,r.id)}${noteAction(r)}</td></tr>`),'cuotas',rows.map(r=>`<article class="portfolio-mobile-card"><div class="portfolio-card-head"><div>${portfolioCreditCell(r.credit)}</div><div>${status(r)}</div></div>${portfolioCardValues([['Cuota',escapeHtml(String(r.row.number||r.id))],['Pendiente',portfolioFormatMoney(r.pending)],['Vencimiento',escapeHtml(portfolioVisibleDate(r.date)||'Sin fecha')]])}<details><summary>Detalle de la cuota${tab==='collections'?' y gestión':''}</summary><p>${escapeHtml(r.row.type||'Cuota')}<br>Original: ${escapeHtml(portfolioVisibleDate(r.original)||'Sin fecha')}${r.date!==r.original?'<br>Prórroga / fecha ajustada':''}</p>${tab==='collections'?`<div class="portfolio-note">${portfolioNoteHtml(saved,r.credit.id)}</div>`:''}</details><div class="portfolio-card-actions">${portfolioActionCell(r.credit,r.id)}${noteAction(r)}</div></article>`));
   }
+  portfolioDockCutControls(tab==='summary'?target:null);
   if(tab==='summary'){const cutInput=document.getElementById('portfolioCutDate');if(cutInput)cutInput.onchange=e=>portfolioSetCut(e.target.value);const form=target.querySelector('[data-concentration-form]');if(form)form.onsubmit=e=>{e.preventDefault();portfolioCommitConcentrationLimit();};pzInfoNoteEnhance(target);}
   target.onclick=e=>{const form=e.target&&e.target.closest&&e.target.closest('[data-concentration-form]');const isConc=!!(form&&((form.dataset&&form.dataset.concentrationForm)||(typeof form.getAttribute==='function'&&form.getAttribute('data-concentration-form'))));if(isConc){if(typeof e.preventDefault==='function')e.preventDefault();if(typeof e.stopPropagation==='function')e.stopPropagation();if((e.target.closest&&e.target.closest('[data-concentration-save]'))||e.type==='submit')portfolioCommitConcentrationLimit();return;}const b=e.target.closest('button');if(b){if(b.dataset.registerPayment){const id=$('#portfolioPaymentCredit').value;if(id)portfolioOpenCredit(id,'payment');else {toast('Selecciona un crédito para registrar el pago.');$('#portfolioPaymentCredit').focus();}}else if(b.dataset.cutPreset)portfolioSetCutPreset(b.dataset.cutPreset);else if(b.dataset.digest&&typeof carteraToggleDigest==='function')carteraToggleDigest(b.dataset.digest);else if(b.dataset.collection)portfolioOpenCollections(b.dataset.collection==='clear'?'':b.dataset.collection);else if(b.dataset.drill)portfolioDrill(b.dataset.drill);else if(b.dataset.rangeFrom)portfolioDrillRange(b.dataset.rangeFrom,b.dataset.rangeTo);else if(b.dataset.credit)portfolioOpenCredit(b.dataset.credit,b.dataset.action,b.dataset.row||'');else if(b.dataset.note)portfolioOpenNote(b.dataset.note);return;}const row=e.target.closest('[data-credit]');if(row)portfolioOpenCredit(row.dataset.credit,row.dataset.action||'detail',row.dataset.row||'');};
 }

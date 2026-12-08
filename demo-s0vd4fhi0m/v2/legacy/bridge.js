@@ -438,8 +438,20 @@ function installReportFrames(doc, baseUrl) {
   };
 
   const isReportFrame = (n) => n && n.tagName === 'IFRAME' && n.hasAttribute('srcdoc');
-  doc.addEventListener('load', (e) => { if (isReportFrame(e.target)) style(e.target); }, true);
+  // Modo noche dentro del reporte: el documento srcdoc sigue el tema del documento que lo contiene (v2 · Buró).
+  const syncTheme = (frame) => {
+    let d;
+    try { d = frame.contentDocument; } catch (_) { return; }
+    if (!d || !d.documentElement) return;
+    const dark = doc.documentElement.getAttribute('data-pz-theme') === 'dark';
+    if (dark) d.documentElement.setAttribute('data-pz-theme', 'dark');
+    else d.documentElement.removeAttribute('data-pz-theme');
+  };
+  const syncAllThemes = () => doc.querySelectorAll('iframe[srcdoc]').forEach(syncTheme);
+  try { new MutationObserver(syncAllThemes).observe(doc.documentElement, { attributes: true, attributeFilter: ['data-pz-theme'] }); } catch (_) { /* sin observador */ }
+  doc.addEventListener('load', (e) => { if (isReportFrame(e.target)) { style(e.target); syncTheme(e.target); } }, true);
   doc.querySelectorAll('iframe[srcdoc]').forEach(style);
+  syncAllThemes();
 }
 
 return installReportFrames;
