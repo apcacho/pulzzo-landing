@@ -1,5 +1,5 @@
 {
-  "source": "pulzzo-v2 v72.5.36 (v72.5.35 + Resumen como tablero: Hoy, Periodo y Análisis; «Saldos globales» en la tabla de amortización)",
+  "source": "pulzzo-v2 v72.5.36.1 (v72.5.36 + carga en frío de Resumen, ruta y menú del detalle del crédito, Escape en «Ver detalle»)",
   "inlineScripts": [
     {
       "name": "inline-1.js",

@@ -326,7 +326,7 @@
     var coloc = biCard('colocacion');
     if (coloc) {
       var c0 = coloc.querySelector('.bi-kpi'), cp = kpiParts(c0);
-      if (cp) { var mm = /(-?\d+(?:\.\d+)?)% contra (.+)$/.exec(cp.note); kpis.push({ label: 'Colocación del mes', value: cp.value, scope: 'corte', note: cp.note.replace(/ · -?\d+(?:\.\d+)?% contra .+$/, '') + (mm ? ' · vs ' + mm[2] : ''), delta: mm ? '<span class="rbi-delta rbi-delta-' + (+mm[1] > 0 ? 'up' : +mm[1] < 0 ? 'down' : 'flat') + '">' + (+mm[1] > 0 ? '+' : '') + mm[1] + '%</span>' : '' }); }
+      if (cp) { kpis.push({ label: 'Colocación del mes', value: cp.value, scope: 'corte', note: cp.note.replace(/ · -?\d+(?:\.\d+)?% contra .+$/, '') }); }  // sin insignia de variación: el % contra el mes anterior sigue en la tarjeta «Colocación del mes»
     }
     if (kam) { var sk = findKpi(kam, '.crm-ind-stat', 'Saldo de cartera'), ak = findKpi(kam, '.crm-ind-stat', 'Créditos asignados'); if (sk) kpis.push({ label: 'Saldo de cartera', value: sk.value, scope: 'cartera', note: ak ? ak.value + ' créditos asignados' : '' }); }
     if (cob) { var mk = findKpi(cob, '.crm-ind-stat', 'Total en mora'); if (mk) kpis.push({ label: 'Total en mora', value: mk.value, scope: 'corte', note: mk.note, tone: parseCell(mk.value).n > 0 ? 'warn' : 'ok' }); }
@@ -381,6 +381,7 @@
     if (fMain || embBi || embPac) {
       var ec = card('periodo', 7, 'rbi-funnel', cardHead('Embudo de solicitudes', 'periodo', 'embudo'));
       var eb = body(ec);
+      eb.appendChild(el('p', 'rbi-def-note', '<strong>Periodo seleccionado.</strong> «Aprobada» cuenta toda solicitud que llegó a oferta aprobada, aunque después el cliente la haya aceptado o se haya dispersado (cada paso incluye a los siguientes).'));
       if (embBi && embBi.querySelector('.bi-kpis')) mv(embBi.querySelector('.bi-kpis'), eb);
       if (fMain) mv(fMain, eb); else if (embPac) mv(embPac, eb);
       modal('embudo', 'Embudo de solicitudes', 'periodo', periodText(), [funnel, embBi, fStall, fMain ? embPac : null]);
@@ -391,6 +392,7 @@
       var lb = lc.querySelector('.rbi-card-body');
       var serie = colocacionSerie(); if (serie.length) lb.appendChild(el('div', 'rbi-chart-wrap', columnChart(serie, 'Colocación por mes (últimos 6 meses)')));
     }
+    if (evol && evol.querySelector('.chart-card-head') && !evol.querySelector('.rbi-def-note')) evol.querySelector('.chart-card-head').appendChild(el('p', 'rbi-def-note', '<strong>Periodo seleccionado.</strong> «Aprobadas» aquí cuenta solo las solicitudes cuya oferta ya aceptó el cliente (o con contrato pendiente o firmado). Las ofertas enviadas que siguen por aceptar se cuentan en «Aprobada» del embudo.'));
     if (charts && (evol || charts.querySelector('.dashboard-block-head'))) {
       if (evol || !prov) full('periodo', 4, 'Tendencias operativas', 'periodo', charts, 'rbi-plain');
     }
