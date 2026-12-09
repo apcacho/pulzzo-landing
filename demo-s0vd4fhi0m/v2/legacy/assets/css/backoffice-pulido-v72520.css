@@ -204,9 +204,10 @@ html[data-pz-theme="dark"] body.backoffice-typography .crm-agenda-owner span{col
 /* iPad 821–1180: the default grid is 282px but a mid-width rule shrunk it to 240px,
    so titles and content sat under the fixed sidebar. */
 @media (max-width:1180px) and (min-width:821px){
-  #appView.app,
-  #appView,
-  .app{grid-template-columns:282px minmax(0,1fr)}
+  /* v2 v72.5.38.1: solo con el menú expandido; contraído vale la regla de 80 px (antes esta ganaba y dejaba 282 px vacíos). */
+  #appView.app:not(.sidebar-collapsed),
+  #appView:not(.sidebar-collapsed),
+  .app:not(.sidebar-collapsed){grid-template-columns:282px minmax(0,1fr)}
 }
 @media print{
   .period-tabs,.card,.chart-card,.kpi,.modal,.cfg-area-card{box-shadow:none}

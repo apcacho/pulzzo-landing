@@ -1,5 +1,5 @@
 {
-  "source": "pulzzo-v2 v72.5.38 (v72.5.37.1 + BI de vuelta en pantalla: «Ver por» en Rentabilidad, Margen y Quién paga mejor con todos los cortes de main, indicadores del bloque, listas completas, Dónde se detienen y Embudo de pacientes en Periodo)",
+  "source": "pulzzo-v2 v72.5.38.1 (v72.5.38 + cifras que no se parten ni se cortan, Casos por tramo en barras, Gestiones por KAM a todo el ancho, menú contraído: todas las secciones usan el ancho libre)",
   "inlineScripts": [
     {
       "name": "inline-1.js",

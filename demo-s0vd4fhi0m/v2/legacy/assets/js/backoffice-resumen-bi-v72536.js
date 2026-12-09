@@ -258,12 +258,20 @@
       return el('div', 'rbi-step-list', '<table><caption>Solicitudes del embudo</caption><thead><tr><th>Solicitud</th><th>Paciente</th><th>Paso actual</th><th>Etapa</th><th class="num">Monto solicitado</th></tr></thead><tbody>' + tr + '</tbody></table>');
     } catch (e) { try { console.error('Pulzzo embudoLista', e); } catch (_) {} return null; }
   }
+  // v72.5.38.1 · cifra corta para etiquetas angostas (el valor completo queda en el title y en la tabla).
+  function moneyShort(v) {
+    var n = Number(v || 0), a = Math.abs(n), sg = n < 0 ? '-$' : '$';
+    if (a >= 1e6) return sg + (a / 1e6).toFixed(2) + ' M';
+    if (a >= 1e5) return sg + Math.round(a / 1000).toLocaleString('en-US') + ' mil';
+    if (a >= 1e4) return sg + (Math.round(a / 100) / 10).toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' mil';
+    return money(n);
+  }
   function columnChart(serie, title) {
     if (!serie.length) return '';
     var max = Math.max.apply(null, serie.map(function (s) { return s.amount; }).concat([0]));
     return '<figure class="rbi-cols" aria-label="' + esc(title) + '"><figcaption>' + esc(title) + '</figcaption><div class="rbi-cols-grid">' + serie.map(function (s) {
       var h = max > 0 && s.amount > 0 ? Math.max(4, Math.round(s.amount / max * 100)) : 0;
-      return '<div class="rbi-col" role="button" tabindex="0" data-rbi-drill="' + esc('colocacion|' + s.label) + '" title="' + esc(s.label + ': ' + money(s.amount) + ' · ' + s.count + ' créditos') + '"><span class="rbi-col-val">' + esc(money(s.amount)) + '</span><span class="rbi-col-track"><i style="height:' + h + '%"></i></span><span class="rbi-col-label">' + esc(s.label) + '</span></div>';
+      return '<div class="rbi-col" role="button" tabindex="0" data-rbi-drill="' + esc('colocacion|' + s.label) + '" title="' + esc(s.label + ': ' + money(s.amount) + ' · ' + s.count + ' créditos') + '"><span class="rbi-col-val">' + esc(moneyShort(s.amount)) + '</span><span class="rbi-col-track"><i style="height:' + h + '%"></i></span><span class="rbi-col-label">' + esc(s.label) + '</span></div>';
     }).join('') + '</div></figure>';
   }
 
@@ -364,6 +372,15 @@
       } }
     ]
   };
+  // Tabla de «Ver detalle» de Distribución por doctor: mismos renglones que muestra la gráfica en ese momento (se refresca al abrir).
+  function distTable() {
+    var L = LISTS.distribucion[0], hs = L.headers();
+    return '<table><caption>Distribución por doctor</caption><thead><tr>' + hs.map(function (h, i) { return '<th' + (i === 2 ? ' class="num"' : '') + '>' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' + distRows() + '</tbody></table>';
+  }
+  function distRows() {
+    var rows = LISTS.distribucion[0].rows();
+    return rows.length ? rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td><td class="num">' + esc(r[2]) + '</td></tr>'; }).join('') : '<tr><td colspan="3">No hay médicos o clínicas para este filtro.</td></tr>';
+  }
   function csvFrom(hs, rows) {
     var keep = hs.map(function (h, i) {
       if (/ciec/i.test(h)) return false;
@@ -640,6 +657,18 @@
     full('hoy', 6, 'Tiempo objetivo de atención', 'periodo', sla, 'rbi-plain');
     full('hoy', 12, 'Agenda de seguimiento', 'corte', agenda, 'rbi-plain');
     full('hoy', 8, 'Indicadores de cobranza', 'corte', cob, 'rbi-plain', 'Gestiones del periodo: periodo seleccionado');
+    // v72.5.38.1 · «Casos por tramo»: el texto corrido («1-30 días: 5 · 31-60 días: 3 · …») se ve también como barras.
+    // El texto original se conserva (para lectores de pantalla y la exportación); solo se oculta a la vista.
+    if (cob) Array.prototype.forEach.call(cob.querySelectorAll('.crm-ind-stat'), function (st) {
+      var lb = st.querySelector('span'), sm = st.querySelector('small');
+      if (!lb || !sm || T(lb) !== 'Casos por tramo' || st.querySelector('.rbi-tramo-bars')) return;
+      var parts = T(sm).split(' · ').map(function (x) { var m = /^(.*):\s*(\d+)$/.exec(x); return m ? [m[1], Number(m[2])] : null; });
+      if (!parts.length || parts.some(function (x) { return !x; })) return;
+      var mx = Math.max.apply(null, parts.map(function (x) { return x[1]; }).concat([1]));
+      sm.classList.add('rbi-sr-only');
+      st.appendChild(el('ul', 'rbi-tramo-bars', parts.map(function (x) { return '<li><span class="rbi-tb-l">' + esc(x[0]) + '</span><span class="rbi-tb-bar" aria-hidden="true"><i class="rbi-w' + Math.round(x[1] / mx * 20) * 5 + '"></i></span><span class="rbi-tb-n">' + x[1] + '</span></li>'; }).join('')));
+      st.lastChild.setAttribute('aria-hidden', 'true'); st.classList.add('rbi-has-tramo-bars');
+    });
     full('hoy', cob ? 4 : 12, 'Actividad reciente', 'periodo', act, 'rbi-plain');
 
     /* PERIODO */
@@ -740,10 +769,14 @@
       compact('kam', 'Tablero por KAM', 'cartera', kam, findKpi(kam, '.crm-ind-stat', 'Saldo de cartera'), pickRows(kt, [0, 2, 6], 999), { tall: 1, cols: ['KAM', 'Saldo de cartera', 'Monto en mora'] });
     }
     if (prov) {
-      var pr = Array.prototype.slice.call(prov.querySelectorAll('.chart-provider-row')).map(function (r) { return [T(r.querySelector('.chart-bar-label strong')) || T(r.querySelector('.chart-bar-label')), T(r.querySelector('.chart-bar-value'))]; });
-      var sels = prov.querySelectorAll('select'), sel = sels[sels.length - 1], metricLabel = sel && sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '';
-      compact('distribucion', 'Distribución por doctor', 'periodo', prov, { label: metricLabel || 'Métrica', value: pr.length ? pr[0][0] : '—', note: pr.length ? 'Primer lugar · ' + pr[0][1] : '' }, pr, { bar: 1, tall: 1, cols: ['Doctor / clínica', metricLabel || 'Valor'], empty: 'No hay médicos o clínicas para este filtro.' });
-      if (charts && !evol && charts.parentNode === stash) { /* bloque sin otras gráficas: su encabezado va con la distribución */ mv(charts, doc.querySelector('[data-rbi-modal="distribucion"] .rbi-modal-body')); }
+      // v72.5.38.1 · la gráfica completa de main (buscador, tipo, métrica y «Ver detalle» por renglón) vuelve a la pantalla; el nodo es el mismo, no una copia.
+      var dh = charts && !evol && charts.parentNode === stash ? charts.querySelector('.dashboard-block-head') : null;
+      var dc = full('analisis', 12, 'Distribución por doctor', 'periodo', prov, 'rbi-plain rbi-dist');
+      if (dc) {
+        if (dh) { var dbody = dc.querySelector('.rbi-card-body'); dbody.insertBefore(dh, dbody.firstChild); }
+        dc.querySelector('.rbi-card-scope').insertAdjacentHTML('beforeend', '<button type="button" class="rbi-detail-btn" data-rbi-open="distribucion" aria-haspopup="dialog">Ver detalle</button>');
+        modal('distribucion', 'Distribución por doctor', 'periodo', '', [el('div', 'rbi-dist-wrap', distTable())]);
+      }
     }
 
     /* Lo que no se reconoció se muestra completo al final de «Periodo» (nada se pierde). */
@@ -784,6 +817,7 @@
   /* ---------- acciones ---------- */
   function openModal(key) {
     var m = doc.querySelector('[data-rbi-modal="' + key + '"]'); if (!m) return;
+    if (key === 'distribucion') { var tbd = m.querySelector('tbody'); if (tbd) tbd.innerHTML = distRows(); }
     state.open = key; m.hidden = false;
     var r = m.closest('.rbi-root'); if (r) r.classList.add('rbi-has-modal');
     var b = m.querySelector('.rbi-close'); try { b && b.focus({ preventScroll: true }); } catch (e) {}
