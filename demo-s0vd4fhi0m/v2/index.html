@@ -1,12 +1,32 @@
 <!doctype html>
 <html lang="es-MX">
 <head>
+  <link rel="modulepreload" crossorigin="" href="./assets/index-B0_TlT8U.js">
+
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
   <title>Backoffice · Pulzzo (versión nueva)</title>
+  <!-- v72.5.37: la precarga de la copia arranca desde el inicio de la página (antes de los demás scripts). -->
+  <script src="./vendor/warm-copy.js"></script>
+  <!-- v72.5.37: los scripts de abajo se descargan todos a la vez (antes se pedían uno tras otro, ~2 s en recarga con sesión). No cambia su orden ni lo que hacen. -->
+  <link rel="preload" as="script" href="./vendor/csp-bridge.js">
+  <link rel="preload" as="script" href="./vendor/pulzzo-money-core.js">
+  <link rel="preload" as="script" href="./vendor/staff-access.js">
+  <link rel="preload" as="script" href="./vendor/crm-demo-store.js">
+  <link rel="preload" as="script" href="./vendor/doctor-publication-context.js">
+  <link rel="preload" as="script" href="./vendor/doctor-publication.js">
+  <link rel="preload" as="script" href="./vendor/pulzzo-v1.js">
+  <link rel="preload" as="script" href="./vendor/legacy-globals.js">
+  <link rel="preload" as="script" href="./vendor/doctor-publication-backoffice.js">
+  <link rel="preload" as="script" href="./vendor/crm-office-adapter.js">
+  <link rel="preload" as="script" href="./vendor/crm-demo-office.js">
+  <link rel="preload" as="script" href="./vendor/crm-assisted.js">
+  <link rel="preload" as="script" href="./vendor/crm-onboarding-session.js">
+  <link rel="preload" as="script" href="./vendor/backoffice-modo-pruebas.js">
+  <link rel="preload" as="script" href="./vendor/backoffice-insights.js">
   <link rel="icon" href="./logo-pulzzo.png">
   <link rel="stylesheet" href="./fonts/fonts.css">
   <link rel="stylesheet" href="./vendor/pulzzo-v1.css">
@@ -17,7 +37,7 @@
   <script src="./vendor/doctor-publication-context.js"></script>
   <script src="./vendor/doctor-publication.js"></script>
   <script src="./vendor/pulzzo-v1.js"></script>
-  <script type="module" crossorigin src="./assets/index-cWNTW_V4.js"></script>
+  <script type="module" crossorigin src="./assets/index-B0_TlT8U.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-CD1_ZZOt.css">
 </head>
 <body>
@@ -37,6 +57,5 @@
   <!-- Etapa 6b · Solicitudes de pacientes: mismo módulo de la versión actual (copia exacta) para la barra
        «Solicitudes filtradas · Exportar CSV · Exportar Excel». -->
   <script src="./vendor/backoffice-insights.js"></script>
-  <script src="./vendor/warm-copy.js"></script>
 </body>
 </html>

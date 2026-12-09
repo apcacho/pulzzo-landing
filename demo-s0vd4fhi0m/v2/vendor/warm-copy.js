@@ -22,14 +22,13 @@
         if (u.origin !== location.origin || seen[u.href]) continue;
         seen[u.href] = 1; urls.push(u.href);
       }
-      var i = 0;
-      function next() {
-        if (i >= urls.length) { window.__pzCopyWarm = 'listo'; return; }
-        var batch = urls.slice(i, i + 6); i += 6;
-        Promise.all(batch.map(function (u) { return fetch(u, { credentials: 'same-origin' }).then(function (r) { return r.arrayBuffer(); }).catch(function () {}); })).then(next);
-      }
+      // v72.5.37: todos los archivos se piden de una vez y en el orden en que la copia los usa (el navegador los reparte por conexión),
+      // con prioridad baja para no frenar la descarga del código principal.
+      var pending = urls.length;
+      function done() { pending -= 1; if (pending <= 0) window.__pzCopyWarm = 'listo'; }
+      if (!pending) { window.__pzCopyWarm = 'listo'; return; }
       window.__pzCopyWarm = 'cargando';
-      next();
+      urls.forEach(function (u) { fetch(u, { credentials: 'same-origin', priority: 'low' }).then(function (r) { return r.arrayBuffer(); }).catch(function () {}).then(done); });
     }).catch(function () {});
   }
   function start() { (window.requestIdleCallback || function (f) { setTimeout(f, 50); })(warm); }

@@ -19,6 +19,8 @@ function crmMoney(v){return typeof insightsMoney==='function'?insightsMoney(v):N
 function crmDMY(v){return typeof insightsDMY==='function'?insightsDMY(v):(function(){const s=String(v||'').slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(s)?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'';})();}
 function crmIso(v){if(typeof insightsIsoDay==='function')return insightsIsoDay(v);const s=String(v||'');const m=s.match(/^(\d{4}-\d{2}-\d{2})/);return m?m[1]:'';}
 function crmToday(){return typeof insightsToday==='function'?insightsToday():(typeof pulzzoBusinessDateMX==='function'?pulzzoBusinessDateMX():new Date().toISOString().slice(0,10));}
+/* v72.5.37: solicitudes que ven la agenda y los indicadores; con un filtro global de Resumen activo, solo las que cumplen el filtro (Resumen lo define; sin filtro, todas). */
+function crmDashPatients(){try{if(typeof window!=='undefined'&&typeof window.pzResumenPacientes==='function')return window.pzResumenPacientes();}catch(e){}return typeof db!=='undefined'&&db&&Array.isArray(db.patients)?db.patients:[];}
 function crmStamp(v){return typeof insightsStamp==='function'?insightsStamp(v):(crmDMY(v)||'');}
 function crmCan(cap){return typeof can==='function'&&can(cap);}
 function crmSession(){return typeof staffCurrentSession==='function'?staffCurrentSession():(typeof session!=='undefined'?session:null);}
@@ -150,7 +152,7 @@ let crmAgendaOwner='all';
 let crmAgendaShowAll=false;
 const CRM_AGENDA_PAGE=10;
 function crmAgendaSources(){
-  const items=[],today=crmToday(),patients=typeof db!=='undefined'&&db&&Array.isArray(db.patients)?db.patients:[];
+  const items=[],today=crmToday(),patients=crmDashPatients();
   const notes=(typeof portfolioReadNotes==='function'?portfolioReadNotes().notes:[])||[];
   notes.forEach(n=>{
     if(!n||!n.nextDate)return;
@@ -262,7 +264,7 @@ function crmOwnerMatches(owner,id,name){
 }
 function crmPatientIdForContact(contactId){
   if(!contactId)return '';
-  const patients=typeof db!=='undefined'&&db&&Array.isArray(db.patients)?db.patients:[];
+  const patients=crmDashPatients();
   const hit=patients.find(p=>p&&((p.crmIntake&&p.crmIntake.contactId===contactId)||p.crmContactId===contactId||p.contactId===contactId));
   return hit?hit.id:'';
 }
@@ -342,7 +344,7 @@ function crmKamBoardRows(patients,options){
   const today=crmToday();
   const snapshot=options.snapshot===undefined?(typeof insightsCrmSnapshot==='function'?insightsCrmSnapshot():null):options.snapshot;
   const roster=options.roster||(typeof insightsKamRoster==='function'?insightsKamRoster():[]);
-  const list=patients||(typeof db!=='undefined'&&db&&db.patients)||[];
+  const list=patients||crmDashPatients();
   const map=new Map();
   const ensure=id=>{
     const name=typeof insightsKamName==='function'?insightsKamName(id,roster):(roster.find(r=>r.id===id)||{}).name||id||'Sin KAM asignado';
@@ -398,7 +400,7 @@ function crmKamBoardHtml(patients,options){
 }
 
 function crmScopePatients(patients){
-  patients=Array.isArray(patients)?patients:(typeof db!=='undefined'&&db&&Array.isArray(db.patients)?db.patients:[]);
+  patients=Array.isArray(patients)?patients:crmDashPatients();
   if(!crmCan('viewKamPerformance')&&crmCan('crmView')){
     const id=crmActorId(),name=crmActorName(),creditMap=crmCreditMap();
     patients=patients.filter(p=>{
@@ -626,7 +628,7 @@ function crmInstall(){
           if(!host.querySelector('#crmAgenda'))host.insertAdjacentHTML('beforeend',crmAgendaHtml());
           // Cobranza y tablero por KAM son de cartera (al corte de hoy, como dicen sus textos y como Cartera): toda la cartera
           // visible, sin el filtro de fechas de solicitud. Solo «Gestiones del periodo» usa el periodo seleccionado.
-          const patients=(typeof db!=='undefined'&&db&&Array.isArray(db.patients)&&db.patients)||[];
+          const patients=crmDashPatients();
           const inPeriod=typeof isWithinDashboardRange==='function'?(v=>isWithinDashboardRange(v)):null;
           const ind=crmCobranzaIndicatorsHtml(patients,{inPeriod}),indEl=host.querySelector('#crmCobranzaIndicators');
           if(indEl)indEl.outerHTML=ind;else if(ind)host.insertAdjacentHTML('beforeend',ind);

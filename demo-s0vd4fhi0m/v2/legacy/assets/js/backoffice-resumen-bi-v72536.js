@@ -14,9 +14,10 @@
   var has = function (n) { return typeof g[n] === 'function'; };
   // dashboardFilters y db son «let» del backoffice: se leen por nombre, no como propiedades de window.
   function filters() { try { return typeof dashboardFilters !== 'undefined' && dashboardFilters ? dashboardFilters : {}; } catch (e) { return {}; } }
-  function patientsAll() { try { return typeof db !== 'undefined' && db && Array.isArray(db.patients) ? db.patients : []; } catch (e) { return []; } }
+  function patientsRaw() { try { return typeof db !== 'undefined' && db && Array.isArray(db.patients) ? db.patients : []; } catch (e) { return []; } }
+  function patientsAll() { var a = patientsRaw(); return fOn() ? a.filter(fMatchPatient) : a; }
 
-  var state = { tab: 'hoy', open: '', sort: {}, search: {} };
+  var state = { tab: 'hoy', open: '', sort: {}, search: {}, drill: null };
   var moved = [];
   var building = false;
 
@@ -110,7 +111,8 @@
       if (opts.bar != null) { var p = parseCell(r[opts.bar]); var w = max > 0 && p.n > 0 ? Math.max(3, Math.round(p.n / max * 100)) : 0; bar = '<span class="rbi-bar" aria-hidden="true"><i style="width:' + w + '%"></i></span>'; }
       var label = r[0];
       if (r.sub) label = '<span class="rbi-row-name">' + esc(r[0]) + '</span><small class="rbi-row-sub">' + esc(r.sub) + '</small>';
-      return '<div class="rbi-rows-row"><span class="rbi-row-label">' + label + '</span>' + r.slice(1).map(function (v) { return '<span class="rbi-row-val">' + esc(v) + '</span>'; }).join('') + bar + '</div>';
+      var dr = opts.drill ? ' role="button" tabindex="0" data-rbi-drill="' + esc(opts.drill + '|' + r[0]) + '" aria-label="Ver detalle de ' + esc(r[0]) + '"' : '';
+      return '<div class="rbi-rows-row"' + dr + '><span class="rbi-row-label">' + label + '</span>' + r.slice(1).map(function (v) { return '<span class="rbi-row-val">' + esc(v) + '</span>'; }).join('') + bar + '</div>';
     }).join('') + '</div>';
     return html;
   }
@@ -183,12 +185,52 @@
       return out;
     } catch (e) { return []; }
   }
+  /* ---------- gráficas pequeñas en los indicadores (v72.5.37): solo con cifras que Resumen ya calcula ---------- */
+  function sparkSvg(vals, label) {
+    if (!vals || vals.length < 2) return '';
+    var max = Math.max.apply(null, vals), min = Math.min.apply(null, vals), span = max - min || 1;
+    var pts = vals.map(function (v, i) { return (i / (vals.length - 1) * 100).toFixed(1) + ',' + (24 - (v - min) / span * 22).toFixed(1); }).join(' ');
+    return '<svg class="rbi-kpi-spark" viewBox="0 0 100 26" preserveAspectRatio="none" role="img" aria-label="' + esc(label) + '"><title>' + esc(label) + '</title><polyline points="' + pts + '"/></svg>';
+  }
+  function requestedSerie() {
+    try {
+      if (!has('dashboardFinancials') || !has('dashboardEntityDate')) return null;
+      var cut = today(), y = +cut.slice(0, 4), m = +cut.slice(5, 7) - 1, all = patientsAll(), out = [], labs = [];
+      for (var i = 5; i >= 0; i--) {
+        var from = new Date(y, m - i, 1, 12), to = new Date(y, m - i + 1, 1, 12);
+        var rows = all.filter(function (p) { var d = g.dashboardEntityDate(p); return d && d >= from && d < to; });
+        out.push(Number(g.dashboardFinancials(rows).requested) || 0); labs.push(money(out[out.length - 1]));
+      }
+      return { vals: out, label: 'Monto solicitado por mes, últimos 6 meses: ' + labs.join(' · ') };
+    } catch (e) { return null; }
+  }
+  // Lista de los créditos colocados en cada uno de los últimos 6 meses (mismas fechas y montos que usa la gráfica de colocación).
+  function coloLista(serie) {
+    try {
+      if (!serie.length || !has('portfolioCredits') || !has('portfolioRecordDispersionDate')) return null;
+      var credits = g.portfolioCredits() || [], cut = today(), y = +cut.slice(0, 4), m = +cut.slice(5, 7), rows = '';
+      for (var i = 5, k = 0; i >= 0; i--, k++) {
+        var d = new Date(y, m - 1 - i, 1, 12), ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), lab = serie[k] ? serie[k].label : ym;
+        var list = credits.filter(function (c) { var f = g.portfolioRecordDispersionDate(c.record) || ''; return f && f.slice(0, 7) === ym && f <= cut; });
+        list.sort(function (a, b) { return String(g.portfolioRecordDispersionDate(b.record)).localeCompare(String(g.portfolioRecordDispersionDate(a.record))); });
+        var tot = 0;
+        list.forEach(function (c) {
+          var t = c.terms || {}, amt = Math.round((Number(t.totalFinancedAmount || 0) || Number(t.approvedAmount || 0) || 0) * 100) / 100; tot += amt;
+          rows += '<tr><td>' + esc(lab) + '</td><td>' + esc(c.code || c.id || '') + '</td><td>' + esc(c.name || '') + '</td><td>' + esc(dmy(g.portfolioRecordDispersionDate(c.record))) + '</td><td class="num">' + esc(money(amt)) + '</td><td>' + esc(t.termMonths ? t.termMonths + ' meses' : 'Sin plazo') + '</td></tr>';
+        });
+        if (!list.length) rows += '<tr><td>' + esc(lab) + '</td><td colspan="5">Sin créditos colocados</td></tr>';
+        rows += '<tr class="rbi-total-row"><td>Total ' + esc(lab) + '</td><td>' + list.length + ' créditos</td><td></td><td></td><td class="num">' + esc(money(Math.round(tot * 100) / 100)) + '</td><td></td></tr>';
+      }
+      var wrap = el('div', 'rbi-coloc-list', '<table><caption>Créditos colocados por mes</caption><thead><tr><th>Mes</th><th>Crédito</th><th>Paciente</th><th>Fecha de dispersión</th><th class="num">Monto</th><th>Plazo</th></tr></thead><tbody>' + rows + '</tbody></table>');
+      return wrap;
+    } catch (e) { return null; }
+  }
   function columnChart(serie, title) {
     if (!serie.length) return '';
     var max = Math.max.apply(null, serie.map(function (s) { return s.amount; }).concat([0]));
     return '<figure class="rbi-cols" aria-label="' + esc(title) + '"><figcaption>' + esc(title) + '</figcaption><div class="rbi-cols-grid">' + serie.map(function (s) {
       var h = max > 0 && s.amount > 0 ? Math.max(4, Math.round(s.amount / max * 100)) : 0;
-      return '<div class="rbi-col" title="' + esc(s.label + ': ' + money(s.amount) + ' · ' + s.count + ' créditos') + '"><span class="rbi-col-val">' + esc(money(s.amount)) + '</span><span class="rbi-col-track"><i style="height:' + h + '%"></i></span><span class="rbi-col-label">' + esc(s.label) + '</span></div>';
+      return '<div class="rbi-col" role="button" tabindex="0" data-rbi-drill="' + esc('colocacion|' + s.label) + '" title="' + esc(s.label + ': ' + money(s.amount) + ' · ' + s.count + ' créditos') + '"><span class="rbi-col-val">' + esc(money(s.amount)) + '</span><span class="rbi-col-track"><i style="height:' + h + '%"></i></span><span class="rbi-col-label">' + esc(s.label) + '</span></div>';
     }).join('') + '</div></figure>';
   }
 
@@ -310,6 +352,115 @@
   }
 
   /* ---------- armado ---------- */
+  /* ---------- filtros globales de Resumen (v72.5.37) ----------
+     KAM, doctor/clínica y producto. Solo reducen los datos que leen las mismas funciones de siempre (créditos, solicitudes,
+     doctores) mientras Resumen está en pantalla; no cambian reglas ni cálculos, no escriben nada y desaparecen al quitar el filtro. */
+  var FILT = { kam: '', doctor: '', product: '' };
+  var FIELDS = [['kam', 'KAM'], ['doctor', 'Doctor / clínica'], ['product', 'Producto']];
+  var fMemo = null;
+  function fActive() { return !!(FILT.kam || FILT.doctor || FILT.product); }
+  function fOn() {
+    try { return fActive() && g.__pzResumenActive !== false && typeof currentView !== 'undefined' && currentView === 'dashboard'; } catch (e) { return false; }
+  }
+  function fCtx() {
+    if (!fMemo) {
+      fMemo = { snap: null, kam: {}, doc: {}, prod: {} };
+      try { fMemo.snap = has('insightsCrmSnapshot') ? g.insightsCrmSnapshot() : null; } catch (e) {}
+      setTimeout(function () { fMemo = null; }, 0);
+    }
+    return fMemo;
+  }
+  function kamOf(p) {
+    var c = fCtx(), id = p && p.id;
+    if (c.kam[id] === undefined) { var k = ''; try { k = (g.insightsKamOf(p, c.snap) || {}).id || ''; } catch (e) {} c.kam[id] = k; }
+    return c.kam[id];
+  }
+  function docKeys(p) {
+    var c = fCtx(), id = p && p.id;
+    if (c.doc[id] === undefined) { var k = []; try { k = g.insightsDoctorKeys(p).map(function (x) { return x.key; }); } catch (e) {} c.doc[id] = k; }
+    return c.doc[id];
+  }
+  function prodOf(p) { try { return g.normalizeInterestCalculationBase(p) === 'global' ? 'Global' : 'Insoluto'; } catch (e) { return 'Insoluto'; } }
+  function fMatchPatient(p) {
+    if (!p) return false;
+    if (FILT.kam && kamOf(p) !== (FILT.kam === '-' ? '' : FILT.kam)) return false;
+    if (FILT.doctor && docKeys(p).indexOf(FILT.doctor) < 0) return false;
+    if (FILT.product && prodOf(p) !== FILT.product) return false;
+    return true;
+  }
+  // Doctores y clínicas no tienen KAM ni producto: solo el filtro de doctor los reduce.
+  function fMatchProvider(v) { return !FILT.doctor || FILT.doctor === 'provider:' + (v && v.id); }
+  function fWrap(name, fn) {
+    if (!has(name) || g[name].__rbiFiltered) return;
+    var o = g[name];
+    var w = function () { var r = o.apply(this, arguments); return fOn() && Array.isArray(r) ? fn(r) : r; };
+    w.__rbiFiltered = true; w.__rbiOrig = o; g[name] = w;
+  }
+  function fInstall() {
+    fWrap('portfolioCredits', function (r) { return r.filter(function (c) { return fMatchPatient(c && c.record); }); });
+    fWrap('dashboardFilteredPatients', function (r) { return r.filter(fMatchPatient); });
+    fWrap('dashboardFilteredProviders', function (r) { return FILT.doctor ? r.filter(fMatchProvider) : r; });
+    fWrap('insightsPanelAll', function (r) { return r.filter(fMatchPatient); });
+    // Lista de solicitudes que usan agenda e indicadores de cobranza (backoffice-crm-cobranza.js).
+    g.pzResumenPacientes = function () { return patientsAll(); };
+  }
+  function fOptions() {
+    var raw = patientsRaw(), kams = {}, docs = {}, roster = [];
+    try { roster = has('insightsKamRoster') ? g.insightsKamRoster() : []; } catch (e) {}
+    var snap = null; try { snap = has('insightsCrmSnapshot') ? g.insightsCrmSnapshot() : null; } catch (e) {}
+    var noKam = false;
+    raw.forEach(function (p) {
+      try { var k = (g.insightsKamOf(p, snap) || {}).id || ''; if (k) kams[k] = 1; else noKam = true; } catch (e) {}
+      try { g.insightsDoctorKeys(p).forEach(function (d) { if (!docs[d.key]) docs[d.key] = d.label; }); } catch (e) {}
+    });
+    var kamList = Object.keys(kams).map(function (id) { var r = roster.filter(function (x) { return x.id === id; })[0]; return [id, r ? r.name : id]; }).sort(function (a, b) { return a[1].localeCompare(b[1], 'es'); });
+    if (noKam) kamList.push(['-', 'Sin KAM asignado']);
+    var docList = Object.keys(docs).map(function (k) { return [k, docs[k]]; }).sort(function (a, b) { return a[1].localeCompare(b[1], 'es'); });
+    return { kam: kamList, doctor: docList, product: [['Global', 'Global'], ['Insoluto', 'Insoluto']] };
+  }
+  function fLabel(field, value) {
+    var o = fOptions()[field] || [], m = o.filter(function (x) { return x[0] === value; })[0];
+    return m ? m[1] : value;
+  }
+  function filterBarHtml() {
+    var o = fOptions();
+    var sels = FIELDS.map(function (f) {
+      return '<label class="rbi-fsel"><span>' + esc(f[1]) + '</span><select data-rbi-filter="' + f[0] + '" aria-label="Filtrar Resumen por ' + esc(f[1]) + '"><option value="">Todos</option>' +
+        o[f[0]].map(function (x) { return '<option value="' + esc(x[0]) + '"' + (FILT[f[0]] === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></label>';
+    }).join('');
+    var chips = FIELDS.filter(function (f) { return FILT[f[0]]; }).map(function (f) {
+      var lab = fLabel(f[0], FILT[f[0]]);
+      return '<span class="rbi-chip"><span class="rbi-chip-text"><b>' + esc(f[1]) + ':</b> ' + esc(lab) + '</span><button type="button" class="rbi-chip-x" data-rbi-chip-x="' + f[0] + '" aria-label="Quitar filtro ' + esc(f[1]) + ': ' + esc(lab) + '">×</button></span>';
+    }).join('');
+    return '<span class="rbi-filters-title">Filtros</span><div class="rbi-fsels">' + sels + '</div>' +
+      (chips ? '<div class="rbi-chips" role="list" aria-label="Filtros activos">' + chips + '<button type="button" class="rbi-chip-clear" data-rbi-chip-x="all">Quitar todos</button></div>' +
+        '<p class="rbi-filters-hint">Aplican a toda la pantalla; los bloques que no tienen ese dato lo indican con «No aplica el filtro».</p>' : '');
+  }
+  // Bloques cuyos datos no traen alguno de los campos: 'none' no tiene ninguno; 'prov' solo doctor; 'mixed' tiene solicitudes y doctores.
+  var FSCOPE = { 'Actividad reciente': 'none', 'Doctores y clínicas': 'prov', 'Prioridad operativa': 'mixed' };
+  function markFilterScope(root) {
+    if (!fActive()) return;
+    Array.prototype.forEach.call(root.querySelectorAll('.rbi-card'), function (c) {
+      var t = '', h = c.querySelector('.rbi-card-title h3'), sc = c.querySelector('.rbi-card-scope[aria-label]');
+      if (h) t = T(h); else if (sc) t = String(sc.getAttribute('aria-label') || '').replace(/^Alcance de /, '');
+      var kind = FSCOPE[t] || 'all', miss = [];
+      if (kind === 'none') miss = ['KAM', 'doctor', 'producto'].filter(function (x, i) { return FILT[['kam', 'doctor', 'product'][i]]; });
+      else if (kind === 'prov' || kind === 'mixed') miss = ['KAM', 'producto'].filter(function (x, i) { return FILT[['kam', 'product'][i]]; });
+      if (!miss.length) return;
+      var all = kind === 'none' || (kind === 'prov' && !FILT.doctor);
+      var host = c.querySelector('.rbi-card-title') || c.querySelector('.rbi-card-scope') || c;
+      var txt = kind === 'mixed' ? 'Doctores y clínicas: no aplica el filtro de ' + miss.join(' ni ') : (all ? 'No aplica el filtro' : 'No aplica el filtro de ' + miss.join(' ni '));
+      host.appendChild(el('span', 'rbi-fnote', esc(txt)));
+      c.setAttribute('data-rbi-fscope', kind);
+    });
+  }
+  function fApply() { try { g.renderDashboard(); } catch (e) { try { console.error('Pulzzo', e); } catch (_) {} } }
+  function onFilterChange(ev) {
+    var t = ev.target; if (!t || !t.matches || !t.matches('[data-rbi-filter]')) return;
+    FILT[t.getAttribute('data-rbi-filter')] = t.value; fApply();
+  }
+  function fClear(which) { if (which === 'all') { FILT.kam = ''; FILT.doctor = ''; FILT.product = ''; } else FILT[which] = ''; fApply(); }
+
   function build(host) {
     var raw = Array.prototype.slice.call(host.children);
     var root = el('div', 'rbi-root');
@@ -342,6 +493,7 @@
     if (toolbar) mv(toolbar, head);
     if (hist) mv(hist, head);
     root.insertBefore(head, stash);
+    var fbar = el('section', 'rbi-filters', filterBarHtml()); fbar.setAttribute('aria-label', 'Filtros globales de Resumen'); if (fActive()) fbar.classList.add('rbi-filters-on'); root.insertBefore(fbar, stash);
 
     /* indicadores principales (3–5), leídos de los bloques ya dibujados */
     var kpis = [];
@@ -360,11 +512,22 @@
     if (cob) { var mk = findKpi(cob, '.crm-ind-stat', 'Total en mora'); if (mk) kpis.push({ label: 'Total en mora', value: mk.value, scope: 'corte', note: mk.note, tone: parseCell(mk.value).n > 0 ? 'warn' : 'ok' }); }
     var margen = biCard('margen');
     if (margen) { var mg = kpiParts(margen.querySelector('.bi-kpi')); if (mg) kpis.push({ label: mg.label, value: mg.value, scope: 'cartera', note: mg.note }); }
+    kpis.forEach(function (k) {
+      try {
+        if (k.label === 'Monto solicitado') { var rs = requestedSerie(); if (rs) { k.spark = rs.vals; k.sparkLabel = rs.label; } }
+        else if (k.label === 'Colocación del mes') { var cs = colocacionSerie(); if (cs.length > 1) { k.spark = cs.map(function (x) { return x.amount; }); k.sparkLabel = 'Colocación por mes, últimos 6 meses: ' + cs.map(function (x) { return x.label + ' ' + money(x.amount); }).join(' · '); } }
+        else if (/^Margen/.test(k.label) && margen) {
+          var mrows = pickRows(tableByCaption(margen, 'Margen financiero neto por mes'), [0, 6], 6, true);
+          var mv2 = mrows.map(function (r) { return parseCell(r[1]).n; });
+          if (mv2.length > 1 && mv2.every(function (x) { return typeof x === 'number' && isFinite(x); })) { k.spark = mv2; k.sparkLabel = 'Margen neto por mes: ' + mrows.map(function (r) { return r[0] + ' ' + r[1]; }).join(' · '); }
+        }
+      } catch (e) { }
+    });
     if (kpis.length) {
       var strip = el('section', 'rbi-kpis');
       strip.setAttribute('aria-label', 'Indicadores principales');
       strip.innerHTML = kpis.slice(0, 5).map(function (k) {
-        return '<article class="rbi-kpi' + (k.tone ? ' rbi-tone-' + k.tone : '') + '"><div class="rbi-kpi-top"><span class="rbi-kpi-label">' + esc(k.label) + '</span>' + scopeChip(k.scope) + '</div><strong class="rbi-kpi-value">' + esc(k.value) + '</strong><div class="rbi-kpi-foot">' + (k.delta || '') + '<span class="rbi-kpi-note">' + esc(k.note || '') + '</span></div></article>';
+        return '<article class="rbi-kpi' + (k.tone ? ' rbi-tone-' + k.tone : '') + '"><div class="rbi-kpi-top"><span class="rbi-kpi-label">' + esc(k.label) + '</span>' + scopeChip(k.scope) + '</div><strong class="rbi-kpi-value">' + esc(k.value) + '</strong>' + (k.spark ? sparkSvg(k.spark, k.sparkLabel) : '') + '<div class="rbi-kpi-foot">' + (k.delta || '') + '<span class="rbi-kpi-note">' + esc(k.note || '') + '</span></div></article>';
       }).join('');
       root.insertBefore(strip, stash);
     }
@@ -412,6 +575,7 @@
       eb.appendChild(el('p', 'rbi-def-note', '<strong>Periodo seleccionado.</strong> «Aprobada» cuenta toda solicitud que llegó a oferta aprobada, aunque después el cliente la haya aceptado o se haya dispersado (cada paso incluye a los siguientes).'));
       if (embBi && embBi.querySelector('.bi-kpis')) mv(embBi.querySelector('.bi-kpis'), eb);
       if (fMain) mv(fMain, eb); else if (embPac) mv(embPac, eb);
+      Array.prototype.forEach.call(eb.querySelectorAll('.insights-funnel-row'), function (r) { r.setAttribute('role', 'button'); r.setAttribute('tabindex', '0'); r.setAttribute('data-rbi-drill', 'embudo|'); });
       modal('embudo', 'Embudo de solicitudes', 'periodo', periodText(), [funnel, embBi, fStall, fMain ? embPac : null]);
     }
     full('periodo', 5, 'Conversión operativa', 'periodo', conv, 'rbi-plain');
@@ -419,11 +583,12 @@
       var lc = full('periodo', 12, 'Colocación del mes', 'corte', coloc, 'rbi-plain rbi-coloc');
       var lb = lc.querySelector('.rbi-card-body');
       var serie = colocacionSerie(); if (serie.length) lb.appendChild(el('div', 'rbi-chart-wrap', columnChart(serie, 'Colocación por mes (últimos 6 meses)')));
+      var colList = coloLista(serie); if (colList) { var cm = modal('colocacion', 'Créditos colocados por mes', 'corte', '', []); cm.querySelector('.rbi-modal-body').appendChild(colList); lb.appendChild(el('div', 'rbi-chart-tools', '<button type="button" class="rbi-detail-btn" data-rbi-open="colocacion" aria-haspopup="dialog">Ver créditos colocados</button>')); }
       // v72.5.36.2 · el recuadro del mes en curso ya no muestra el «-x% contra …» (Alfred): se cambia por «Mes en curso · se compara al cierre del mes».
       // El dato no se borra: el texto completo con su etiqueta va en la tabla «Comparación con el mes anterior», visible en la misma tarjeta.
       var first = coloc.querySelector('.bi-kpi'), noteEl = first && first.querySelector('.bi-kpi-note');
       if (noteEl && /contra/.test(noteEl.textContent)) {
-        var orig = noteEl.textContent, parts = noteEl.textContent.split(' · '), keep = parts.filter(function (x) { return !/-?\d+(\.\d+)?% contra /.test(x); });
+        var parts = noteEl.textContent.split(' · '), keep = parts.filter(function (x) { return !/-?\d+(\.\d+)?% contra /.test(x); });
         var comp = parts.filter(function (x) { return /-?\d+(\.\d+)?% contra /.test(x); })[0] || '';
         var enCurso = /mes en curso/.test(first.querySelector('.bi-kpi-label').textContent);
         noteEl.textContent = keep.concat(enCurso ? ['Mes en curso · se compara al cierre del mes'] : []).join(' · ');
@@ -431,7 +596,7 @@
           var mm = /^(-?\d+(?:\.\d+)?)% contra (.+)$/.exec(comp.trim());
           var cur = first.querySelector('.bi-kpi-value'), lab = first.querySelector('.bi-kpi-label');
           lb.appendChild(el('div', 'rbi-coloc-cmp', '<table class="rbi-cmp-table"><caption>Comparación con el mes anterior</caption><thead><tr><th>Mes</th><th class="num">Colocación</th><th>Contra</th><th class="num">Variación</th></tr></thead><tbody><tr>' +
-            '<td>' + esc(T(lab).replace(/Colocación /, '').replace(/ \(mes en curso\)/, '') + (enCurso ? ' (mes en curso)' : '')) + '</td><td class="num">' + esc(T(cur)) + '</td><td>' + esc(mm ? mm[2] : '') + '</td><td class="num">' + esc(mm ? (Number(mm[1]) > 0 ? '+' : '') + mm[1] + '%' : comp.trim()) + '</td></tr></tbody></table><p class="rbi-cmp-orig"><span>Texto original del recuadro:</span> <span class="rbi-cmp-orig-t">' + esc(orig.trim()) + '</span></p>'));
+            '<td>' + esc(T(lab).replace(/Colocación /, '').replace(/ \(mes en curso\)/, '') + (enCurso ? ' (mes en curso)' : '')) + '</td><td class="num">' + esc(T(cur)) + '</td><td>' + esc(mm ? mm[2] : '') + '</td><td class="num">' + esc(mm ? (Number(mm[1]) > 0 ? '+' : '') + mm[1] + '%' : comp.trim()) + '</td></tr></tbody></table>'));
         }
       }
     }
@@ -464,7 +629,7 @@
       var c = card('analisis', 4, 'rbi-compact', cardHead(title, scope, key));
       var b = body(c);
       b.setAttribute('data-rbi-gen', '1');
-      b.innerHTML = keyFigure(key1, opts && opts.fallback) + (opts && opts.before || '') + miniRows(rows, opts) + (opts && opts.after || '');
+      b.innerHTML = keyFigure(key1, opts && opts.fallback) + (opts && opts.before || '') + miniRows(rows, Object.assign({}, opts || {}, { drill: key })) + (opts && opts.after || '');
       modal(key, title, scope, sub || '', modalNodes || [src]);
       return c;
     }
@@ -510,8 +675,9 @@
     });
 
     Array.prototype.forEach.call(modals.querySelectorAll('.rbi-modal'), function (m) { var k = m.getAttribute('data-rbi-modal'); enhanceModalTables(m, k, T(m.querySelector('h2'))); });
-    if (state.open) { var om = modals.querySelector('[data-rbi-modal="' + state.open + '"]'); if (om) om.hidden = false; else state.open = ''; }
+    if (state.open) { var om = modals.querySelector('[data-rbi-modal="' + state.open + '"]'); if (om) { om.hidden = false; if (state.drill && state.drill.key === state.open) { filterModal(om, state.drill.q); drillBar(om, state.drill.q); } } else { state.open = ''; state.drill = null; } }
     root.classList.toggle('rbi-has-modal', !!state.open);
+    try { markFilterScope(root); } catch (e) { try { console.error('Pulzzo', e); } catch (_) {} }
     return root;
   }
 
@@ -540,14 +706,38 @@
   }
   function closeModal() {
     var key = state.open; state.open = '';
+    if (state.drill && state.drill.key === key) drillClear(key);
     Array.prototype.forEach.call(doc.querySelectorAll('.rbi-modal'), function (m) { m.hidden = true; });
     var r = doc.querySelector('#dashboard > .rbi-root'); if (r) r.classList.remove('rbi-has-modal');
     var opener = key && doc.querySelector('[data-rbi-open="' + key + '"]'); try { opener && opener.focus({ preventScroll: true }); } catch (e) {}
+  }
+  function drillBar(m, q) {
+    var old = m.querySelector('.rbi-drillbar'); if (old) old.parentNode.removeChild(old);
+    var body = m.querySelector('.rbi-modal-body'); if (!body || !q) return;
+    var bar = el('div', 'rbi-drillbar', '<span>Mostrando solo: <b>' + esc(q) + '</b></span><button type="button" data-rbi-drill-clear="' + esc(m.getAttribute('data-rbi-modal')) + '">Quitar</button>');
+    body.insertBefore(bar, body.firstChild);
+  }
+  function drillOpen(spec) {
+    var i = spec.indexOf('|'), key = spec.slice(0, i), q = spec.slice(i + 1);
+    openModal(key);
+    var m = doc.querySelector('[data-rbi-modal="' + key + '"]'); if (!m) return;
+    state.drill = q ? { key: key, q: q } : null; state.search[key] = q || '';
+    var inp = m.querySelector('.rbi-search'); if (inp) inp.value = q || '';
+    filterModal(m, q || ''); drillBar(m, q || '');
+  }
+  function drillClear(key) {
+    var m = doc.querySelector('[data-rbi-modal="' + key + '"]'); if (!m) return;
+    if (state.drill && state.drill.key === key) state.drill = null; state.search[key] = '';
+    var inp = m.querySelector('.rbi-search'); if (inp) inp.value = '';
+    filterModal(m, ''); drillBar(m, '');
   }
   function onClick(ev) {
     var t = ev.target; if (!t || !t.closest) return;
     if (!t.closest('#dashboard')) return;
     var b;
+    if ((b = t.closest('[data-rbi-drill-clear]'))) { drillClear(b.getAttribute('data-rbi-drill-clear')); return; }
+    if ((b = t.closest('[data-rbi-drill]'))) { var inner = t.closest('button,a,select,input,label'); if (!inner || inner === b) { drillOpen(b.getAttribute('data-rbi-drill')); return; } }
+    if ((b = t.closest('[data-rbi-chip-x]'))) { fClear(b.getAttribute('data-rbi-chip-x')); return; }
     if ((b = t.closest('[data-rbi-tab]'))) {
       state.tab = b.getAttribute('data-rbi-tab');
       Array.prototype.forEach.call(doc.querySelectorAll('#dashboard .rbi-tab'), function (x) { var on = x === b; x.classList.toggle('active', on); x.setAttribute('aria-selected', String(on)); });
@@ -587,6 +777,8 @@
     g.renderDashboard = function () { var out = original.apply(this, arguments); try { if (out !== false) apply(); } catch (e) { try { console.error('Pulzzo', e); } catch (_) {} } return out; };
     doc.addEventListener('click', onClick);
     doc.addEventListener('input', onInput);
+    doc.addEventListener('change', onFilterChange);
+    fInstall();
     doc.addEventListener('keydown', onKey);
     // Capas que agregan o vuelven a dibujar un bloque fuera de renderDashboard.
     var watch = function () {
@@ -603,7 +795,7 @@
       host.__rbiWatch.observe(host, { childList: true, subtree: true });
     };
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', watch); else watch();
-    g.PulzzoResumenBI = { lists: LISTS, csvFrom: csvFrom, apply: apply, state: state, parseCell: parseCell, csvFor: csvFor, download: download, previousRange: previousRange, colocacionSerie: colocacionSerie, open: openModal, close: closeModal };
+    g.PulzzoResumenBI = { resetFilters: function () { if (fActive()) { FILT.kam = ''; FILT.doctor = ''; FILT.product = ''; fApply(); } }, filters: FILT, match: fMatchPatient, lists: LISTS, csvFrom: csvFrom, apply: apply, state: state, parseCell: parseCell, csvFor: csvFor, download: download, previousRange: previousRange, colocacionSerie: colocacionSerie, open: openModal, close: closeModal };
     return true;
   }
   if (doc && doc.readyState) install();
