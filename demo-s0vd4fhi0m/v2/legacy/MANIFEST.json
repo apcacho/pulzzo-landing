@@ -1,5 +1,5 @@
 {
-  "source": "pulzzo-v2 v72.5.37 (v72.5.36.2 + filtros globales de Resumen con chips, gráficas pequeñas en los indicadores, detalle por clic, carga más rápida con sesión)",
+  "source": "pulzzo-v2 v72.5.37.1 (v72.5.37 + agenda con filtro igual que sin filtro, embudo: clic abre solo ese paso, colocación: conteo de créditos, Tiempo prom. en evaluación sin filtro, estado vacío con filtros)",
   "inlineScripts": [
     {
       "name": "inline-1.js",

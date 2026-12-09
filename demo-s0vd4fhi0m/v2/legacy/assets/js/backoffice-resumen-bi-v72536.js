@@ -218,12 +218,28 @@
           var t = c.terms || {}, amt = Math.round((Number(t.totalFinancedAmount || 0) || Number(t.approvedAmount || 0) || 0) * 100) / 100; tot += amt;
           rows += '<tr><td>' + esc(lab) + '</td><td>' + esc(c.code || c.id || '') + '</td><td>' + esc(c.name || '') + '</td><td>' + esc(dmy(g.portfolioRecordDispersionDate(c.record))) + '</td><td class="num">' + esc(money(amt)) + '</td><td>' + esc(t.termMonths ? t.termMonths + ' meses' : 'Sin plazo') + '</td></tr>';
         });
-        if (!list.length) rows += '<tr><td>' + esc(lab) + '</td><td colspan="5">Sin créditos colocados</td></tr>';
+        if (!list.length) rows += '<tr class="rbi-empty-row"><td>' + esc(lab) + '</td><td colspan="5">Sin créditos colocados</td></tr>';
         rows += '<tr class="rbi-total-row"><td>Total ' + esc(lab) + '</td><td>' + list.length + ' créditos</td><td></td><td></td><td class="num">' + esc(money(Math.round(tot * 100) / 100)) + '</td><td></td></tr>';
       }
       var wrap = el('div', 'rbi-coloc-list', '<table><caption>Créditos colocados por mes</caption><thead><tr><th>Mes</th><th>Crédito</th><th>Paciente</th><th>Fecha de dispersión</th><th class="num">Monto</th><th>Plazo</th></tr></thead><tbody>' + rows + '</tbody></table>');
       return wrap;
     } catch (e) { return null; }
+  }
+  // Lista de las solicitudes del embudo (las mismas que cuenta cada paso, con las mismas reglas de insightsFunnelStep / insightsReached),
+  // para que un clic en un paso abra solo las solicitudes que llegaron a ese paso.
+  function embudoLista() {
+    try {
+      if (!has('dashboardFilteredPatients') || !has('insightsFunnelStep') || !has('insightsReached')) return null;
+      var steps = typeof INSIGHTS_STEPS !== 'undefined' ? INSIGHTS_STEPS : null; if (!steps) return null;
+      var list = g.dashboardFilteredPatients() || []; if (!list.length) return null;
+      var rows = list.map(function (p) {
+        var st = g.insightsFunnelStep(p), reached = steps.filter(function (x) { return g.insightsReached(x[0]).indexOf(st) >= 0; }).map(function (x) { return x[1]; });
+        var cur = (steps.filter(function (x) { return x[0] === st; })[0] || [])[1] || (st === 'rechazada' ? 'No aprobada por Pulzzo' : st === 'oferta_rechazada' ? 'Oferta rechazada por el cliente' : st);
+        return { code: has('insightsCode') ? g.insightsCode(p) : (p.code || p.id), name: has('insightsPatientName') ? g.insightsPatientName(p) : (p.name || ''), reached: reached, cur: cur, stage: has('insightsStageLabel') ? g.insightsStageLabel(p) : '', amount: has('insightsRequested') ? g.insightsRequested(p) : 0 };
+      });
+      var tr = rows.map(function (r) { return '<tr data-reached="|' + esc(r.reached.join('|')) + '|"><td>' + esc(r.code) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.cur) + '</td><td>' + esc(r.stage) + '</td><td class="num">' + esc(money(r.amount)) + '</td></tr>'; }).join('');
+      return el('div', 'rbi-step-list', '<table><caption>Solicitudes del embudo</caption><thead><tr><th>Solicitud</th><th>Paciente</th><th>Paso actual</th><th>Etapa</th><th class="num">Monto solicitado</th></tr></thead><tbody>' + tr + '</tbody></table>');
+    } catch (e) { try { console.error('Pulzzo embudoLista', e); } catch (_) {} return null; }
   }
   function columnChart(serie, title) {
     if (!serie.length) return '';
@@ -293,15 +309,22 @@
     Array.prototype.forEach.call(t.querySelectorAll('thead th'), function (th, ci) { th.setAttribute('aria-sort', ci === col ? (dir === 'desc' ? 'descending' : 'ascending') : 'none'); });
   }
   function filterModal(m, q) {
+    var drill = state.drill && state.drill.key === m.getAttribute('data-rbi-modal') ? state.drill : null, st = !!(drill && drill.step);
+    if (st && q === drill.q) q = '';
     var n = String(q || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(), shown = 0, all = 0;
     Array.prototype.forEach.call(m.querySelectorAll('.rbi-modal-body table'), function (t) {
       bodyRows(t).forEach(function (tr) {
         all++;
         var ok = !n || T(tr).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').indexOf(n) >= 0;
-        if (ok) { tr.removeAttribute('hidden'); shown++; } else tr.setAttribute('hidden', '');
+        if (ok && st && tr.hasAttribute('data-reached')) ok = tr.getAttribute('data-reached').indexOf('|' + drill.q + '|') >= 0;
+        if (ok) tr.removeAttribute('hidden'); else tr.setAttribute('hidden', '');
+        // Los renglones de «Total del mes» y «Sin créditos colocados» no son créditos: se muestran u ocultan igual, pero no se cuentan.
+        if (tr.classList.contains('rbi-total-row') || tr.classList.contains('rbi-empty-row')) { all--; return; }
+        if (ok) shown++;
       });
     });
-    var c = m.querySelector('.rbi-count'); if (c) c.textContent = n ? shown + ' de ' + all + ' renglones' : '';
+    var c = m.querySelector('.rbi-count'); if (!c && (n || st)) { var tl = m.querySelector('.rbi-modal-tools'); if (tl) { c = el('span', 'rbi-count'); c.setAttribute('role', 'status'); c.setAttribute('aria-live', 'polite'); tl.appendChild(c); } }
+    if (c) c.textContent = (n || st) ? shown + ' de ' + all + (m.getAttribute('data-rbi-modal') === 'colocacion' ? ' créditos' : ' renglones') : '';
   }
   function csvFor(t) { return csvFrom(headers(t), bodyRows(t).map(function (tr) { return Array.prototype.map.call(tr.children, cellText); })); }
   // Listas sin tabla (embudo, distribución): mismos datos que muestran sus renglones.
@@ -403,6 +426,7 @@
     fWrap('insightsPanelAll', function (r) { return r.filter(fMatchPatient); });
     // Lista de solicitudes que usan agenda e indicadores de cobranza (backoffice-crm-cobranza.js).
     g.pzResumenPacientes = function () { return patientsAll(); };
+    g.pzResumenFiltroActivo = function () { return fOn(); };
   }
   function fOptions() {
     var raw = patientsRaw(), kams = {}, docs = {}, roster = [];
@@ -452,6 +476,41 @@
       var txt = kind === 'mixed' ? 'Doctores y clínicas: no aplica el filtro de ' + miss.join(' ni ') : (all ? 'No aplica el filtro' : 'No aplica el filtro de ' + miss.join(' ni '));
       host.appendChild(el('span', 'rbi-fnote', esc(txt)));
       c.setAttribute('data-rbi-fscope', kind);
+    });
+  }
+  /* ---------- estado vacío por bloque e indicador (v72.5.37.1) ---------- */
+  // 'req' = solicitudes del periodo, 'pat' = solicitudes (sin periodo), 'cred' = créditos de la cartera. Solo se marca vacío cuando el conjunto filtrado de esa base no tiene nada.
+  var EMPTYBASE = { 'Tiempo objetivo de atención': 'req', 'Montos del periodo': 'req', 'Embudo de solicitudes': 'req', 'Conversión operativa': 'req', 'Tendencias operativas': 'req', 'Pacientes': 'req', 'Desempeño por doctor y KAM': 'req', 'Distribución por doctor': 'req',
+    'Agenda de seguimiento': 'pat', 'Indicadores de cobranza': 'pat', 'Colocación del mes': 'cred', 'Rentabilidad': 'cred', 'Margen financiero neto': 'cred', 'Quién paga mejor': 'cred', 'Tramo de atraso': 'cred', 'Tablero por KAM': 'cred' };
+  function emptyHtml(sub) { return '<div class="rbi-empty" role="status"><strong>Sin datos para estos filtros</strong>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '<button type="button" class="rbi-empty-btn" data-rbi-chip-x="all">Quitar filtros</button></div>'; }
+  function markEmpty(root) {
+    if (!fOn()) return;
+    var none = {};
+    try { none.req = !(g.dashboardFilteredPatients() || []).length; none.pat = !patientsAll().length; none.cred = !(g.portfolioCredits() || []).length; } catch (e) { return; }
+    if (!none.req && !none.pat && !none.cred) return;
+    var periodHint = none.req && !none.pat ? 'Hay solicitudes con estos filtros en otro periodo.' : '';
+    Array.prototype.forEach.call(root.querySelectorAll('.rbi-kpi'), function (k) {
+      var l = k.querySelector('.rbi-kpi-label'), t = l ? T(l) : '', base = t === 'Monto solicitado' ? 'req' : 'cred';
+      if (!none[base]) return;
+      k.classList.add('rbi-is-empty'); k.insertAdjacentHTML('beforeend', emptyHtml(base === 'req' ? periodHint : ''));
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('.rbi-card'), function (c) {
+      var t = '', h = c.querySelector('.rbi-card-title h3'), sc = c.querySelector('.rbi-card-scope[aria-label]');
+      if (h) t = T(h); else if (sc) t = String(sc.getAttribute('aria-label') || '').replace(/^Alcance de /, '');
+      var base = EMPTYBASE[t]; if (!base || !none[base]) return;
+      c.classList.add('rbi-is-empty'); c.insertAdjacentHTML('beforeend', emptyHtml(base === 'req' ? periodHint : ''));
+    });
+  }
+  // Notas extra con filtro: dato fijo («Tiempo prom. en evaluación») y alcance de la agenda.
+  function markFilterExtras(root) {
+    if (!fOn()) return;
+    Array.prototype.forEach.call(root.querySelectorAll('.insight-sla-row'), function (r) {
+      var l = r.querySelector('.insight-compact-label'); if (!l || T(l).indexOf('Tiempo prom') !== 0) return;
+      if (!r.querySelector('.rbi-fnote')) r.appendChild(el('span', 'rbi-fnote', 'No aplica el filtro'));
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('.rbi-card'), function (c) {
+      var sc = c.querySelector('.rbi-card-scope[aria-label]'); if (!sc || String(sc.getAttribute('aria-label')) !== 'Alcance de Agenda de seguimiento') return;
+      if (!sc.querySelector('.rbi-fnote')) sc.appendChild(el('span', 'rbi-fnote', 'Con filtro: solo acciones de las solicitudes que lo cumplen'));
     });
   }
   function fApply() { try { g.renderDashboard(); } catch (e) { try { console.error('Pulzzo', e); } catch (_) {} } }
@@ -552,7 +611,7 @@
     function body(c) { var b = el('div', 'rbi-card-body'); c.appendChild(b); return b; }
     function modal(key, title, scope, sub, nodes) {
       var m = modalShell(key, title, scope, sub), b = m.querySelector('.rbi-modal-body');
-      nodes.forEach(function (n) { if (n) mv(n, b); });
+      nodes.forEach(function (n) { if (n) { if (n.parentNode) mv(n, b); else b.appendChild(n); } });
       modals.appendChild(m);
       return m;
     }
@@ -575,8 +634,8 @@
       eb.appendChild(el('p', 'rbi-def-note', '<strong>Periodo seleccionado.</strong> «Aprobada» cuenta toda solicitud que llegó a oferta aprobada, aunque después el cliente la haya aceptado o se haya dispersado (cada paso incluye a los siguientes).'));
       if (embBi && embBi.querySelector('.bi-kpis')) mv(embBi.querySelector('.bi-kpis'), eb);
       if (fMain) mv(fMain, eb); else if (embPac) mv(embPac, eb);
-      Array.prototype.forEach.call(eb.querySelectorAll('.insights-funnel-row'), function (r) { r.setAttribute('role', 'button'); r.setAttribute('tabindex', '0'); r.setAttribute('data-rbi-drill', 'embudo|'); });
-      modal('embudo', 'Embudo de solicitudes', 'periodo', periodText(), [funnel, embBi, fStall, fMain ? embPac : null]);
+      Array.prototype.forEach.call(eb.querySelectorAll('.insights-funnel-row'), function (r) { var lb = r.querySelector('.insights-funnel-label strong'); r.setAttribute('role', 'button'); r.setAttribute('tabindex', '0'); r.setAttribute('data-rbi-drill', 'embudo|' + (lb ? T(lb) : '')); r.setAttribute('title', 'Ver las solicitudes de este paso'); });
+      modal('embudo', 'Embudo de solicitudes', 'periodo', periodText(), [embudoLista(), funnel, embBi, fStall, fMain ? embPac : null]);
     }
     full('periodo', 5, 'Conversión operativa', 'periodo', conv, 'rbi-plain');
     if (coloc) {
@@ -677,7 +736,7 @@
     Array.prototype.forEach.call(modals.querySelectorAll('.rbi-modal'), function (m) { var k = m.getAttribute('data-rbi-modal'); enhanceModalTables(m, k, T(m.querySelector('h2'))); });
     if (state.open) { var om = modals.querySelector('[data-rbi-modal="' + state.open + '"]'); if (om) { om.hidden = false; if (state.drill && state.drill.key === state.open) { filterModal(om, state.drill.q); drillBar(om, state.drill.q); } } else { state.open = ''; state.drill = null; } }
     root.classList.toggle('rbi-has-modal', !!state.open);
-    try { markFilterScope(root); } catch (e) { try { console.error('Pulzzo', e); } catch (_) {} }
+    try { markFilterScope(root); markFilterExtras(root); markEmpty(root); } catch (e) { try { console.error('Pulzzo', e); } catch (_) {} }
     return root;
   }
 
@@ -713,17 +772,20 @@
   }
   function drillBar(m, q) {
     var old = m.querySelector('.rbi-drillbar'); if (old) old.parentNode.removeChild(old);
-    var body = m.querySelector('.rbi-modal-body'); if (!body || !q) return;
-    var bar = el('div', 'rbi-drillbar', '<span>Mostrando solo: <b>' + esc(q) + '</b></span><button type="button" data-rbi-drill-clear="' + esc(m.getAttribute('data-rbi-modal')) + '">Quitar</button>');
+    var body = m.querySelector('.rbi-modal-body'); if (!body) return;
+    var stepOnly = !!(q && state.drill && state.drill.step && state.drill.key === m.getAttribute('data-rbi-modal'));
+    body.classList.toggle('rbi-step-only', stepOnly); if (!q) return;
+    var bar = el('div', 'rbi-drillbar', '<span>Mostrando solo: <b>' + esc(q) + '</b>' + (stepOnly ? ' · solicitudes que llegaron a este paso (el paso actual de cada una está en la tabla)' : '') + '</span><button type="button" data-rbi-drill-clear="' + esc(m.getAttribute('data-rbi-modal')) + '">Quitar</button>');
     body.insertBefore(bar, body.firstChild);
   }
   function drillOpen(spec) {
     var i = spec.indexOf('|'), key = spec.slice(0, i), q = spec.slice(i + 1);
     openModal(key);
     var m = doc.querySelector('[data-rbi-modal="' + key + '"]'); if (!m) return;
-    state.drill = q ? { key: key, q: q } : null; state.search[key] = q || '';
-    var inp = m.querySelector('.rbi-search'); if (inp) inp.value = q || '';
-    filterModal(m, q || ''); drillBar(m, q || '');
+    var isStep = key === 'embudo' && !!q && !!m.querySelector('tr[data-reached]');
+    state.drill = q ? { key: key, q: q, step: isStep } : null; state.search[key] = isStep ? '' : (q || '');
+    var inp = m.querySelector('.rbi-search'); if (inp) inp.value = isStep ? '' : (q || '');
+    filterModal(m, isStep ? q : (q || '')); drillBar(m, q || '');
   }
   function drillClear(key) {
     var m = doc.querySelector('[data-rbi-modal="' + key + '"]'); if (!m) return;

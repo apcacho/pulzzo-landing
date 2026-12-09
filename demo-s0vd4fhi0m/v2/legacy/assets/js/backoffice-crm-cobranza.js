@@ -21,6 +21,7 @@ function crmIso(v){if(typeof insightsIsoDay==='function')return insightsIsoDay(v
 function crmToday(){return typeof insightsToday==='function'?insightsToday():(typeof pulzzoBusinessDateMX==='function'?pulzzoBusinessDateMX():new Date().toISOString().slice(0,10));}
 /* v72.5.37: solicitudes que ven la agenda y los indicadores; con un filtro global de Resumen activo, solo las que cumplen el filtro (Resumen lo define; sin filtro, todas). */
 function crmDashPatients(){try{if(typeof window!=='undefined'&&typeof window.pzResumenPacientes==='function')return window.pzResumenPacientes();}catch(e){}return typeof db!=='undefined'&&db&&Array.isArray(db.patients)?db.patients:[];}
+function crmDashFilterOn(){try{return typeof window!=='undefined'&&typeof window.pzResumenFiltroActivo==='function'&&!!window.pzResumenFiltroActivo();}catch(e){return false;}}
 function crmStamp(v){return typeof insightsStamp==='function'?insightsStamp(v):(crmDMY(v)||'');}
 function crmCan(cap){return typeof can==='function'&&can(cap);}
 function crmSession(){return typeof staffCurrentSession==='function'?staffCurrentSession():(typeof session!=='undefined'?session:null);}
@@ -153,9 +154,13 @@ let crmAgendaShowAll=false;
 const CRM_AGENDA_PAGE=10;
 function crmAgendaSources(){
   const items=[],today=crmToday(),patients=crmDashPatients();
+  // v72.5.37.1: con un filtro global de Resumen activo, la agenda es la misma de siempre pero solo con las acciones ligadas a solicitudes que cumplen el filtro
+  // (antes las notas de cobranza de otras solicitudes se quedaban y, al no encontrar su solicitud en la lista filtrada, salían con el código en vez del nombre).
+  const ids=crmDashFilterOn()?new Set(patients.map(x=>x.id)):null;
   const notes=(typeof portfolioReadNotes==='function'?portfolioReadNotes().notes:[])||[];
   notes.forEach(n=>{
     if(!n||!n.nextDate)return;
+    if(ids&&!ids.has(n.creditId))return;
     const p=patients.find(x=>x.id===n.creditId);
     items.push({date:crmIso(n.nextDate),title:n.nextAction||'Siguiente paso de cobranza',text:n.note||'',owner:n.actor||'',patientId:n.creditId,client:p?((p.patient&&p.patient.fullName)||p.name||p.id):n.creditId,amount:0,kind:'siguiente',source:'Cobranza'});
   });
@@ -175,6 +180,7 @@ function crmAgendaSources(){
   });
   crmListOpenTasks().forEach(t=>{
     const patientId=crmPatientIdForContact(t.contactId)||t.patientId||'';
+    if(ids&&!(patientId&&ids.has(patientId)))return;
     items.push({date:crmIso(t.dueAt),title:t.title||'Tarea CRM',text:'',owner:t.createdBy||t.owner||t.assignedTo||'',patientId,contactId:t.contactId||'',client:t.contactName||crmContactName(t.contactId)||t.contactId||'CRM',amount:0,kind:'tarea',source:'CRM'});
   });
   return items.map(it=>Object.assign(it,{overdue:it.date&&it.date<today,upcoming:it.date&&it.date>=today})).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.client.localeCompare(b.client,'es'));
