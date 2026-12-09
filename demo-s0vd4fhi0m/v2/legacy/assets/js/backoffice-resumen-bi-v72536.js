@@ -17,7 +17,7 @@
   function patientsRaw() { try { return typeof db !== 'undefined' && db && Array.isArray(db.patients) ? db.patients : []; } catch (e) { return []; } }
   function patientsAll() { var a = patientsRaw(); return fOn() ? a.filter(fMatchPatient) : a; }
 
-  var state = { tab: 'hoy', open: '', sort: {}, search: {}, drill: null };
+  var state = { tab: 'hoy', open: '', sort: {}, search: {}, drill: null, seg: {} };
   var moved = [];
   var building = false;
 
@@ -145,6 +145,23 @@
   function keyFigure(p, fallback) {
     if (!p) return fallback ? '<div class="rbi-key"><strong>' + esc(fallback) + '</strong></div>' : '';
     return '<div class="rbi-key"><span class="rbi-key-label">' + esc(p.label) + '</span><strong>' + esc(p.value) + '</strong>' + (p.note ? '<span class="rbi-key-note">' + esc(p.note) + '</span>' : '') + '</div>';
+  }
+
+  // v72.5.38 · todos los indicadores del bloque (los mismos que main mostraba) en una línea bajo la cifra principal.
+  function kpiMini(src, key1, sel) {
+    if (!src || !sel) return '';
+    var items = Array.prototype.map.call(src.querySelectorAll(sel), kpiParts).filter(function (p) { return p && p.label && (!key1 || p.label !== key1.label); });
+    if (!items.length) return '';
+    return '<dl class="rbi-kpi-mini">' + items.map(function (p) { return '<div><dt>' + esc(p.label) + '</dt><dd title="' + esc(p.value) + '">' + esc(p.value) + '</dd></div>'; }).join('') + '</dl>';
+  }
+  // v72.5.38 · selector «Ver por» dentro de la tarjeta: muestra completa (todos los renglones) la tabla ya calculada del corte elegido.
+  function segPick(key, src, opts) {
+    var segs = opts.segs.filter(function (x) { return tableByCaption(src, x[1]); });
+    if (!segs.length) return { rows: [], cols: opts.cols, bar: '' };
+    var i = state.seg[key]; if (i == null || !segs[i]) i = Math.min(opts.segDefault || 0, segs.length - 1);
+    var sgx = segs[i], t = tableByCaption(src, sgx[1]), cols = sgx[2] || opts.segCols, h = headers(t);
+    var bar = '<div class="rbi-segs" role="group" aria-label="Ver por">' + '<span class="rbi-segs-label">Ver por</span>' + segs.map(function (x, j) { return '<button type="button" class="rbi-seg" data-rbi-seg="' + esc(key + '|' + j) + '" aria-pressed="' + (j === i) + '">' + esc(x[0]) + '</button>'; }).join('') + '</div>';
+    return { rows: pickParts(t, cols, 999), cols: [h[cols[0]] || sgx[0]].concat(sgx[3] || opts.segHeads), bar: bar };
   }
 
   /* ---------- variación contra el periodo anterior (mismas funciones de Resumen, otro rango) ---------- */
@@ -635,9 +652,12 @@
       if (embBi && embBi.querySelector('.bi-kpis')) mv(embBi.querySelector('.bi-kpis'), eb);
       if (fMain) mv(fMain, eb); else if (embPac) mv(embPac, eb);
       Array.prototype.forEach.call(eb.querySelectorAll('.insights-funnel-row'), function (r) { var lb = r.querySelector('.insights-funnel-label strong'); r.setAttribute('role', 'button'); r.setAttribute('tabindex', '0'); r.setAttribute('data-rbi-drill', 'embudo|' + (lb ? T(lb) : '')); r.setAttribute('title', 'Ver las solicitudes de este paso'); });
-      modal('embudo', 'Embudo de solicitudes', 'periodo', periodText(), [embudoLista(), funnel, embBi, fStall, fMain ? embPac : null]);
+      modal('embudo', 'Embudo de solicitudes', 'periodo', periodText(), [embudoLista(), funnel, embBi]);
     }
     full('periodo', 5, 'Conversión operativa', 'periodo', conv, 'rbi-plain');
+    // v72.5.38 · de vuelta en la pantalla, como en main (antes solo en «Ver detalle» del embudo).
+    if (fStall) full('periodo', fMain && embPac ? 6 : 12, 'Dónde se detienen', 'periodo', fStall, 'rbi-plain rbi-stall');
+    if (fMain && embPac) full('periodo', fStall ? 6 : 12, 'Embudo de pacientes', 'periodo', embPac, 'rbi-plain');
     if (coloc) {
       var lc = full('periodo', 12, 'Colocación del mes', 'corte', coloc, 'rbi-plain rbi-coloc');
       var lb = lc.querySelector('.rbi-card-body');
@@ -685,39 +705,44 @@
     }
     function compact(key, title, scope, src, key1, rows, opts, modalNodes, sub) {
       if (!src) return null;
-      var c = card('analisis', 4, 'rbi-compact', cardHead(title, scope, key));
+      var c = card('analisis', (opts && opts.span) || 4, 'rbi-compact' + (opts && opts.segs ? ' rbi-has-segs' : ''), cardHead(title, scope, key));
       var b = body(c);
       b.setAttribute('data-rbi-gen', '1');
-      b.innerHTML = keyFigure(key1, opts && opts.fallback) + (opts && opts.before || '') + miniRows(rows, Object.assign({}, opts || {}, { drill: key })) + (opts && opts.after || '');
+      if (opts && opts.segs) { var sg = segPick(key, src, opts); rows = sg.rows; opts = Object.assign({}, opts, { cols: sg.cols, before: (opts.before || '') + sg.bar }); }
+      var tall = opts && (opts.segs || opts.tall) ? '<div class="rbi-rows-scroll">' : '', tallEnd = tall ? '</div>' : '';
+      b.innerHTML = keyFigure(key1, opts && opts.fallback) + kpiMini(src, key1, opts && opts.kpiSel) + (opts && opts.before || '') + tall + miniRows(rows, Object.assign({}, opts || {}, { drill: key })) + tallEnd + (opts && opts.after || '');
       modal(key, title, scope, sub || '', modalNodes || [src]);
       return c;
     }
     var rent = biCard('rentabilidad');
-    if (rent) compact('rentabilidad', 'Rentabilidad', 'cartera', rent, findKpi(rent, '.bi-kpi', 'Total cobrado'),
-      pickRows(tableByCaption(rent, 'Rentabilidad por rango de monto'), [0, 1, 4], 5), { cols: ['Rango de monto', 'Créditos', 'Total cobrado'] });
-    if (margen) compact('margen', 'Margen financiero neto', 'cartera', margen, kpiParts(margen.querySelector('.bi-kpi')),
-      pickRows(tableByCaption(margen, 'Margen financiero neto por mes'), [0, 6, 7], 5, true), { cols: ['Mes', 'Margen neto', 'Margen anual'] });
+    if (rent) compact('rentabilidad', 'Rentabilidad', 'cartera', rent, findKpi(rent, '.bi-kpi', 'Total cobrado'), [],
+      { kpiSel: '.bi-kpi', segCols: [0, 1, 4], segHeads: ['Créditos', 'Total cobrado'], segDefault: 2,
+        segs: [['Tipo', 'Rentabilidad por tipo'], ['Plazo', 'Rentabilidad por plazo'], ['Monto', 'Rentabilidad por rango de monto'], ['Especialidad', 'Rentabilidad por especialidad'], ['Clínica', 'Rentabilidad por clínica'], ['Doctor', 'Rentabilidad por doctor']] });
+    if (margen) compact('margen', 'Margen financiero neto', 'cartera', margen, kpiParts(margen.querySelector('.bi-kpi')), [],
+      { kpiSel: '.bi-kpi', segCols: [0, 5, 6], segHeads: ['Margen neto', 'Margen anual'], segDefault: 0,
+        segs: [['Mes', 'Margen financiero neto por mes', [0, 6, 7]], ['Tipo', 'Margen neto por tipo'], ['Plazo', 'Margen neto por plazo'], ['Monto', 'Margen neto por rango de monto'], ['Especialidad', 'Margen neto por especialidad'], ['Clínica', 'Margen neto por clínica'], ['Doctor', 'Margen neto por doctor']] });
     var quien = biCard('quien-paga');
     if (quien) compact('quien', 'Quién paga mejor', 'corte', quien, findKpi(quien, '.bi-kpi', 'Al corriente'),
-      pickRows(tableByCaption(quien, 'Quién paga mejor por plazo'), [0, 2, 3], 5), { cols: ['Plazo', '% al corriente', 'Días de atraso prom.'], after: quien.querySelector('.bi-disclaimer') ? '<p class="rbi-disclaimer">' + esc(T(quien.querySelector('.bi-disclaimer'))) + '</p>' : '' });
+      [], { kpiSel: '.bi-kpi', segCols: [0, 1, 2, 3], segHeads: ['Créditos', '% al corriente', 'Días de atraso prom.'], segDefault: 0,
+        segs: [['Sexo', 'Quién paga mejor por sexo (CURP)'], ['Edad', 'Quién paga mejor por rango de edad (CURP)'], ['Especialidad', 'Quién paga mejor por especialidad'], ['Clínica', 'Quién paga mejor por clínica'], ['Plazo', 'Quién paga mejor por plazo'], ['Monto', 'Quién paga mejor por rango de monto']], after: quien.querySelector('.bi-disclaimer') ? '<p class="rbi-disclaimer">' + esc(T(quien.querySelector('.bi-disclaimer'))) + '</p>' : '' });
     if (metrics) {
       var mt = metrics.querySelector('table'), mh = mt ? headers(mt) : [], isKam = mh[0] && /KAM/.test(mh[0]);
       var nRows = mt ? bodyRows(mt).length : 0;
       compact('desempeno', 'Desempeño por doctor y KAM', 'periodo', metrics, { label: isKam ? 'KAM con actividad' : 'Doctores y clínicas con pacientes', value: String(nRows), note: '' },
-        pickParts(mt, [0, 1, 2], 5), { cols: mh.length ? [mh[0], mh[1], mh[2]] : null, empty: 'Sin pacientes referidos en el periodo.' });
+        pickParts(mt, [0, 1, 2], 999), { tall: 1, cols: mh.length ? [mh[0], mh[1], mh[2]] : null, empty: 'Sin pacientes referidos en el periodo.' });
     }
     if (tramo) {
       var tk = findKpi(cob, '.crm-ind-stat', 'Total en mora');
-      compact('tramo', 'Tramo de atraso', 'corte', tramo, tk, pickRows(tramo.querySelector('table'), [0, 1, 2], 5), { cols: ['Tramo de atraso', 'Créditos', 'Monto en mora'] });
+      compact('tramo', 'Tramo de atraso', 'corte', tramo, tk, pickRows(tramo.querySelector('table'), [0, 1, 2], 999), { cols: ['Tramo de atraso', 'Créditos', 'Monto en mora'] });
     }
     if (kam) {
       var kt = kam.querySelector('table');
-      compact('kam', 'Tablero por KAM', 'cartera', kam, findKpi(kam, '.crm-ind-stat', 'Saldo de cartera'), pickRows(kt, [0, 2, 6], 5), { cols: ['KAM', 'Saldo de cartera', 'Monto en mora'] });
+      compact('kam', 'Tablero por KAM', 'cartera', kam, findKpi(kam, '.crm-ind-stat', 'Saldo de cartera'), pickRows(kt, [0, 2, 6], 999), { tall: 1, cols: ['KAM', 'Saldo de cartera', 'Monto en mora'] });
     }
     if (prov) {
-      var pr = Array.prototype.slice.call(prov.querySelectorAll('.chart-provider-row')).slice(0, 5).map(function (r) { return [T(r.querySelector('.chart-bar-label strong')) || T(r.querySelector('.chart-bar-label')), T(r.querySelector('.chart-bar-value'))]; });
+      var pr = Array.prototype.slice.call(prov.querySelectorAll('.chart-provider-row')).map(function (r) { return [T(r.querySelector('.chart-bar-label strong')) || T(r.querySelector('.chart-bar-label')), T(r.querySelector('.chart-bar-value'))]; });
       var sels = prov.querySelectorAll('select'), sel = sels[sels.length - 1], metricLabel = sel && sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '';
-      compact('distribucion', 'Distribución por doctor', 'periodo', prov, { label: metricLabel || 'Métrica', value: pr.length ? pr[0][0] : '—', note: pr.length ? 'Primer lugar · ' + pr[0][1] : '' }, pr, { bar: 1, cols: ['Doctor / clínica', metricLabel || 'Valor'], empty: 'No hay médicos o clínicas para este filtro.' });
+      compact('distribucion', 'Distribución por doctor', 'periodo', prov, { label: metricLabel || 'Métrica', value: pr.length ? pr[0][0] : '—', note: pr.length ? 'Primer lugar · ' + pr[0][1] : '' }, pr, { bar: 1, tall: 1, cols: ['Doctor / clínica', metricLabel || 'Valor'], empty: 'No hay médicos o clínicas para este filtro.' });
       if (charts && !evol && charts.parentNode === stash) { /* bloque sin otras gráficas: su encabezado va con la distribución */ mv(charts, doc.querySelector('[data-rbi-modal="distribucion"] .rbi-modal-body')); }
     }
 
@@ -806,6 +831,7 @@
       Array.prototype.forEach.call(doc.querySelectorAll('#dashboard .rbi-panel'), function (p) { p.hidden = p.id !== 'rbiPanel-' + state.tab; });
       return;
     }
+    if ((b = t.closest('[data-rbi-seg]'))) { var sv = b.getAttribute('data-rbi-seg').split('|'); state.seg[sv[0]] = Number(sv[1]); refreshLater(); return; }
     if ((b = t.closest('[data-rbi-open]'))) { openModal(b.getAttribute('data-rbi-open')); return; }
     if ((b = t.closest('[data-rbi-close]'))) { closeModal(); return; }
     if (t.classList && t.classList.contains('rbi-modal')) { closeModal(); return; }
