@@ -4476,6 +4476,7 @@ img{max-width:100%;display:block}
     </section>
   </section>
 </main>
+<script src="assets/js/pulzzo-auth.js"></script>
 <script>
 // Detección inteligente: si el campo empieza con dígitos, aplica máscara XX XXXX XXXX
 document.getElementById('email').addEventListener('input', function() {
@@ -4532,7 +4533,21 @@ document.getElementById('email').addEventListener('input', function() {
 
   if (!form) return;
 
-  form.addEventListener('submit', function(event) {
+  var AUTH_KEY = 'pulzzo_patient_auth_v1';
+  var submitBtn = form.querySelector('button[type="submit"]');
+  var message = document.getElementById('patient-login-message');
+  if (!message) {
+    message = document.createElement('p');
+    message.id = 'patient-login-message';
+    message.setAttribute('role', 'status');
+    message.style.cssText = 'margin:0;color:#B91C1C;font-size:13px;font-weight:500;line-height:1.4;';
+    submitBtn.parentNode.insertBefore(message, submitBtn);
+  }
+  var pendingConfirm = null;   // cuenta anterior sin contraseña
+  function fail(text) { message.style.color = '#B91C1C'; message.textContent = text || PulzzoAuth.BAD_LOGIN; }
+  function readJson(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { return null; } }
+
+  form.addEventListener('submit', async function(event) {
     event.preventDefault();
 
     var identifier = (emailInput && emailInput.value || '').trim();
@@ -4544,15 +4559,45 @@ document.getElementById('email').addEventListener('input', function() {
     }
 
     if (!password) {
+      fail('Escribe tu contraseña.');
       if (passwordInput) passwordInput.focus();
       return;
     }
 
-    saveDemoLoginSession(identifier);
+    var auth = window.PulzzoAuth;
+    if (!auth || !auth.available()) { fail('Tu navegador no permite iniciar sesión de forma segura. Abre esta página en un navegador actualizado.'); return; }
 
-    var status = getDemoPatientStatus();
-    var nextUrl = getDemoLastView(status);
-    window.location.href = nextUrl;
+    var isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
+    var patient = readJson('pulzzo_patient') || {};
+    var cred = readJson(AUTH_KEY);
+    var saved = cred || { email: String(patient.correo || patient.email || '').trim().toLowerCase(), phone: String(patient.celular || patient.phone || '').replace(/\D/g, '') };
+    submitBtn.disabled = true;
+    try {
+      if (pendingConfirm) {
+        var problem = auth.passwordProblem(password);
+        if (problem) { fail(problem); return; }
+        if (password !== pendingConfirm.value.trim()) { fail('Las contraseñas no coinciden.'); pendingConfirm.focus(); return; }
+        var created = await auth.createCredential(password, { email: saved.email, phone: saved.phone });
+        localStorage.setItem(AUTH_KEY, JSON.stringify(created));
+        saveDemoLoginSession(identifier);
+        window.location.href = getDemoLastView(getDemoPatientStatus());
+        return;
+      }
+      if (!auth.credentialMatches(saved, identifier, isEmail)) { fail(); return; }
+      if (cred && cred.hash) {
+        if (!(await auth.checkPassword(password, cred))) { fail(); return; }
+        saveDemoLoginSession(identifier);
+        window.location.href = getDemoLastView(getDemoPatientStatus());
+        return;
+      }
+      /* Cuenta guardada antes de que existieran las contraseñas */
+      message.style.color = '#475569';
+      pendingConfirm = auth.enterCreateMode(form, emailInput, passwordInput, submitBtn, message);
+    } catch (err) {
+      fail('No pudimos iniciar sesión. Intenta de nuevo.');
+    } finally {
+      submitBtn.disabled = false;
+    }
   });
 })();
 </script>

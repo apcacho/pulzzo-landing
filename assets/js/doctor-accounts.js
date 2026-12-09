@@ -9,6 +9,7 @@
     'pulzzo_doctor',
     'pulzzo_doctor_verified',
     'pulzzo_doctor_verification',
+    'pulzzo_doctor_auth_v1',
     'pulzzoDoctorOnboardingCleanV3',
     'pulzzoDoctorOnboardingCleanV3Status',
     'pulzzoDoctorAccountType',
@@ -73,19 +74,30 @@
     }
   }
 
-  /* Inicio de sesión: si el correo o celular es de una cuenta guardada, la vuelve la activa.
-   * Devuelve true si la cuenta activa (la que ya estaba o la que se activó) coincide. */
-  function switchTo(identity, isEmail) {
+  /* Busca una cuenta por correo o celular, sin cambiar nada.
+   * Devuelve { where: 'active' | llave del registro, snap: llaves de esa cuenta } o null. */
+  function find(identity, isEmail) {
     var e = isEmail ? normEmail(identity) : '', p = isEmail ? '' : normPhone(identity);
-    if (hasActive() && matches(identityOfSnapshot(activeSnapshot()), e, p)) return true;
+    if (!e && !p) return null;
+    if (hasActive()) {
+      var cur = activeSnapshot();
+      if (matches(identityOfSnapshot(cur), e, p)) return { where: 'active', snap: cur };
+    }
     var reg = readRegistry(), found = null;
     Object.keys(reg).some(function (k) {
-      if (matches(identityOfSnapshot(plain(reg[k])), e, p)) { found = k; return true; }
+      if (matches(identityOfSnapshot(plain(reg[k])), e, p)) { found = { where: k, snap: plain(reg[k]) }; return true; }
       return false;
     });
-    if (!found) return false;
-    var target = plain(reg[found]), current = hasActive() ? activeSnapshot() : null, before = JSON.stringify(reg);
-    delete reg[found];
+    return found;
+  }
+
+  /* Vuelve activa la cuenta encontrada por find(); la que estaba activa pasa al registro. */
+  function activate(where) {
+    if (where === 'active') return true;
+    var reg = readRegistry();
+    if (!reg[where]) return false;
+    var target = plain(reg[where]), current = hasActive() ? activeSnapshot() : null, before = JSON.stringify(reg);
+    delete reg[where];
     if (current) reg[registryKeyFor(identityOfSnapshot(current), reg)] = current;
     try {
       clearActive();
@@ -98,5 +110,12 @@
     }
   }
 
-  root.PulzzoDoctorAccounts = { exists: exists, stashActive: stashActive, switchTo: switchTo, KEYS: KEYS.slice() };
+  /* Inicio de sesión: si el correo o celular es de una cuenta guardada, la vuelve la activa.
+   * Devuelve true si la cuenta activa (la que ya estaba o la que se activó) coincide. */
+  function switchTo(identity, isEmail) {
+    var hit = find(identity, isEmail);
+    return !!hit && activate(hit.where);
+  }
+
+  root.PulzzoDoctorAccounts = { exists: exists, stashActive: stashActive, find: find, activate: activate, switchTo: switchTo, KEYS: KEYS.slice() };
 })(window);

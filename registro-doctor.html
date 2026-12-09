@@ -1394,6 +1394,7 @@ html body .auth-copy .auth-point strong{font-weight:600 !important;}
 </div>
 
 <script src="assets/js/doctor-accounts.js"></script>
+<script src="assets/js/pulzzo-auth.js"></script>
 <script>
 /* ══ ESPECIALIDADES ══════════════════════════════════════════════════════ */
 const especialidadesLabels={
@@ -2171,21 +2172,25 @@ function validateDoctorRequiredFields(){
   if(first){first.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>{try{first.focus({preventScroll:true});}catch(_){first.focus();}},250);return false;}
   return true;
 }
-document.querySelector('.form-grid').addEventListener('submit', function(e){
+document.querySelector('.form-grid').addEventListener('submit', async function(e){
   e.preventDefault();
   const requiredOk=validateDoctorRequiredFields();
   if(!validatePasswordFields() || !requiredOk) return;
   const tipo=document.getElementById('tipo').value || 'doctor';
   const celular=document.getElementById('celular_med')?.value || '';
   /* Un doctor nuevo no borra al que ya está guardado en este navegador. */
-  const accounts=window.PulzzoDoctorAccounts;
-  if(accounts){
-    let note=document.getElementById('doctor-registration-message');
-    if(!note){note=document.createElement('p');note.id='doctor-registration-message';note.setAttribute('role','alert');note.style.cssText='margin:12px 0 0;color:#B91C1C;font-size:13px;font-weight:500;line-height:1.4;';const submitBtn=document.querySelector('.form-grid button[type="submit"]');submitBtn?.parentNode?.insertBefore(note,submitBtn);}
-    note.textContent='';
-    if(accounts.exists(document.getElementById('correo_med')?.value||'',celular)){note.textContent='Ya hay una cuenta médica con ese correo o celular en este navegador. Inicia sesión para entrar.';return;}
-    if(!accounts.stashActive()){note.textContent='No pudimos guardar la cuenta que ya está en este navegador, así que no creamos la nueva para no borrarla. Libera espacio del navegador e intenta de nuevo.';return;}
-  }
+  const accounts=window.PulzzoDoctorAccounts, auth=window.PulzzoAuth;
+  let note=document.getElementById('doctor-registration-message');
+  if(!note){note=document.createElement('p');note.id='doctor-registration-message';note.setAttribute('role','alert');note.style.cssText='margin:12px 0 0;color:#B91C1C;font-size:13px;font-weight:500;line-height:1.4;';const submitBtn=document.querySelector('.form-grid button[type="submit"]');submitBtn?.parentNode?.insertBefore(note,submitBtn);}
+  note.textContent='';
+  const correoNuevo=(document.getElementById('correo_med')?.value||'').trim();
+  if(!accounts||!auth||!auth.available()){note.textContent='Tu navegador no permite crear la contraseña de forma segura. Abre esta página en un navegador actualizado.';return;}
+  if(accounts.exists(correoNuevo,celular)){note.textContent='Ya hay una cuenta médica con ese correo o celular en este navegador. Inicia sesión para entrar.';return;}
+  /* La contraseña no se guarda: solo su hash con sal propia. */
+  let credencial;
+  try{credencial=await auth.createCredential(document.getElementById('pass_med').value,{email:correoNuevo,phone:celular});}
+  catch(err){note.textContent=err&&err.message?err.message:'No pudimos proteger la contraseña. Intenta de nuevo.';return;}
+  if(!accounts.stashActive()){note.textContent='No pudimos guardar la cuenta que ya está en este navegador, así que no creamos la nueva para no borrarla. Libera espacio del navegador e intenta de nuevo.';return;}
   const selectedProcedures=(typeof getSelectedProcs==='function'?getSelectedProcs():[]);
   const hasOtherProcedure=selectedProcedures.some(p=>norm(p).startsWith('otro'));
   const hasOtherSpecialty=espMultiValues.some(v=>{
@@ -2224,6 +2229,8 @@ document.querySelector('.form-grid').addEventListener('submit', function(e){
   localStorage.setItem('pulzzoDoctorOnboardingCleanV3', JSON.stringify(initialOnboarding));
   localStorage.setItem('pulzzo_doctor', JSON.stringify({nombre:nombrePerfil,prefijo:prefijoPerfil,tipo:tipo,correo:(document.getElementById('correo_med')?.value || '').trim(),celular:celular}));
   localStorage.setItem('pulzzo_doctor_verified','false');
+  localStorage.setItem('pulzzo_doctor_auth_v1',JSON.stringify(credencial));
+  try{await auth.issueCode(localStorage,'pulzzo_doctor_code_v1',correoNuevo,Date.now(),sessionStorage);}catch(err){}
   window.location.href='verificacion-doctor.html';
 });
 
@@ -2523,7 +2530,7 @@ setProcedureSummary();
     const b=document.getElementById('profileDocBody');
     if(!modal||!h||!b) return;
     h.textContent=title;
-    b.innerHTML=`<div class="profile-preview-empty"><strong>${title}</strong><br>Vista previa demo del documento cargado. En producción aquí se abrirá el archivo real para revisión.</div>`;
+    b.innerHTML=`<div class="profile-preview-empty"><strong>${title}</strong><br>Vista previa del documento cargado. En producción aquí se abrirá el archivo real para revisión.</div>`;
     modal.classList.add('open');
     modal.setAttribute('aria-hidden','false');
   }

@@ -4503,6 +4503,7 @@ img{max-width:100%;display:block}
   </section>
 </main>
 <script src="assets/js/doctor-accounts.js"></script>
+<script src="assets/js/pulzzo-auth.js"></script>
 <script>
 document.getElementById('email').addEventListener('input', function() {
   var v = this.value;
@@ -4513,32 +4514,62 @@ document.getElementById('email').addEventListener('input', function() {
     this.value = digits;
   }
 });
-document.getElementById('doctor-login-form').addEventListener('submit', function(event) {
-  event.preventDefault();
-  const identity = document.getElementById('email').value.trim();
-  const password = document.getElementById('password').value;
+(function() {
+  const form = document.getElementById('doctor-login-form');
   const message = document.getElementById('doctor-login-message');
-  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity);
-  const isPhone = /^\d[\d\s()+-]+$/.test(identity) && identity.replace(/\D/g,'').length === 10;
-  if(!isEmail && !isPhone) { message.textContent='Escribe un correo válido o tu celular a 10 dígitos.'; document.getElementById('email').focus(); return; }
-  if(!password) { message.textContent='Escribe tu contraseña.'; document.getElementById('password').focus(); return; }
-  let doctor = {}, profile = {};
-  try { doctor = JSON.parse(localStorage.getItem('pulzzo_doctor') || '{}'); } catch (_) {}
-  try { profile = JSON.parse(localStorage.getItem('pulzzoDoctorOnboardingCleanV3') || '{}'); } catch (_) {}
-  if(!doctor || typeof doctor !== 'object' || Array.isArray(doctor)) doctor = {};
-  if(!profile || typeof profile !== 'object' || Array.isArray(profile)) profile = {};
-  const saved = isEmail ? (doctor.correo || profile.profile?.email) : (doctor.celular || profile.contact?.registered);
-  const normalize = value => isEmail ? String(value || '').trim().toLowerCase() : String(value || '').replace(/\D/g,'');
-  if(!saved || normalize(saved) !== normalize(identity)) {
-    /* Otra cuenta médica guardada en este navegador: si coincide, pasa a ser la activa. */
-    if(!(window.PulzzoDoctorAccounts && window.PulzzoDoctorAccounts.switchTo(identity, isEmail))) {
-      message.textContent='No encontramos una cuenta con ese correo o celular. Regístrate primero.';
-      return;
-    }
+  const idInput = document.getElementById('email');
+  const pwInput = document.getElementById('password');
+  const submitBtn = form.querySelector('button[type="submit"]');
+  const AUTH_KEY = 'pulzzo_doctor_auth_v1';
+  let pending = null;   // cuenta anterior sin contraseña: { hit, confirm }
+  function fail(text) { message.style.color = '#B91C1C'; message.textContent = text || PulzzoAuth.BAD_LOGIN; }
+  function goIn() {
+    window.location.href = localStorage.getItem('pulzzo_doctor_verified') === 'true' ? 'registro-doctor.html?legacy=1#perfil-medico' : 'verificacion-doctor.html';
   }
-  message.textContent='';
-  window.location.href = localStorage.getItem('pulzzo_doctor_verified') === 'true' ? 'registro-doctor.html?legacy=1#perfil-medico' : 'verificacion-doctor.html';
-});
+  form.addEventListener('submit', async function(event) {
+    event.preventDefault();
+    const identity = idInput.value.trim();
+    const password = pwInput.value;
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity);
+    const isPhone = /^\d[\d\s()+-]+$/.test(identity) && identity.replace(/\D/g,'').length === 10;
+    if(!isEmail && !isPhone) { fail('Escribe un correo válido o tu celular a 10 dígitos.'); idInput.focus(); return; }
+    if(!password) { fail('Escribe tu contraseña.'); pwInput.focus(); return; }
+    const accounts = window.PulzzoDoctorAccounts, auth = window.PulzzoAuth;
+    if(!accounts || !auth || !auth.available()) { fail('Tu navegador no permite iniciar sesión de forma segura. Abre esta página en un navegador actualizado.'); return; }
+    submitBtn.disabled = true;
+    try {
+      /* Segundo paso para cuentas anteriores: crear contraseña */
+      if(pending) {
+        const problem = auth.passwordProblem(password);
+        if(problem) { fail(problem); pwInput.focus(); return; }
+        if(password !== pending.confirm.value) { fail('Las contraseñas no coinciden.'); pending.confirm.focus(); return; }
+        const snap = pending.hit.snap;
+        const who = JSON.parse(snap.pulzzo_doctor || '{}');
+        const cred = await auth.createCredential(password, { email: who.correo, phone: who.celular });
+        if(!accounts.activate(pending.hit.where)) { fail('No pudimos abrir esta cuenta en este navegador. Intenta de nuevo.'); return; }
+        localStorage.setItem(AUTH_KEY, JSON.stringify(cred));
+        goIn();
+        return;
+      }
+      const hit = accounts.find(identity, isEmail);
+      if(!hit) { fail(); return; }
+      const cred = (function(){ try { return JSON.parse(hit.snap[AUTH_KEY] || 'null'); } catch (_) { return null; } })();
+      if(cred && cred.hash) {
+        if(!(await auth.checkPassword(password, cred))) { fail(); return; }
+        if(!accounts.activate(hit.where)) { fail('No pudimos abrir esta cuenta en este navegador. Intenta de nuevo.'); return; }
+        goIn();
+        return;
+      }
+      /* Cuenta guardada antes de que existieran las contraseñas */
+      message.style.color = '#475569';
+      pending = { hit: hit, confirm: auth.enterCreateMode(form, idInput, pwInput, submitBtn, message) };
+    } catch (err) {
+      fail('No pudimos iniciar sesión. Intenta de nuevo.');
+    } finally {
+      submitBtn.disabled = false;
+    }
+  });
+})();
 </script>
 </body>
 </html>

@@ -4844,6 +4844,7 @@ html body .auth-copy .auth-point strong{font-weight:600 !important;}
     </section>
   </section>
 </main>
+<script src="assets/js/pulzzo-auth.js"></script>
 <script>
 // Formato de teléfono: XX XXXX XXXX
 document.getElementById('celular').addEventListener('input', function() {
@@ -4880,7 +4881,7 @@ function focusFirstRegisterError(el){
   el.scrollIntoView({behavior:'smooth',block:'center'});
   setTimeout(function(){ try{ el.focus({preventScroll:true}); }catch(e){ el.focus(); } },250);
 }
-document.getElementById('patientRegisterForm')?.addEventListener('submit', function(e){
+document.getElementById('patientRegisterForm')?.addEventListener('submit', async function(e){
   e.preventDefault();
   clearRegisterErrors();
   var primer = getCleanValue('primer_nombre');
@@ -4913,6 +4914,15 @@ document.getElementById('patientRegisterForm')?.addEventListener('submit', funct
     focusFirstRegisterError(firstError);
     return;
   }
+  /* La contraseña no se guarda: solo su hash con sal propia. */
+  var auth = window.PulzzoAuth;
+  var note = document.getElementById('patient-registration-message');
+  if(!note){ note = document.createElement('p'); note.id = 'patient-registration-message'; note.setAttribute('role','alert'); note.style.cssText = 'margin:12px 0 0;color:#B91C1C;font-size:13px;font-weight:500;line-height:1.4;'; var submitBtn = document.querySelector('#patientRegisterForm button[type="submit"]'); if(submitBtn && submitBtn.parentNode) submitBtn.parentNode.insertBefore(note, submitBtn); }
+  note.textContent = '';
+  if(!auth || !auth.available()){ note.textContent = 'Tu navegador no permite crear la contraseña de forma segura. Abre esta página en un navegador actualizado.'; return; }
+  var credencial;
+  try{ credencial = await auth.createCredential(password, { email: correo, phone: celularDigits }); }
+  catch(err){ note.textContent = (err && err.message) || 'No pudimos proteger la contraseña. Intenta de nuevo.'; return; }
   var patient = {
     nombre: primer,
     primerNombre: primer,
@@ -4931,6 +4941,8 @@ document.getElementById('patientRegisterForm')?.addEventListener('submit', funct
   localStorage.setItem('pulzzo_register_backend_payload', JSON.stringify({patient:patient, verificationStatus:'pending', createdAt:new Date().toISOString()}));
   // Al registrar una cuenta nueva, arranca un flujo limpio de solicitud.
   localStorage.removeItem('pulzzo_application');
+  localStorage.setItem('pulzzo_patient_auth_v1', JSON.stringify(credencial));
+  try{ await auth.issueCode(localStorage, 'pulzzo_patient_code_v1', correo, Date.now(), sessionStorage); }catch(err){}
   window.location.href = 'verificacion-cuenta.html';
 });
 

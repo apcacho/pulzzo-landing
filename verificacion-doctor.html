@@ -47,78 +47,26 @@
 </style></head>
 <body>
 <nav class="navbar"><div class="navbar-inner"><a class="brand" href="index.html"><picture><source srcset="assets/images/logo-pulzzo.webp" type="image/webp"><img src="assets/images/logo-pulzzo.png" alt="Pulzzo"></picture><span>pulzzo</span></a><div class="nav-actions"><a href="registro-doctor.html" class="btn btn-ghost">Regresar</a><a href="index.html" class="btn btn-primary">Volver al inicio</a></div></div></nav>
-<main class="shell"><div class="wrap grid"><section class="copy"><div class="pill" style="border-color:rgba(255,138,91,.44);background:rgba(255,138,91,.10);color:#FF8A5B">Verificación de cuenta</div><h1>Confirma tu correo y <span>activa tu cuenta médica.</span></h1><p>Validamos tu cuenta antes de guardar información profesional, fiscal y bancaria de tu perfil médico.</p><div class="points"><div class="point"><span class="check">✓</span><span>Código de 6 dígitos</span></div><div class="point"><span class="check">✓</span><span>Enviado por correo o celular</span></div><div class="point"><span class="check">✓</span><span>Después completarás tu perfil y documentos.</span></div></div></section>
-<section class="card small" aria-labelledby="verify-title"><div class="kicker">Cuenta médica</div><h1 id="verify-title">Verifica tu cuenta médica</h1><p id="verify-copy">Te enviamos un código de 6 dígitos a tu correo y celular registrados.</p><form id="verify-form" class="form-grid"><div class="field"><label for="code">Código de verificación</label><input id="code" class="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"></div><button id="verify-btn" class="btn btn-primary" type="submit" disabled>Verificar cuenta</button></form><div id="message" class="toast"></div><div class="divider"></div><p style="text-align:center;font-size:13px">¿No recibiste el código? <button id="resend" class="text-link" style="background:none;border:0;cursor:pointer">Reenviar código</button></p></section></div></main>
+<main class="shell"><div class="wrap grid"><section class="copy"><div class="pill" style="border-color:rgba(255,138,91,.44);background:rgba(255,138,91,.10);color:#FF8A5B">Verificación de cuenta</div><h1>Confirma tu correo y <span>activa tu cuenta médica.</span></h1><p>Validamos tu cuenta antes de guardar información profesional, fiscal y bancaria de tu perfil médico.</p><div class="points"><div class="point"><span class="check">✓</span><span>Código de 6 dígitos</span></div><div class="point"><span class="check">✓</span><span>Válido por 10 minutos</span></div><div class="point"><span class="check">✓</span><span>Después completarás tu perfil y documentos.</span></div></div></section>
+<section class="card small" aria-labelledby="verify-title"><div class="kicker">Cuenta médica</div><h1 id="verify-title">Verifica tu cuenta médica</h1><p id="verify-copy">Escribe el código de 6 dígitos de tu cuenta.</p><form id="verify-form" class="form-grid"><div class="field"><label for="code">Código de verificación</label><input id="code" class="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"></div><button id="verify-btn" class="btn btn-primary" type="submit" disabled>Verificar cuenta</button></form><div id="message" class="toast"></div><div class="divider"></div><p style="text-align:center;font-size:13px">¿No ves el código? <button id="resend" class="text-link" type="button" style="background:none;border:0;cursor:pointer">Enviar nuevo código</button></p></section></div></main>
+<script src="assets/js/pulzzo-auth.js"></script>
 <script>
-let doctor = {};
-try { doctor = JSON.parse(localStorage.getItem('pulzzo_doctor') || '{}') || {}; } catch (_) {}
-if(!doctor || typeof doctor !== 'object' || Array.isArray(doctor)) doctor = {};
-const copy = document.getElementById('verify-copy');
-if (doctor.correo || doctor.celular) { copy.textContent = 'Te enviamos un código de 6 dígitos a ' + (doctor.correo || 'tu correo') + ' y ' + (doctor.celular || 'tu celular') + '.'; }
-const code = document.getElementById('code');
-const btn = document.getElementById('verify-btn');
-const msg = document.getElementById('message');
-code.addEventListener('input', () => { code.value = code.value.replace(/\D/g,'').slice(0,6); btn.disabled = code.value.length !== 6; });
-document.getElementById('verify-form').addEventListener('submit', e => { e.preventDefault(); if(code.value.length !== 6) return; localStorage.setItem('pulzzo_doctor_verified','true'); localStorage.setItem('pulzzo_doctor_verification', JSON.stringify({verified:true, verifiedAt:new Date().toISOString(), channel:'demo_code', userAgent:navigator.userAgent})); msg.className='toast ok'; msg.textContent='Cuenta verificada. Te llevamos a completar tu registro.'; setTimeout(()=>{ window.location.href='onboarding-doctor.html'; },700); });
-const resend = document.getElementById('resend');
-let resendTimer = 60;
-let resendInterval = null;
-function formatResendTime(seconds){
-  const mm = String(Math.floor(seconds / 60)).padStart(2,'0');
-  const ss = String(seconds % 60).padStart(2,'0');
-  return mm + ':' + ss;
-}
-function setResendDisabled(disabled){
-  resend.disabled = disabled;
-  resend.setAttribute('aria-disabled', disabled ? 'true' : 'false');
-  resend.classList.toggle('is-disabled', disabled);
-}
-function updateResendCountdown(){
-  resend.textContent = 'Reenviar código en ' + formatResendTime(resendTimer);
-  if(resendTimer <= 0){
-    clearInterval(resendInterval);
-    resendInterval = null;
-    resend.textContent = 'Reenviar código';
-    setResendDisabled(false);
-    return;
-  }
-  resendTimer -= 1;
-}
-function startResendCountdown(){
-  resendTimer = 60;
-  setResendDisabled(true);
-  if(resendInterval) clearInterval(resendInterval);
-  updateResendCountdown();
-  resendInterval = setInterval(updateResendCountdown, 1000);
-}
-resend.addEventListener('click', () => {
-  if(resend.disabled) return;
-  msg.className='toast ok';
-  msg.textContent='Enviamos un nuevo código de verificación.';
-  startResendCountdown();
-});
-startResendCountdown();
-
-
-// v109 mobile-only verification copy. Desktop remains unchanged.
 (function(){
-  const mq=window.matchMedia('(max-width: 640px)');
-  function apply(){
-    const copy=document.getElementById('verify-copy');
-    if(!copy) return;
-    if(!copy.dataset.fullText) copy.dataset.fullText=copy.textContent;
-    let doctor={};
-    try{ doctor=JSON.parse(localStorage.getItem('pulzzo_doctor')||'{}')||{}; }catch(_){}
-    if(mq.matches){
-      const email=doctor.correo||'tu correo';
-      const cell=doctor.celular||'tu celular';
-      copy.textContent='Enviamos un código a '+email+' y '+cell+'.';
-    }else{
-      copy.textContent=copy.dataset.fullText;
+  var doctor = {};
+  try { doctor = JSON.parse(localStorage.getItem('pulzzo_doctor') || '{}') || {}; } catch (_) {}
+  if (!doctor || typeof doctor !== 'object' || Array.isArray(doctor)) doctor = {};
+  var correo = String(doctor.correo || '').trim();
+  PulzzoAuth.mountVerification({
+    codeKey: 'pulzzo_doctor_code_v1',
+    who: function(){ return correo; },
+    copyText: correo ? 'Escribe el código de 6 dígitos de ' + correo + '. Todavía no enviamos correos ni mensajes; por eso lo mostramos aquí.' : '',
+    noAccountMessage: 'Primero crea tu cuenta médica para recibir un código.',
+    successMessage: 'Cuenta verificada. Te llevamos a completar tu registro.',
+    onVerified: function(){
+      localStorage.setItem('pulzzo_doctor_verified','true');
+      localStorage.setItem('pulzzo_doctor_verification', JSON.stringify({verified:true, verifiedAt:new Date().toISOString(), channel:'codigo_local', userAgent:navigator.userAgent}));
+      setTimeout(function(){ window.location.href='onboarding-doctor.html'; }, 700);
     }
-  }
-  mq.addEventListener?mq.addEventListener('change',apply):mq.addListener(apply);
-  document.addEventListener('DOMContentLoaded',apply);
-  window.addEventListener('load',apply);
+  });
 })();
 </script></body></html>
