@@ -408,7 +408,7 @@
         html += '<td class="pz-logs-when">' + escapeHtml(row.whenLabel) + '</td>';
         html += '<td>' + escapeHtml(row.user) + (row.role && row.role !== '—' ? '<br><span class="pz-logs-meta">' + escapeHtml(row.role) + '</span>' : '') + '</td>';
         html += '<td>' + escapeHtml(row.action) + (row.entity && row.entity !== '—' ? '<br><span class="pz-logs-meta">' + escapeHtml(row.entity) + '</span>' : '') + '</td>';
-        html += '<td>' + escapeHtml(row.module) + '</td>';
+        html += '<td class="pz-logs-module">' + escapeHtml(row.module) + '</td>';
         html += '<td class="pz-logs-pair">' + escapeHtml(row.before) + '<span class="pz-logs-arrow">→</span>' + escapeHtml(row.after) + '</td>';
         html += '</tr>';
       });
