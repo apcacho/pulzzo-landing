@@ -1,5 +1,5 @@
 {
-  "source": "pulzzo-v2 v72.5.38.1 (v72.5.38 + cifras que no se parten ni se cortan, Casos por tramo en barras, Gestiones por KAM a todo el ancho, menú contraído: todas las secciones usan el ancho libre)",
+  "source": "pulzzo-v2 v72.5.38.2 (v72.5.38.1 + cartera de prueba amplia con IMOR de 3.3 %: un recibo por cuota con desglose, edades de 22 a 70 años en el CURP, castigos fechados a los 180 días de atraso, promesas cumplidas e incumplidas, cosechas repartidas)",
   "inlineScripts": [
     {
       "name": "inline-1.js",

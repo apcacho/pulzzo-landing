@@ -82,11 +82,15 @@
  function dispName(d){return ((d.profile.prefix?d.profile.prefix+' ':'')+d.profile.name);}
  function providerId(n){return 'MED-2026-'+String(n).padStart(2,'0');}
  function patientId(n){return 'APP-2026-'+String(1000+n);}
+ // Edad de 22 a 70 años, con más peso entre 30 y 50 (como una cartera real de pacientes adultos).
+ const EDADES=[[0.12,22,29],[0.46,30,39],[0.78,40,49],[0.93,50,59],[1,60,70]];
+ function edad(u){const k=EDADES.findIndex(x=>u<x[0]),t=EDADES[k<0?EDADES.length-1:k],lo=k>0?EDADES[k-1][0]:0;return t[1]+Math.min(t[2]-t[1],Math.floor((u-lo)/(t[0]-lo)*(t[2]-t[1]+1)));}
  function curp(i,female,r){
   const dic='0123456789ABCDEFGHIJKLMNÑOPQRSTUVWXYZ';
-  const yy=String(65+Math.floor(r()*37)).slice(-2).padStart(2,'0'),mm=String(1+Math.floor(r()*12)).padStart(2,'0'),dd=String(1+Math.floor(r()*28)).padStart(2,'0');
+  const year=2026-edad(r()),yy=String(year%100).padStart(2,'0'),mm=String(1+Math.floor(r()*12)).padStart(2,'0'),dd=String(1+Math.floor(r()*28)).padStart(2,'0');
   const hom='ABCDEFGHJKLMNPQRSTUVWXYZ'[(i*5)%24];
-  const base='XEXX'+yy+mm+dd+(female?'M':'H')+'NE'+'XXX'+hom;
+  // Posición 17: dígito si nació antes de 2000 y letra desde 2000 (regla de la CURP).
+  const base='XEXX'+yy+mm+dd+(female?'M':'H')+'NE'+'XXX'+(year<2000?String(i%10):hom);
   let s=0;for(let k=0;k<17;k++)s+=dic.indexOf(base[k])*(18-k);
   const ok=(10-s%10)%10;
   return {curp:base+String((ok+1+(i%8))%10===ok?(ok+2)%10:(ok+1+(i%8))%10),rfc:'XEXX'+yy+mm+dd+'X'+hom+String(i%10)};
@@ -101,16 +105,24 @@
 
  // Reparto de los 100 clientes por estado: [tipo, cantidad, días de atraso objetivo].
  const ESTADOS=[
-  ['revision',8],['aprobado',7],['corriente',56],
-  ['atraso',14,[3,7,12,17,23,29,34,41,48,55,62,69,75,80]],
-  ['vencido',6,[102,118,131,147,166,189]],
-  ['castigado',4,[124,152,178,214]],
+  ['revision',8],['aprobado',7],['corriente',64],
+  // [días de atraso, cuotas pagadas antes de atrasarse]. Con 0 pagadas y 30 días o más, cuenta en «Primer pago no pagado».
+  // Los tramos se intercalan para que el vencido y los castigos caigan en créditos de monto chico o con varias cuotas pagadas.
+  // Castigados a los 180 días de atraso (la fecha del castigo queda en el pasado, por eso salen del vencido de meses anteriores).
+  ['atraso',1,[[3,2]]],['corriente',1],
+  ['atraso',1,[[9,3]]],['corriente',1],
+  ['atraso',3,[[21,2],[27,1],[36,0]]],['corriente',1],
+  ['castigado',1,[[236,0]]],
+  ['vencido',1,[[118,8]]],
+  ['atraso',2,[[58,1],[71,0]]],['corriente',1],
+  ['castigado',1,[[200,1]]],
+  ['vencido',2,[[150,2],[96,12]]],
   ['liquidado',5]
  ];
  const ETIQUETA={revision:'En revisión',aprobado:'Aprobado',corriente:'Al corriente',atraso:'Con atraso',vencido:'Vencido 90+',castigado:'Castigado',liquidado:'Liquidado'};
 
  function plan(){
-  const kinds=[];ESTADOS.forEach(([k,n,t])=>{for(let i=0;i<n;i++)kinds.push({kind:k,dpd:t?t[i]:0});});
+  const kinds=[];ESTADOS.forEach(([k,n,t])=>{for(let i=0;i<n;i++){const x=t?t[i]:0;kinds.push({kind:k,dpd:Array.isArray(x)?x[0]:x,paid:Array.isArray(x)?x[1]:null});}});
   const procs=[];Object.keys(PROCS).forEach(name=>{for(let i=0;i<PROCS[name].n;i++)procs.push(name);});
   const r=rng(72531);
   const out=[];
@@ -123,7 +135,7 @@
    const term=amount<30000?[6,9,12][i%3]:amount<60000?[9,12,18][i%3]:[12,18,24][i%3];
    const biweekly=(k.kind==='corriente'||k.kind==='liquidado')&&i%7===0;
    const ci=(i*3)%CIUDADES.length,c=CIUDADES[ci],ids=curp(i,female,r);
-   out.push({n:i+1,id:patientId(i+1),kind:k.kind,dpd:k.dpd,name:first+' '+a1+' '+a2,female,procedure,amount,term,
+   out.push({n:i+1,id:patientId(i+1),kind:k.kind,dpd:k.dpd,paid:k.paid,name:first+' '+a1+' '+a2,female,procedure,amount,term,
     base:i%5<3?'global':'outstanding_balance',frequency:biweekly?'biweekly':'monthly',city:c,curp:ids.curp,rfc:ids.rfc,
     phone:c.lada+' 0000 '+String(2001+i),email:slug(first+' '+a1)+'.'+(i+1)+'@'+EMAIL_DOMAIN,
     income:Math.max(18000,Math.round((amount*0.6+14000+r()*30000)/500)*500),
@@ -170,15 +182,24 @@
   p.paymentSchedule=dispersionBuildSchedule(p);
   return p;
  }
+ // Cada cuota pagada lleva su propio recibo con la fecha en que se pagó: el día de su vencimiento o hasta 3 días antes.
+ // Así el historial (cosechas, primer pago, IMOR por mes) ve los pagos a tiempo y no todos juntos al final.
  function settleAndAge(p,paidCount,mora){
-  const t=today(),rows=p.paymentSchedule;let settled=0,lastPaid='';
+  const t=today(),rows=p.paymentSchedule,n=Number(String(p.id).slice(-3))||0;
   rows.forEach((row,i)=>{
    const due=rowDue(row);
    if(!(due&&due<t))return;
-   if(i<paidCount){const before=roundToCents(dispersionNumber(row.pendingAmount,0));carteraDemoSettleRow(row);settled=roundToCents(settled+(before||row.paidAmount));lastPaid=due;}
+   if(i<paidCount){
+    const before=roundToCents(dispersionNumber(row.pendingAmount,0)),prev={};dispersionConceptDefs().forEach(d=>{prev[d.key]=dispersionNumber(row[d.paid],0);});
+    carteraDemoSettleRow(row);const amount=roundToCents(before||row.paidAmount);
+    if(!(amount>0))return;
+    // Desglose por concepto de la cuota, igual que un pago registrado en Cartera (así el corte a una fecha pasada lo puede deshacer).
+    const allocations=[];dispersionConceptDefs().forEach(d=>{const v=roundToCents(dispersionNumber(row[d.paid],0)-prev[d.key]);if(v>0)allocations.push({rowId:row.id,concept:d.key,amount:v});});
+    let paidOn=addDays(due,-((n+i*2)%4));const disp=p.application&&p.application.dispersionDate;if(disp&&paidOn<disp)paidOn=disp;
+    p.payments.push({receiptId:'REC-'+p.id+'-'+(i+1),date:paidOn,effectiveDate:paidOn,amount,amountReceived:amount,totalApplied:amount,unappliedAmount:0,paymentType:'ordinary',method:'SPEI',reference:'SPEI-'+p.id.slice(-4)+'-'+paidOn.replace(/-/g,''),actor:'operaciones@pulzzo.mx',carteraFase1:true,createdAt:paidOn+'T12:00:00.000Z',allocations});
+   }
    else if(mora)recognizeMora(row,p);
   });
-  if(settled>0)p.payments.push({receiptId:'REC-'+p.id,date:lastPaid,amount:settled,amountReceived:settled,totalApplied:settled,unappliedAmount:0,paymentType:'ordinary',method:'SPEI',reference:'SPEI-'+p.id.slice(-4)+'-'+lastPaid.replace(/-/g,''),actor:'operaciones@pulzzo.mx',carteraFase1:true,createdAt:lastPaid+'T12:00:00.000Z'});
  }
  // Mismo cálculo que carteraDemoRecognizeMora (moratorio 3% sobre capital con su IVA); si el motor la publica, se usa esa.
  function recognizeMora(row,p){
@@ -194,7 +215,7 @@
  function buildCredit(spec,doctor){
   const t=today(),k=spec.kind;
   if(k==='atraso'||k==='vencido'||k==='castigado'){
-   const targetDate=addDays(t,-spec.dpd),paid=spec.seed%3;
+   const targetDate=addDays(t,-spec.dpd),paid=spec.paid!=null?spec.paid:spec.seed%3;
    const opt=dayOption('monthly',targetDate);
    const p=baseCredit(Object.assign({},spec,{frequency:'monthly',term:Math.max(spec.term,12)}),doctor,-(spec.dpd+30*paid+22),opt);
    let idx=-1,best=1e9;
@@ -209,8 +230,9 @@
    settleAndAge(p,p.paymentSchedule.length,false);return p;
   }
   // corriente
-  const per=spec.frequency==='biweekly'?15:30,span=Math.max(1,Math.min(spec.term-1,6))*(spec.frequency==='biweekly'?2:1);
-  let off=-((spec.seed*5)%span*per+8+spec.seed%12),p=rowsFor(off);
+  // Unos tres de cada diez al corriente se dispersaron hace 7 a 11 meses (hasta 16 si su plazo es de 18 meses o más), para que las cosechas viejas no tengan solo créditos con atraso.
+  const per=spec.frequency==='biweekly'?15:30,old=(spec.seed%4===1||spec.seed%8===3)&&spec.term>=12,span=Math.max(1,Math.min(spec.term-1,6))*(spec.frequency==='biweekly'?2:1);
+  let off=old?-(200+(spec.seed*7)%(spec.term>=18?300:140)):-((spec.seed*5)%span*per+8+spec.seed%12),p=rowsFor(off);
   for(let n=0;n<6&&pastRows(p).length>=p.paymentSchedule.length;n++){off+=per;p=rowsFor(off);}
   settleAndAge(p,p.paymentSchedule.length,false);return p;
  }
@@ -286,8 +308,18 @@
   a.carteraContacts=[];const tl=[];
   for(let i=0;i<calls;i++){const at=addDays(t,-(calls-i)*3)+'T1'+(5+i)+':00:00.000Z';a.carteraContacts.push({at,channel:'llamada',note:i===0?'Primera llamada de cobranza. Pidió unos días para pagar.':'Llamada de seguimiento. Quedó de enviar su comprobante.',actor:mail});tl.push({action:'Llamada registrada',at,comment:i===0?'Primera llamada de cobranza.':'Llamada de seguimiento.',entity:p.id,user:mail,channel:'call',kind:'activity'});}
   let note=null;
+  a.carteraAgreements=[];
+  // Promesa anterior que no se cumplió: se pactó después de la primera cuota vencida y ya pasó su fecha sin pago.
+  if(spec.seed%2===1&&spec.dpd>=21&&open.id){
+   const od=String(open.originalDueDate||open.currentDueDate||open.dueDate||''),ad=addDays(od,5),cd=addDays(od,12);
+   if(od&&cd<t){
+    a.carteraAgreements.push({id:'ACU-'+p.id+'-1',type:'created',agreementDate:ad,compromiseDate:cd,amount:roundToCents(dispersionNumber(open.pendingAmount,0))||1000,forgiveness:'none',forgivenessAmount:0,installmentId:open.id||'',installmentNumber:open.number||'',originalDue:od,frozenAt:ad+'T17:00:00.000Z',createdAt:ad+'T17:00:00.000Z',actor:mail});
+    a.carteraContacts.unshift({at:ad+'T16:00:00.000Z',channel:'llamada',note:'Llamada de cobranza. Prometió pagar la cuota vencida.',actor:mail});
+    tl.push({action:'Acuerdo registrado',at:ad+'T17:00:00.000Z',comment:'Promesa de pago registrada.',entity:p.id,user:mail});
+   }
+  }
   if(spec.seed%2===0&&spec.dpd<90){
-   a.carteraAgreements=[{id:'ACU-'+p.id,type:'created',agreementDate:t,compromiseDate:addDays(t,5),amount:roundToCents(dispersionNumber(open.pendingAmount,0))||1000,forgiveness:'none',forgivenessAmount:0,installmentId:open.id||'',installmentNumber:open.number||'',originalDue:open.originalDueDate||open.currentDueDate||open.dueDate||t,frozenAt:createdAt,createdAt,actor:actorEmail()||'admin'}];
+   a.carteraAgreements.push({id:'ACU-'+p.id,type:'created',agreementDate:t,compromiseDate:addDays(t,5),amount:roundToCents(dispersionNumber(open.pendingAmount,0))||1000,forgiveness:'none',forgivenessAmount:0,installmentId:open.id||'',installmentNumber:open.number||'',originalDue:open.originalDueDate||open.currentDueDate||open.dueDate||t,frozenAt:createdAt,createdAt,actor:actorEmail()||'admin'});
    tl.unshift({action:'Acuerdo registrado',at:createdAt,comment:'Promesa de pago registrada.',entity:p.id,user:actorEmail()||'admin'});
    note={creditId:p.id,note:'El cliente prometió pagar la cuota vencida. Se le dará seguimiento.',nextAction:'Llamar para confirmar el pago',nextDate:addDays(t,5),actor:mail,actorId:kam.id,createdAt};
   }else note={creditId:p.id,note:spec.dpd>=90?'Sin respuesta en las últimas llamadas. Se envía a cobranza avanzada.':'Se mantiene contacto con el cliente. Pendiente de pago.',nextAction:'Llamar de nuevo',nextDate:addDays(t,3),actor:mail,actorId:kam.id,createdAt};
@@ -295,6 +327,32 @@
   return note;
  }
 
+ // Al corriente con una promesa cumplida: llamada de recordatorio unos días antes de una cuota y la pagó a tiempo
+ // (el recibo de esa cuota cae entre la fecha del acuerdo y la de compromiso).
+ function promesaCumplida(p,kam){
+  const t=today(),rows=p.paymentSchedule||[],a=p.application,mail=kam.id+'@pulzzo.mx';
+  const paid=rows.map((r,i)=>({r,i})).filter(x=>x.r.status==='Pagado'&&rowDue(x.r)<t);
+  if(!paid.length)return false;
+  const x=paid[Math.min(1,paid.length-1)],due=rowDue(x.r),rec=(p.payments||[]).find(m=>m&&m.receiptId==='REC-'+p.id+'-'+(x.i+1));
+  if(!rec)return false;
+  const ad=addDays(rec.date,-2),at=ad+'T17:00:00.000Z';
+  a.carteraAgreements=(a.carteraAgreements||[]).concat([{id:'ACU-'+p.id,type:'created',agreementDate:ad,compromiseDate:due,amount:roundToCents(dispersionNumber(rec.amount,0)),forgiveness:'none',forgivenessAmount:0,installmentId:x.r.id||'',installmentNumber:x.r.number||'',originalDue:due,frozenAt:at,createdAt:at,actor:mail}]);
+  a.carteraContacts=(a.carteraContacts||[]).concat([{at:ad+'T16:00:00.000Z',channel:'llamada',note:'Llamada de recordatorio. Confirmó que paga en la fecha de su cuota.',actor:mail}]);
+  p.timeline=[{action:'Acuerdo registrado',at,comment:'Promesa de pago registrada.',entity:p.id,user:mail},{action:'Llamada registrada',at:ad+'T16:00:00.000Z',comment:'Llamada de recordatorio.',entity:p.id,user:mail,channel:'call',kind:'activity'}].concat(p.timeline||[]);
+  return true;
+ }
+ // Cartera de prueba: el castigo se fecha el día en que el crédito llegó a 180 días de atraso (ya pasado), no el día de la carga.
+ // Mismo registro que deja el módulo de castigos; solo cambia la fecha y los días de atraso a esa fecha (el saldo de capital no cambia:
+ // después de esa fecha no hay pagos). La bitácora conserva cuándo se registró.
+ function fechaCastigo(p,spec){
+  const k=p.application&&p.application.castigo,dias=spec.dpd-180;
+  if(!k||!(dias>0))return;
+  const date=addDays(today(),-dias),old=k.date,oldDpd=k.dpd,fmt=d=>typeof portfolioFormatDate==='function'?portfolioFormatDate(d):d;
+  k.date=date;k.dpd=180;
+  const swap=txt=>String(txt||'').replace('Castigado el '+fmt(old)+' con '+oldDpd+' días','Castigado el '+fmt(date)+' con 180 días');
+  (p.timeline||[]).forEach(e=>{if(e&&e.action==='Crédito castigado'&&e.entity===p.id)e.comment=swap(e.comment);});
+  (Array.isArray(db.audit)?db.audit:[]).forEach(e=>{if(e&&e.action==='Crédito castigado'&&e.entity===p.id){e.comment=swap(e.comment);if(e.after&&typeof e.after==='object'){if('fecha' in e.after)e.after.fecha=fmt(date);if('días de atraso' in e.after)e.after['días de atraso']=180;}}});
+ }
  function readNotes(){try{const raw=localStorage.getItem(NOTE_KEY);if(!raw)return {ok:true,notes:[]};const v=JSON.parse(raw);return Array.isArray(v)?{ok:true,notes:v}:{ok:false,notes:[]};}catch(e){return {ok:false,notes:[]};}}
  function ready(){return typeof db!=='undefined'&&db&&Array.isArray(db.patients)&&typeof carteraBuildDemoCredit==='function'&&typeof dispersionBusinessDateMX==='function'&&typeof dispersionAddDaysToDateString==='function'&&typeof roundToCents==='function'&&typeof carteraDemoSettleRow==='function'&&typeof carteraIvaMoratoryFactor==='function'&&typeof carteraRules==='function'&&typeof dispersionBuildSchedule==='function'&&typeof paymentDaysFromOption==='function';}
  function existing(){const ids=new Set();(db.patients||[]).forEach(p=>{if(p&&p.id)ids.add(String(p.id));});(db.providers||[]).forEach(p=>{if(p&&p.id)ids.add(String(p.id));});return ids;}
@@ -399,13 +457,15 @@
     db.patients.push(p);addedPatients.push(p);used.add(spec.id);
     if(typeof v72525StampNewCredit==='function')v72525StampNewCredit(p);
     if(spec.kind==='atraso'||spec.kind==='vencido'||spec.kind==='castigado'){notes.push(gestion(p,spec,kam));}
-    if(spec.kind==='castigado')castigar.push(p);
+    if(spec.kind==='corriente'&&spec.seed%5===0)promesaCumplida(p,kam);
+    if(spec.kind==='castigado')castigar.push({p,spec});
    });
    if(castigar.length){
     if(typeof PulzzoCastigos==='undefined'||typeof PulzzoCastigos.apply!=='function')omitidos=castigar.length;
-    else castigar.forEach(p=>{
+    else castigar.forEach(({p,spec})=>{
      const r=PulzzoCastigos.apply(p.id,{motivo:'Sin localización del cliente y sin pagos después de varias llamadas de cobranza.',confirmed:true});
      if(!r||r.ok!==true)throw new Error('No se pudo castigar '+p.id+': '+(r&&r.error||''));
+     fechaCastigo(p,spec);
      castigados++;
     });
    }
