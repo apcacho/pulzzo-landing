@@ -59,7 +59,7 @@ const code = document.getElementById('code');
 const btn = document.getElementById('verify-btn');
 const msg = document.getElementById('message');
 code.addEventListener('input', () => { code.value = code.value.replace(/\D/g,'').slice(0,6); btn.disabled = code.value.length !== 6; });
-document.getElementById('verify-form').addEventListener('submit', e => { e.preventDefault(); if(code.value.length !== 6) return; localStorage.setItem('pulzzo_doctor_verified','true'); localStorage.setItem('pulzzo_doctor_verification', JSON.stringify({verified:true, verifiedAt:new Date().toISOString(), channel:'demo_code', userAgent:navigator.userAgent})); msg.className='toast ok'; msg.textContent='Cuenta verificada. Te llevamos a tu perfil médico.'; setTimeout(()=>{ window.location.href='registro-doctor.html?legacy=1#perfil-medico'; },700); });
+document.getElementById('verify-form').addEventListener('submit', e => { e.preventDefault(); if(code.value.length !== 6) return; localStorage.setItem('pulzzo_doctor_verified','true'); localStorage.setItem('pulzzo_doctor_verification', JSON.stringify({verified:true, verifiedAt:new Date().toISOString(), channel:'demo_code', userAgent:navigator.userAgent})); msg.className='toast ok'; msg.textContent='Cuenta verificada. Te llevamos a completar tu registro.'; setTimeout(()=>{ window.location.href='onboarding-doctor.html'; },700); });
 const resend = document.getElementById('resend');
 let resendTimer = 60;
 let resendInterval = null;

@@ -4502,6 +4502,7 @@ img{max-width:100%;display:block}
     </section>
   </section>
 </main>
+<script src="assets/js/doctor-accounts.js"></script>
 <script>
 document.getElementById('email').addEventListener('input', function() {
   var v = this.value;
@@ -4529,8 +4530,11 @@ document.getElementById('doctor-login-form').addEventListener('submit', function
   const saved = isEmail ? (doctor.correo || profile.profile?.email) : (doctor.celular || profile.contact?.registered);
   const normalize = value => isEmail ? String(value || '').trim().toLowerCase() : String(value || '').replace(/\D/g,'');
   if(!saved || normalize(saved) !== normalize(identity)) {
-    message.textContent='No encontramos una cuenta con ese correo o celular. Regístrate primero.';
-    return;
+    /* Otra cuenta médica guardada en este navegador: si coincide, pasa a ser la activa. */
+    if(!(window.PulzzoDoctorAccounts && window.PulzzoDoctorAccounts.switchTo(identity, isEmail))) {
+      message.textContent='No encontramos una cuenta con ese correo o celular. Regístrate primero.';
+      return;
+    }
   }
   message.textContent='';
   window.location.href = localStorage.getItem('pulzzo_doctor_verified') === 'true' ? 'registro-doctor.html?legacy=1#perfil-medico' : 'verificacion-doctor.html';

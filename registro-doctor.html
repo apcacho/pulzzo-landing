@@ -1393,6 +1393,7 @@ html body .auth-copy .auth-point strong{font-weight:600 !important;}
   </div>
 </div>
 
+<script src="assets/js/doctor-accounts.js"></script>
 <script>
 /* ══ ESPECIALIDADES ══════════════════════════════════════════════════════ */
 const especialidadesLabels={
@@ -2176,6 +2177,15 @@ document.querySelector('.form-grid').addEventListener('submit', function(e){
   if(!validatePasswordFields() || !requiredOk) return;
   const tipo=document.getElementById('tipo').value || 'doctor';
   const celular=document.getElementById('celular_med')?.value || '';
+  /* Un doctor nuevo no borra al que ya está guardado en este navegador. */
+  const accounts=window.PulzzoDoctorAccounts;
+  if(accounts){
+    let note=document.getElementById('doctor-registration-message');
+    if(!note){note=document.createElement('p');note.id='doctor-registration-message';note.setAttribute('role','alert');note.style.cssText='margin:12px 0 0;color:#B91C1C;font-size:13px;font-weight:500;line-height:1.4;';const submitBtn=document.querySelector('.form-grid button[type="submit"]');submitBtn?.parentNode?.insertBefore(note,submitBtn);}
+    note.textContent='';
+    if(accounts.exists(document.getElementById('correo_med')?.value||'',celular)){note.textContent='Ya hay una cuenta médica con ese correo o celular en este navegador. Inicia sesión para entrar.';return;}
+    if(!accounts.stashActive()){note.textContent='No pudimos guardar la cuenta que ya está en este navegador, así que no creamos la nueva para no borrarla. Libera espacio del navegador e intenta de nuevo.';return;}
+  }
   const selectedProcedures=(typeof getSelectedProcs==='function'?getSelectedProcs():[]);
   const hasOtherProcedure=selectedProcedures.some(p=>norm(p).startsWith('otro'));
   const hasOtherSpecialty=espMultiValues.some(v=>{
