@@ -100,11 +100,39 @@
     opts = opts || {};
     if (!rows.length) return emptyState(opts.empty || 'Sin datos para mostrar.');
     var max = 0; if (opts.bar != null) rows.forEach(function (r) { var p = parseCell(r[opts.bar]); if (p.n > max) max = p.n; });
-    return '<ul class="rbi-rows">' + rows.map(function (r) {
+    var nv = rows.reduce(function (m, r) { return Math.max(m, r.length - 1); }, 0);
+    var head = opts.cols && opts.cols.length ? opts.cols : null;
+    var cols = 1 + nv + (opts.bar != null ? 1 : 0);
+    var html = '<div class="rbi-rows rbi-rows-grid' + (opts.bar != null ? ' rbi-rows-bars' : '') + '" style="--rbi-cols:' + cols + '">';
+    if (head) html += '<div class="rbi-rows-head-row"><span class="rbi-row-label">' + esc(head[0]) + '</span>' + head.slice(1).map(function (h) { return '<span class="rbi-row-val">' + esc(h) + '</span>'; }).join('') + (opts.bar != null ? '<span class="rbi-bar-spacer" aria-hidden="true"></span>' : '') + '</div>';
+    html += rows.map(function (r) {
       var bar = '';
       if (opts.bar != null) { var p = parseCell(r[opts.bar]); var w = max > 0 && p.n > 0 ? Math.max(3, Math.round(p.n / max * 100)) : 0; bar = '<span class="rbi-bar" aria-hidden="true"><i style="width:' + w + '%"></i></span>'; }
-      return '<li><span class="rbi-row-label">' + esc(r[0]) + '</span>' + r.slice(1).map(function (v) { return '<span class="rbi-row-val">' + esc(v) + '</span>'; }).join('') + bar + '</li>';
-    }).join('') + '</ul>';
+      var label = r[0];
+      if (r.sub) label = '<span class="rbi-row-name">' + esc(r[0]) + '</span><small class="rbi-row-sub">' + esc(r.sub) + '</small>';
+      return '<div class="rbi-rows-row"><span class="rbi-row-label">' + label + '</span>' + r.slice(1).map(function (v) { return '<span class="rbi-row-val">' + esc(v) + '</span>'; }).join('') + bar + '</div>';
+    }).join('') + '</div>';
+    return html;
+  }
+  // v72.5.36.2 · encabezados de las mini tablas (el renglón dice de qué se trata cada columna).
+  function miniHead(cols) {
+    if (!cols || !cols.length) return '';
+    return '<div class="rbi-rows rbi-rows-head" aria-hidden="true"><div class="rbi-rows-head-row"><span class="rbi-row-label">' + esc(cols[0]) + '</span>' + cols.slice(1).map(function (h) { return '<span class="rbi-row-val">' + esc(h) + '</span>'; }).join('') + '</div></div>';
+  }
+  // v72.5.36.2 · la primera celda puede traer una etiqueta debajo del nombre (p. ej. «Vinculado al directorio»): se separan.
+  function cellParts(table, cols) {
+    if (!table) return [];
+    return bodyRows(table).map(function (tr) {
+      var cells = tr.children; if (cells.length < cols.length) return null;
+      var out = cols.map(function (c) { return cells[c] == null ? '' : cellText(cells[c]); });
+      var first = cells[cols[0]], small = first && first.querySelector('small'), strong = first && first.querySelector('strong');
+      if (small && strong) { out[0] = T(strong); Object.defineProperty(out, 'sub', { value: T(small), enumerable: false }); }
+      return out;
+    }).filter(Boolean);
+  }
+  function pickParts(table, cols, limit, fromEnd) {
+    var rows = cellParts(table, cols);
+    return fromEnd ? rows.slice(-limit) : rows.slice(0, limit);
   }
   function pickRows(table, cols, limit, fromEnd) {
     if (!table) return [];
@@ -391,8 +419,35 @@
       var lc = full('periodo', 12, 'Colocación del mes', 'corte', coloc, 'rbi-plain rbi-coloc');
       var lb = lc.querySelector('.rbi-card-body');
       var serie = colocacionSerie(); if (serie.length) lb.appendChild(el('div', 'rbi-chart-wrap', columnChart(serie, 'Colocación por mes (últimos 6 meses)')));
+      // v72.5.36.2 · el recuadro del mes en curso ya no muestra el «-x% contra …» (Alfred): se cambia por «Mes en curso · se compara al cierre del mes».
+      // El dato no se borra: el texto completo con su etiqueta va en la tabla «Comparación con el mes anterior», visible en la misma tarjeta.
+      var first = coloc.querySelector('.bi-kpi'), noteEl = first && first.querySelector('.bi-kpi-note');
+      if (noteEl && /contra/.test(noteEl.textContent)) {
+        var orig = noteEl.textContent, parts = noteEl.textContent.split(' · '), keep = parts.filter(function (x) { return !/-?\d+(\.\d+)?% contra /.test(x); });
+        var comp = parts.filter(function (x) { return /-?\d+(\.\d+)?% contra /.test(x); })[0] || '';
+        var enCurso = /mes en curso/.test(first.querySelector('.bi-kpi-label').textContent);
+        noteEl.textContent = keep.concat(enCurso ? ['Mes en curso · se compara al cierre del mes'] : []).join(' · ');
+        if (comp && !lb.querySelector('.rbi-coloc-cmp')) {
+          var mm = /^(-?\d+(?:\.\d+)?)% contra (.+)$/.exec(comp.trim());
+          var cur = first.querySelector('.bi-kpi-value'), lab = first.querySelector('.bi-kpi-label');
+          lb.appendChild(el('div', 'rbi-coloc-cmp', '<table class="rbi-cmp-table"><caption>Comparación con el mes anterior</caption><thead><tr><th>Mes</th><th class="num">Colocación</th><th>Contra</th><th class="num">Variación</th></tr></thead><tbody><tr>' +
+            '<td>' + esc(T(lab).replace(/Colocación /, '').replace(/ \(mes en curso\)/, '') + (enCurso ? ' (mes en curso)' : '')) + '</td><td class="num">' + esc(T(cur)) + '</td><td>' + esc(mm ? mm[2] : '') + '</td><td class="num">' + esc(mm ? (Number(mm[1]) > 0 ? '+' : '') + mm[1] + '%' : comp.trim()) + '</td></tr></tbody></table><p class="rbi-cmp-orig"><span>Texto original del recuadro:</span> <span class="rbi-cmp-orig-t">' + esc(orig.trim()) + '</span></p>'));
+        }
+      }
     }
-    if (evol && evol.querySelector('.chart-card-head') && !evol.querySelector('.rbi-def-note')) evol.querySelector('.chart-card-head').appendChild(el('p', 'rbi-def-note', '<strong>Periodo seleccionado.</strong> «Aprobadas» aquí cuenta solo las solicitudes cuya oferta ya aceptó el cliente (o con contrato pendiente o firmado). Las ofertas enviadas que siguen por aceptar se cuentan en «Aprobada» del embudo.'));
+    // v72.5.36.2 · la nota de qué cuenta «Aprobadas» se ve en texto debajo de las barras. La (i) del encabezado sigue igual
+    // (si el pulido la movió ahí, se queda; si no, se agrega una (i) con la misma nota), así que el tooltip se conserva.
+    var evolNota = '<strong>Periodo seleccionado.</strong> «Aprobadas» aquí cuenta solo las solicitudes cuya oferta ya aceptó el cliente (o con contrato pendiente o firmado). Las ofertas enviadas que siguen por aceptar se cuentan en «Aprobada» del embudo.';
+    if (evol) {
+      var evolBody = evol.querySelector('.chart-body');
+      if (evolBody && !evolBody.querySelector('.rbi-def-visible')) { var np = el('p', 'rbi-def-note rbi-def-visible', evolNota); evolBody.appendChild(np); }
+      var hasInfo = [].some.call(evol.querySelectorAll('.chart-card-head details.pz-info'), function (d) { return /cuenta solo las solicitudes/.test(d.textContent); });
+      if (!hasInfo && !evol.querySelector('.rbi-def-added-info')) {
+        var dz = doc.createElement('details'); dz.className = 'pz-info rbi-def-added-info';
+        dz.innerHTML = '<summary class="pz-info-btn" aria-label="Más información"><span aria-hidden="true">i</span></summary><div class="pz-info-panel"><p class="rbi-def-note">' + evolNota + '</p></div>';
+        (evol.querySelector('.chart-card-head h3') || evol.querySelector('.chart-card-head') || evol).appendChild(dz);
+      }
+    }
     if (charts && (evol || charts.querySelector('.dashboard-block-head'))) {
       if (evol || !prov) full('periodo', 4, 'Tendencias operativas', 'periodo', charts, 'rbi-plain');
     }
@@ -415,30 +470,30 @@
     }
     var rent = biCard('rentabilidad');
     if (rent) compact('rentabilidad', 'Rentabilidad', 'cartera', rent, findKpi(rent, '.bi-kpi', 'Total cobrado'),
-      pickRows(tableByCaption(rent, 'Rentabilidad por rango de monto'), [0, 1, 4], 5), { head: 'Por rango de monto', bar: 2, before: '<p class="rbi-rows-title">Por rango de monto · créditos y total cobrado</p>' });
+      pickRows(tableByCaption(rent, 'Rentabilidad por rango de monto'), [0, 1, 4], 5), { cols: ['Rango de monto', 'Créditos', 'Total cobrado'] });
     if (margen) compact('margen', 'Margen financiero neto', 'cartera', margen, kpiParts(margen.querySelector('.bi-kpi')),
-      pickRows(tableByCaption(margen, 'Margen financiero neto por mes'), [0, 6, 7], 5, true), { before: '<p class="rbi-rows-title">Por mes · margen neto y margen anual</p>' });
+      pickRows(tableByCaption(margen, 'Margen financiero neto por mes'), [0, 6, 7], 5, true), { cols: ['Mes', 'Margen neto', 'Margen anual'] });
     var quien = biCard('quien-paga');
     if (quien) compact('quien', 'Quién paga mejor', 'corte', quien, findKpi(quien, '.bi-kpi', 'Al corriente'),
-      pickRows(tableByCaption(quien, 'Quién paga mejor por plazo'), [0, 2, 3], 5), { before: '<p class="rbi-rows-title">Por plazo · % al corriente y días de atraso promedio</p>', after: quien.querySelector('.bi-disclaimer') ? '<p class="rbi-disclaimer">' + esc(T(quien.querySelector('.bi-disclaimer'))) + '</p>' : '' });
+      pickRows(tableByCaption(quien, 'Quién paga mejor por plazo'), [0, 2, 3], 5), { cols: ['Plazo', '% al corriente', 'Días de atraso prom.'], after: quien.querySelector('.bi-disclaimer') ? '<p class="rbi-disclaimer">' + esc(T(quien.querySelector('.bi-disclaimer'))) + '</p>' : '' });
     if (metrics) {
       var mt = metrics.querySelector('table'), mh = mt ? headers(mt) : [], isKam = mh[0] && /KAM/.test(mh[0]);
       var nRows = mt ? bodyRows(mt).length : 0;
       compact('desempeno', 'Desempeño por doctor y KAM', 'periodo', metrics, { label: isKam ? 'KAM con actividad' : 'Doctores y clínicas con pacientes', value: String(nRows), note: '' },
-        pickRows(mt, [0, 1, 2], 5), { before: mh.length ? '<p class="rbi-rows-title">' + esc(mh[0] + ' · ' + mh[1] + ' · ' + mh[2]) + '</p>' : '', empty: 'Sin pacientes referidos en el periodo.' });
+        pickParts(mt, [0, 1, 2], 5), { cols: mh.length ? [mh[0], mh[1], mh[2]] : null, empty: 'Sin pacientes referidos en el periodo.' });
     }
     if (tramo) {
       var tk = findKpi(cob, '.crm-ind-stat', 'Total en mora');
-      compact('tramo', 'Tramo de atraso', 'corte', tramo, tk, pickRows(tramo.querySelector('table'), [0, 1, 2], 5), { bar: 2, before: '<p class="rbi-rows-title">Créditos y monto en mora por tramo</p>' });
+      compact('tramo', 'Tramo de atraso', 'corte', tramo, tk, pickRows(tramo.querySelector('table'), [0, 1, 2], 5), { cols: ['Tramo de atraso', 'Créditos', 'Monto en mora'] });
     }
     if (kam) {
       var kt = kam.querySelector('table');
-      compact('kam', 'Tablero por KAM', 'cartera', kam, findKpi(kam, '.crm-ind-stat', 'Saldo de cartera'), pickRows(kt, [0, 2, 6], 5), { bar: 1, before: '<p class="rbi-rows-title">Saldo de cartera y monto en mora por KAM</p>' });
+      compact('kam', 'Tablero por KAM', 'cartera', kam, findKpi(kam, '.crm-ind-stat', 'Saldo de cartera'), pickRows(kt, [0, 2, 6], 5), { cols: ['KAM', 'Saldo de cartera', 'Monto en mora'] });
     }
     if (prov) {
       var pr = Array.prototype.slice.call(prov.querySelectorAll('.chart-provider-row')).slice(0, 5).map(function (r) { return [T(r.querySelector('.chart-bar-label strong')) || T(r.querySelector('.chart-bar-label')), T(r.querySelector('.chart-bar-value'))]; });
       var sels = prov.querySelectorAll('select'), sel = sels[sels.length - 1], metricLabel = sel && sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '';
-      compact('distribucion', 'Distribución por doctor', 'periodo', prov, { label: metricLabel || 'Métrica', value: pr.length ? pr[0][0] : '—', note: pr.length ? 'Primer lugar · ' + pr[0][1] : '' }, pr, { bar: 1, before: '<p class="rbi-rows-title">Top 5 · ' + esc(metricLabel) + '</p>', empty: 'No hay médicos o clínicas para este filtro.' });
+      compact('distribucion', 'Distribución por doctor', 'periodo', prov, { label: metricLabel || 'Métrica', value: pr.length ? pr[0][0] : '—', note: pr.length ? 'Primer lugar · ' + pr[0][1] : '' }, pr, { bar: 1, cols: ['Doctor / clínica', metricLabel || 'Valor'], empty: 'No hay médicos o clínicas para este filtro.' });
       if (charts && !evol && charts.parentNode === stash) { /* bloque sin otras gráficas: su encabezado va con la distribución */ mv(charts, doc.querySelector('[data-rbi-modal="distribucion"] .rbi-modal-body')); }
     }
 

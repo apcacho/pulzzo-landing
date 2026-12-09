@@ -1,5 +1,5 @@
 {
-  "source": "pulzzo-v2 v72.5.36.1 (v72.5.36 + carga en frío de Resumen, ruta y menú del detalle del crédito, Escape en «Ver detalle»)",
+  "source": "pulzzo-v2 v72.5.36.2 (v72.5.36.1 + encabezados en las mini tablas de Análisis, Colocación sin variación en el recuadro, nota visible en Evolución de solicitudes)",
   "inlineScripts": [
     {
       "name": "inline-1.js",
