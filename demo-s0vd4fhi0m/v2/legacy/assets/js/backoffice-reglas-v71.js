@@ -651,7 +651,10 @@ function v72525EstimatedTableHtml(p){
  if(!v72525IsNewRules(p))return '';
  const rows=v72525EstimatedRows(p);
  const body=rows.map(r=>`<tr><td>${v71Esc(r.number||'')}</td><td>${v71Esc(v71Dmy(r.dueDate||r.currentDueDate))}</td><td>${v71Money(r.payment||r.totalPayment||0)}</td></tr>`).join('');
- return `<div class="v72525-estimated" data-v72525-estimated><h4>Tabla de amortización estimada</h4><p class="cfg-helper">${v71Esc(V72525_NOTE)}</p>${rows.length?`<table class="amortization-table"><thead><tr><th>#</th><th>Fecha</th><th>Pago</th></tr></thead><tbody>${body}</tbody></table>`:'<p class="cfg-helper">La tabla estimada se muestra cuando la oferta tiene monto, plazo y calendario.</p>'}</div>`;
+ // v72.5.39: total = suma, en centavos, de los mismos importes que se muestran en los renglones (no recalcula nada).
+ const totalCents=rows.reduce((a,r)=>a+Math.round(Number(r.payment||r.totalPayment||0)*100),0);
+ const foot=`<tfoot><tr><th scope="row" colspan="2">Total de los pagos</th><td>${v71Money(totalCents/100)}</td></tr></tfoot>`;
+ return `<div class="v72525-estimated" data-v72525-estimated><h4>Tabla de amortización estimada</h4><p class="cfg-helper">${v71Esc(V72525_NOTE)}</p>${rows.length?`<table class="amortization-table"><thead><tr><th>#</th><th>Fecha</th><th>Pago</th></tr></thead><tbody>${body}</tbody>${foot}</table>`:'<p class="cfg-helper">La tabla estimada se muestra cuando la oferta tiene monto, plazo y calendario.</p>'}</div>`;
 }
 function v72525ScheduleBannerHtml(p){
  if(!v72525IsNewRules(p))return '';
