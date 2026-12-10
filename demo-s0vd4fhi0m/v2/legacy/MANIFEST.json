@@ -1,5 +1,5 @@
 {
-  "source": "pulzzo-v2 v72.5.40 (diseño: Logs, resumen de solicitud, oferta, datos personales, valores por defecto, aplicar pago y entrada al CRM) sobre v72.5.39 (alineación de formularios y tablas de amortización) y v72.5.38.3 (v72.5.38.2 + cajón del menú; v72.5.38.1 + cifras que no se parten ni se cortan, Casos por tramo en barras, Gestiones por KAM a todo el ancho, menú contraído: todas las secciones usan el ancho libre)",
+  "source": "pulzzo-v2 v72.5.40.1 (botón «Registrar actividad» del Detalle a 38 px en escritorio) sobre v72.5.40 (diseño: Logs, resumen de solicitud, oferta, datos personales, valores por defecto, aplicar pago y entrada al CRM) sobre v72.5.39 (alineación de formularios y tablas de amortización) y v72.5.38.3 (v72.5.38.2 + cajón del menú; v72.5.38.1 + cifras que no se parten ni se cortan, Casos por tramo en barras, Gestiones por KAM a todo el ancho, menú contraído: todas las secciones usan el ancho libre)",
   "inlineScripts": [
     {
       "name": "inline-1.js",
