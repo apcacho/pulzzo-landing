@@ -2414,6 +2414,10 @@ function hasSpecifiedValue(v){
 function patientEditField(id,label,value,type='text',full=false){
   return `<div class="field ${full?'patient-edit-full':''}"><label>${label}</label><input id="${id}" type="${type}" value="${escapeProcedureValue(value)}"${type==='tel'?' data-pz-phone inputmode="numeric"':''}></div>`;
 }
+function patientEditReadonly(id,label,value){
+  // Dato calculado (se obtiene de la fecha de nacimiento): se ve como los demás campos, pero no se edita.
+  return `<div class="field patient-edit-readonly"><label for="${id}">${label}</label><input id="${id}" type="text" value="${escapeProcedureValue(value)}" readonly aria-readonly="true"></div>`;
+}
 function patientEditSelect(id,label,value,options,full=false){
   const current=String(value||'');
   return `<div class="field ${full?'patient-edit-full':''}"><label>${label}</label><select id="${id}">${options.map(o=>`<option value="${escapeProcedureValue(o)}" ${current.toLowerCase()===String(o).toLowerCase()?'selected':''}>${o}</option>`).join('')}</select></div>`;
@@ -2531,7 +2535,7 @@ function renderPersonalDataTab(p){
           ${patientEditField('editPersonalCurp','CURP',d.curp)}
           ${patientEditField('editPersonalRfc','RFC',d.rfc)}
           ${patientEditField('editPersonalBirthDate','Fecha de nacimiento',d.birthDate,'date')}
-          ${patientPersonalInfo('Edad',d.age||'No especificado')}
+          ${patientEditReadonly('editPersonalAge','Edad',d.age||'No especificado')}
           ${patientEditField('editPersonalRelationshipDetail','Detalle relación',d.relationshipDetail,'text',true)}
         </div>
       </section>
@@ -3613,7 +3617,7 @@ function renderOfferTab(p){
             <div class="field"><label>Monto real proveedor (interno)</label>${offerCurrencyInput('offerProviderBaseAmount',breakdown.providerBaseAmount,`refreshOfferCalculations();`)}</div>
             <div class="field"><label>Extra doctor/proveedor (interno)</label>${offerCurrencyInput('offerProviderExtraAmount',breakdown.providerExtraAmount,`refreshOfferCalculations();`)}</div>
             <div class="field"><label>Comisión por apertura</label><div class="offer-input-suffix is-percent"><input id="offerOpeningFee" type="number" step="0.01" value="${offerInputValue(openingRate*100)}" oninput="refreshOfferCalculations()"><span class="suffix">%</span></div></div>
-            <div class="field offer-calculated-field"><span class="offer-calculated-badge">calculado</span><label>Comisión por apertura $</label><input id="offerOpeningFeeAmount" class="offer-readonly-input" type="text" value="${fmtMoney(openingFeeAmount)}" data-raw="${openingFeeAmount}" readonly></div>
+            <div class="field offer-calculated-field"><label>Comisión por apertura $ <span class="offer-calculated-badge">calculado</span></label><input id="offerOpeningFeeAmount" class="offer-readonly-input" type="text" value="${fmtMoney(openingFeeAmount)}" data-raw="${openingFeeAmount}" readonly></div>
             <div class="field"><label>Modalidad de comisión</label><select id="offerOpeningFeeMode" onchange="refreshOfferCalculations()"><option value="upfront" ${openingFeeMode==='upfront'?'selected':''}>Upfront</option><option value="financed" ${openingFeeMode==='financed'?'selected':''}>Financiada</option></select><span class="offer-help-text">Upfront se paga antes de dispersar. Financiada se suma al crédito.</span></div>
             <div class="field"><label>Tasa de interés anual</label><div class="offer-input-suffix is-percent"><input id="offerAnnualInterestRate" type="number" step="0.01" value="${offerInputValue(Math.round(normalizeOrdinaryAnnualRate(p)*1e8)/1e6)}" oninput="this.dataset.manual='1';refreshOfferCalculations()"><span class="suffix">%</span></div></div>
             <div class="field"><label>Plazo</label><div class="offer-input-suffix"><input id="offerTermMonths" type="number" min="1" value="${offerInputValue(o.termMonths||a.termMonths||a.selectedTerm||a.term||24)}" oninput="refreshOfferCalculations()"><span class="suffix">meses</span></div></div>
@@ -3624,9 +3628,9 @@ function renderOfferTab(p){
         <div class="offer-finance-group">
           <div class="offer-finance-group-head"><h4>Resumen calculado</h4><p>Resultado generado con base en los parámetros capturados.</p></div>
           <div class="offer-finance-grid">
-            <div class="field offer-calculated-field"><span class="offer-calculated-badge">aproximado</span><label>Monto a financiar</label><input id="offerApprovedAmount" class="offer-readonly-input" type="text" value="${fmtMoney(approvedAmount)}" data-raw="${approvedAmount}" readonly></div>
-            <div class="field offer-calculated-field"><span class="offer-calculated-badge">aproximado</span><label>Monto a dispersar al proveedor</label><input id="offerAmountToDisperse" class="offer-readonly-input" type="text" value="${fmtMoney(breakdown.amountToDisperse)}" data-raw="${breakdown.amountToDisperse}" readonly></div>
-            <div class="field offer-calculated-field"><span class="offer-calculated-badge">aproximado</span><label>Pago mensual estimado</label>${offerCurrencyInput('offerMonthlyPayment',monthlyPayment,`markOfferMonthlyManual();`)}</div>
+            <div class="field offer-calculated-field"><label>Monto a financiar <span class="offer-calculated-badge">aproximado</span></label><input id="offerApprovedAmount" class="offer-readonly-input" type="text" value="${fmtMoney(approvedAmount)}" data-raw="${approvedAmount}" readonly></div>
+            <div class="field offer-calculated-field"><label>Monto a dispersar al proveedor <span class="offer-calculated-badge">aproximado</span></label><input id="offerAmountToDisperse" class="offer-readonly-input" type="text" value="${fmtMoney(breakdown.amountToDisperse)}" data-raw="${breakdown.amountToDisperse}" readonly></div>
+            <div class="field offer-calculated-field"><label>Pago mensual estimado <span class="offer-calculated-badge">aproximado</span></label>${offerCurrencyInput('offerMonthlyPayment',monthlyPayment,`markOfferMonthlyManual();`)}</div>
           </div>
         </div>
         <div class="offer-finance-group">
