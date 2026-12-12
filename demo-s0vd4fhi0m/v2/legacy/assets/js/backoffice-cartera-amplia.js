@@ -433,6 +433,35 @@
   return {added};
  }
 
+ // Quita solo el lote de la cartera ampliada (doble marca: esEjemplo:true y loteEjemplo de esta carga). Devuelve cuántos quitó y
+ // cómo restaurarlos si la carga nueva falla. Los clientes del usuario no llevan estas marcas y nunca se tocan.
+ function quitarLoteAnterior(){
+  const deLote=x=>inLote(x)&&x[FLAG]===true;
+  const pacientes=(db.patients||[]).filter(deLote),doctores=(db.providers||[]).filter(deLote);
+  const crmRaw=localStorage.getItem(CRM_KEY),notasRaw=localStorage.getItem(NOTE_KEY);
+  const prospectos=crmLoteContacts().length;
+  const res={clientes:pacientes.length,doctores:doctores.length,prospectos,restaurar(){}};
+  if(!pacientes.length&&!doctores.length&&!prospectos)return res;
+  const ids=new Set(pacientes.map(p=>String(p.id)).concat(doctores.map(p=>String(p.id))));
+  const auditPrev=Array.isArray(db.audit)?db.audit.slice():null;
+  const pacPrev=db.patients.slice(),docPrev=db.providers.slice();
+  keepOnly(db.patients,p=>!deLote(p));
+  keepOnly(db.providers,p=>!deLote(p));
+  if(Array.isArray(db.audit))keepOnly(db.audit,e=>!(e&&ids.has(String(e.entity||e.creditId||''))&&e.entityKind!=='configuracion'));
+  const saved=readNotes();
+  if(saved.ok){const kept=saved.notes.filter(n=>!(n&&ids.has(String(n.creditId||''))));if(kept.length!==saved.notes.length)localStorage.setItem(NOTE_KEY,JSON.stringify(kept));}
+  if(prospectos)purgeCrm(c=>c&&c.loteEjemplo===LOTE);
+  if(typeof selectedPatientId!=='undefined'&&ids.has(String(selectedPatientId))){try{selectedPatientId=null;}catch(e){logErr(e);}}
+  res.restaurar=function(){
+   keepOnly(db.patients,()=>false);db.patients.push(...pacPrev);
+   keepOnly(db.providers,()=>false);db.providers.push(...docPrev);
+   if(auditPrev){keepOnly(db.audit,()=>false);db.audit.push(...auditPrev);}
+   if(crmRaw===null)localStorage.removeItem(CRM_KEY);else localStorage.setItem(CRM_KEY,crmRaw);
+   if(notasRaw===null)localStorage.removeItem(NOTE_KEY);else localStorage.setItem(NOTE_KEY,notasRaw);
+  };
+  return res;
+ }
+
  function datosCarteraAmpliaCargar(){
   if(!isAdmin())return deny();
   if(typeof modoPruebasActivo==='function'&&!modoPruebasActivo()){
@@ -441,6 +470,10 @@
   }
   if(!ready()){if(typeof toast==='function')toast('La cartera de ejemplo no está disponible en esta pantalla.');return {ok:false,error:'Motor no disponible.'};}
   if(!Array.isArray(db.providers))db.providers=[];
+  // v72.5.41 · Si ya hay una cartera ampliada de una carga anterior (sus fechas y atrasos se calcularon con el día de esa carga),
+  // se reemplaza sola: se quitan únicamente los registros de este lote (esEjemplo:true y loteEjemplo de esta carga) y lo ligado
+  // a ellos (bitácora, notas de cobranza y prospectos del CRM del lote). Nada que haya capturado el usuario se toca.
+  const previo=quitarLoteAnterior();
   const used=existing(),roster=kams();
   const addedProviders=[],addedPatients=[],notes=[],castigar=[];
   let castigados=0,omitidos=0,prospectos=0;const crmCreated=[];
@@ -478,6 +511,7 @@
    keepOnly(db.patients,x=>!gone.has(x&&x.id));keepOnly(db.providers,x=>!gone.has(x&&x.id));
    if(Array.isArray(db.audit))keepOnly(db.audit,e=>!(e&&gone.has(String(e.entity||e.creditId||''))&&e.entityKind!=='configuracion'));
    try{const saved=readNotes();if(saved.ok&&notes.length){const kept=saved.notes.filter(n=>!(n&&gone.has(String(n.creditId||''))));if(kept.length!==saved.notes.length)localStorage.setItem(NOTE_KEY,JSON.stringify(kept));}}catch(e){logErr(e);}
+   try{previo.restaurar();}catch(e){logErr(e);}
    if(typeof toast==='function')toast('No se pudo cargar la cartera de ejemplo. No se cambió nada.');
    return {ok:false,error:String(error&&error.message||error)};
   }
@@ -489,13 +523,13 @@
    if(typeof toast==='function')toast(aperturas>0?`La cartera de ejemplo ya estaba cargada. Se registró la comisión de apertura cobrada en ${aperturas} créditos.`:'La cartera de ejemplo ya está cargada.');
    return {ok:true,added:0,unchanged:true};
   }
-  if(typeof addAudit==='function')addAudit('Cartera de ejemplo cargada','Configuración',`Se agregaron ${addedPatients.length} clientes, ${addedProviders.length} doctores o clínicas y ${prospectos} prospectos de CRM de ejemplo.`,'configuracion');
+  if(typeof addAudit==='function')addAudit(previo.clientes?'Cartera de ejemplo reemplazada':'Cartera de ejemplo cargada','Configuración',(previo.clientes?`Se quitó la cartera de ejemplo anterior (${previo.clientes} clientes, ${previo.doctores} doctores o clínicas y ${previo.prospectos} prospectos de CRM). `:'')+`Se agregaron ${addedPatients.length} clientes, ${addedProviders.length} doctores o clínicas y ${prospectos} prospectos de CRM de ejemplo.`,'configuracion');
   try{if(typeof carteraResave==='function')carteraResave();}catch(e){logErr(e);}
   if(typeof persist==='function')persist();
   if(typeof renderSettings==='function')try{renderSettings();}catch(e){logErr(e);}
   if(typeof render==='function')try{render();}catch(e){logErr(e);}
-  if(typeof toast==='function')toast(`Cartera de ejemplo cargada: ${addedPatients.length} clientes, ${addedProviders.length} doctores o clínicas y ${prospectos} prospectos de CRM.`);
-  return {ok:true,added:addedPatients.length,providers:addedProviders.length,prospectos,castigados,castigosOmitidos:omitidos};
+  if(typeof toast==='function')toast(`${previo.clientes?'Cartera de ejemplo reemplazada':'Cartera de ejemplo cargada'}: ${addedPatients.length} clientes, ${addedProviders.length} doctores o clínicas y ${prospectos} prospectos de CRM.`);
+  return {ok:true,added:addedPatients.length,providers:addedProviders.length,prospectos,castigados,castigosOmitidos:omitidos,reemplazados:{clientes:previo.clientes,doctores:previo.doctores,prospectos:previo.prospectos}};
  }
 
  function cardHtml(){
@@ -503,7 +537,7 @@
   const c=counts();
   const estado=c.clientes?`Hay ${c.clientes} clientes, ${c.doctores} doctores o clínicas y ${c.prospectos} prospectos de CRM de la cartera ampliada cargados.`:'Todavía no hay cartera ampliada cargada.';
   return `<section class="cfg-area-card datos-ejemplo-card" aria-label="Cartera ampliada"><h3>Cartera ampliada</h3>
-<p class="cfg-helper">Con el modo pruebas prendido, agrega 100 clientes con solicitud o crédito en todos los estados (en revisión, aprobado, al corriente, con atraso, vencido 90+, castigado y liquidado) y 20 doctores o clínicas inventados de odontología, cirugía plástica y cirugía bariátrica, más 30 prospectos del CRM en distintas etapas. Los montos van de $10,000.00 a $100,000.00. No borra ni cambia nada de lo que ya tienes y, si lo vuelves a pulsar, no se duplica. Para quitarla usa «Borrar datos de ejemplo».</p>
+<p class="cfg-helper">Con el modo pruebas prendido, agrega 100 clientes con solicitud o crédito en todos los estados (en revisión, aprobado, al corriente, con atraso, vencido 90+, castigado y liquidado) y 20 doctores o clínicas inventados de odontología, cirugía plástica y cirugía bariátrica, más 30 prospectos del CRM en distintas etapas. Los montos van de $10,000.00 a $100,000.00. Si ya habías cargado esta cartera antes, la reemplaza por una nueva con las fechas de hoy; no borra ni cambia nada de lo que tú capturaste y nunca se duplica. Para quitarla usa «Borrar datos de ejemplo».</p>
 <div class="casos-modo-actions" style="display:flex;flex-wrap:wrap;gap:10px"><button type="button" class="btn btn-primary" style="min-height:44px" id="datosCarteraAmpliaCargar" onclick="datosCarteraAmpliaCargar()"${(typeof modoPruebasActivo==='function'&&!modoPruebasActivo())?' disabled aria-disabled="true"':''}>Cargar cartera de prueba amplia</button></div>
 <p class="cfg-helper" id="datosCarteraAmpliaEstado">${estado}</p></section>`;
  }

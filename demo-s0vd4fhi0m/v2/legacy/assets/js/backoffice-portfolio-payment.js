@@ -103,7 +103,7 @@ function portfolioOpenPayment(id,rowId=''){
   <label class="field">Referencia real del pago<input id="portfolioPaymentReference" maxlength="200" autocomplete="off" placeholder="Folio o referencia de la transferencia" required></label>
   <label class="field">Cuenta (opcional)<input id="portfolioPaymentCuenta" maxlength="80" autocomplete="off" placeholder="Cuenta de origen, si se conoce"></label>
   <label class="field">Origen (opcional)<select id="portfolioPaymentOrigen"><option value="">Sin especificar</option><option>Transferencia</option><option>Depósito</option><option>Efectivo</option><option>SPEI</option><option>Tarjeta</option><option>Otro</option></select></label>
-  <label class="field">Comprobante (opcional)<input id="portfolioPaymentComprobante" type="file" accept="image/*,.pdf"></label>
+  <div class="field pz-file-field"><span>Comprobante (opcional)</span><label class="pz-file-picker"><input id="portfolioPaymentComprobante" class="pz-file-native" type="file" accept="image/*,.pdf"><span class="pz-file-btn" aria-hidden="true">Elegir archivo</span><span class="pz-file-name" data-pz-file-name>Sin archivo seleccionado</span></label></div>
   <label class="field">Aplicar a<select id="portfolioPaymentTarget">${dispersionPaymentTargetOptions(rows,'ordinary')}</select></label>
   <label class="field" id="portfolioPaymentRetrospective" hidden>Motivo del registro retroactivo (solo administrador)<textarea id="portfolioPaymentRetrospectiveReason" maxlength="500" placeholder="Explica por qué se registra hoy un pago recibido antes"></textarea></label>
   </div><p id="portfolioPaymentHint" class="muted"></p><div id="portfolioPaymentSettlement" hidden><button type="button" class="btn btn-secondary" id="portfolioPaymentCalculate">Calcular liquidación a la fecha del pago</button><p id="portfolioPaymentSettlementQuote" role="status" aria-live="polite" aria-atomic="true"></p></div>
@@ -122,12 +122,15 @@ function portfolioOpenPayment(id,rowId=''){
  document.getElementById('portfolioPaymentType')?.addEventListener('change',()=>portfolioPaymentRefresh(true));
  document.getElementById('portfolioPaymentComprobante')?.addEventListener('change',event=>{
   const file=event.target.files&&event.target.files[0];
+  // v72.5.41: nombre del archivo en el selector en español.
+  const shown=event.target.closest('.pz-file-picker')?.querySelector('[data-pz-file-name]');
+  if(shown)shown.textContent=file&&file.size<=120000?file.name:'Sin archivo seleccionado';
   if(!portfolioPaymentSession)return;
   if(!file){portfolioPaymentSession.comprobante=null;return;}
   if(file.size>120000){portfolioPaymentSession.comprobante=null;if(typeof toast==='function')toast('El comprobante es demasiado grande para esta demo (máximo 120 KB).');event.target.value='';return;}
   if(typeof FileReader!=='function')return;
   const reader=new FileReader();
-  reader.onload=()=>{if(portfolioPaymentSession)portfolioPaymentSession.comprobante={name:file.name,type:file.type||'',dataUrl:String(reader.result||'').slice(0,180000)};};
+  reader.onload=()=>{if(portfolioPaymentSession)portfolioPaymentSession.comprobante={name:file.name,type:file.type||'',dataUrl:String(reader.result||'').slice(0,180000)};const again=document.getElementById('portfolioPaymentComprobante')?.closest('.pz-file-picker')?.querySelector('[data-pz-file-name]');if(again)again.textContent=file.name;};
   reader.readAsDataURL(file);
  });
  if(rowId){const row=rows.find(item=>String(item.id)===String(rowId));if(row&&dispersionIsAdvancePayableRow(row)&&!dispersionIsOrdinaryPayableRow(row)){document.getElementById('portfolioPaymentType').value='advance_installment';document.getElementById('portfolioPaymentTarget').innerHTML=dispersionPaymentTargetOptions(rows,'advance_installment');}document.getElementById('portfolioPaymentTarget').value=rowId;}

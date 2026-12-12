@@ -440,6 +440,10 @@ function portfolioUnwindRows(rows,payments){
       if(!row||!def||direction>0&&dispersionNumber(row[def.paid],0)+0.001<amount)return null;
       row[def.paid]=roundToCents(Math.max(0,dispersionNumber(row[def.paid],0)-amount));
       if(Object.prototype.hasOwnProperty.call(row,def.total))row[def.pending]=roundToCents(Math.max(dispersionNumber(row[def.total],0)-dispersionNumber(row[def.paid],0),0));
+      // v72.5.41: el total pagado de la cuota también se revierte. Sin esto, una cuota que quedaba en cero por concepto
+      // volvía a aparecer pagada al rehidratarla (dispersionHydrateConcepts reparte paidAmount cuando ningún concepto trae pago),
+      // y la cartera a fechas pasadas contaba como ya cobrado lo que se cobró después (margen por mes de 121 % y −3.3 %).
+      if(Object.prototype.hasOwnProperty.call(row,'paidAmount'))row.paidAmount=roundToCents(Math.max(0,dispersionNumber(row.paidAmount,0)-amount));
     }
   }
   for(const row of copy){
