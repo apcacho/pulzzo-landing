@@ -6,3 +6,9 @@
 .amort-table td{background:#fff;border-top:1px solid #E6EEF7;border-bottom:1px solid #E6EEF7;padding:12px 10px;font-weight:600;color:var(--navy)}
 .amort-table td:first-child{border-left:1px solid #E6EEF7;border-radius:12px 0 0 12px}
 .amort-table td:last-child{border-right:1px solid #E6EEF7;border-radius:0 12px 12px 0}
+
+/* v72.5.39 · calendario en tarjeta propia, importes a la derecha con cifras tabulares */
+.amort-table-wrap{box-sizing:border-box;max-width:100%;margin:14px 0 6px;padding:12px 14px;border:1px solid #E6EEF7;border-radius:16px;background:#fff}
+.amort-table{font-variant-numeric:tabular-nums}
+.amort-table th:nth-child(n+5):nth-child(-n+14),.amort-table td:nth-child(n+5):nth-child(-n+14){text-align:right;white-space:nowrap}
+.amort-table th:nth-child(n+5):nth-child(-n+14){padding-right:10px}
