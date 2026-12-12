@@ -1657,6 +1657,12 @@ body.portal-profile-mode .app-head{display:none!important;}
   }
 }
 
+
+/* PIP-48 · calendario en tarjeta propia, importes a la derecha con cifras tabulares (mismo arreglo de v2 v72.5.39; en esta tabla los importes son las columnas 3 a 6: Pago, Capital, Interés y Saldo) */
+.amort-table-wrap{box-sizing:border-box;max-width:100%;margin:14px 0 6px;padding:12px 14px;border:1px solid #E6EEF7;border-radius:16px;background:#fff}
+.amort-table{font-variant-numeric:tabular-nums}
+.amort-table th:nth-child(n+3):nth-child(-n+6),.amort-table td:nth-child(n+3):nth-child(-n+6){text-align:right;white-space:nowrap}
+.amort-table th:nth-child(n+3):nth-child(-n+6){padding-right:10px}
 </style></head>
 <body>
 <nav class="navbar"><div class="navbar-inner"><a class="brand" href="index.html"><picture><source srcset="assets/images/logo-pulzzo.webp" type="image/webp"><img src="assets/images/logo-pulzzo.png" alt="Pulzzo"></picture><span>pulzzo</span></a><div class="nav-actions"><a href="index.html" class="btn btn-primary" id="back-home">Volver al inicio</a></div></div></nav>
