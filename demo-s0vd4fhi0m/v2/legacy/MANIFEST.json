@@ -1,5 +1,5 @@
 {
-  "source": "pulzzo-v2 v72.5.43 (Cartera y Bandeja de transferencias en Svelte dentro de v2: misma sección y mismas reglas de la copia, ventanas Aplicar pago y transferencias encima; CRM en Svelte desde v72.5.42)",
+  "source": "pulzzo-v2 v72.5.44 (Usuarios y Configuración en Svelte dentro de v2: misma sección y mismas reglas de la copia; todas las secciones ya en Svelte; CRM con título Proveedores y bitácora de etapas en español)",
   "inlineScripts": [
     {
       "name": "inline-1.js",
