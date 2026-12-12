@@ -4476,6 +4476,7 @@ img{max-width:100%;display:block}
     </section>
   </section>
 </main>
+<script src="assets/js/patient-accounts.js"></script>
 <script src="assets/js/pulzzo-auth.js"></script>
 <script>
 // Detección inteligente: si el campo empieza con dígitos, aplica máscara XX XXXX XXXX
@@ -4568,8 +4569,13 @@ document.getElementById('email').addEventListener('input', function() {
     if (!auth || !auth.available()) { fail('Tu navegador no permite iniciar sesión de forma segura. Abre esta página en un navegador actualizado.'); return; }
 
     var isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
-    var patient = readJson('pulzzo_patient') || {};
-    var cred = readJson(AUTH_KEY);
+    /* Varias cuentas en el mismo navegador: se busca por correo o celular entre la activa y las guardadas. */
+    var accounts = window.PulzzoPatientAccounts;
+    var hit = accounts ? accounts.find(identifier, isEmail) : null;
+    var snap = hit ? hit.snap : {};
+    function snapJson(key) { try { return JSON.parse(snap[key] || 'null'); } catch (_) { return null; } }
+    var patient = snapJson('pulzzo_patient') || {};
+    var cred = snapJson(AUTH_KEY);
     var saved = cred || { email: String(patient.correo || patient.email || '').trim().toLowerCase(), phone: String(patient.celular || patient.phone || '').replace(/\D/g, '') };
     submitBtn.disabled = true;
     try {
@@ -4578,6 +4584,7 @@ document.getElementById('email').addEventListener('input', function() {
         if (problem) { fail(problem); return; }
         if (password !== pendingConfirm.value.trim()) { fail('Las contraseñas no coinciden.'); pendingConfirm.focus(); return; }
         var created = await auth.createCredential(password, { email: saved.email, phone: saved.phone });
+        if (!hit || !accounts.activate(hit.where)) { fail('No pudimos abrir esta cuenta en este navegador. Intenta de nuevo.'); return; }
         localStorage.setItem(AUTH_KEY, JSON.stringify(created));
         saveDemoLoginSession(identifier);
         window.location.href = getDemoLastView(getDemoPatientStatus());
@@ -4586,6 +4593,7 @@ document.getElementById('email').addEventListener('input', function() {
       if (!auth.credentialMatches(saved, identifier, isEmail)) { fail(); return; }
       if (cred && cred.hash) {
         if (!(await auth.checkPassword(password, cred))) { fail(); return; }
+        if (!accounts.activate(hit.where)) { fail('No pudimos abrir esta cuenta en este navegador. Intenta de nuevo.'); return; }
         saveDemoLoginSession(identifier);
         window.location.href = getDemoLastView(getDemoPatientStatus());
         return;
