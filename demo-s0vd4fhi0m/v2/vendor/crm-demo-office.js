@@ -381,7 +381,7 @@ function mount(w){
  const office=w.PulzzoCRMOfficeAdapter;if(!office||!w.PulzzoCRMStore)return;let importEpoch=0,importing=false;w.addEventListener?.('pagehide',()=>{importEpoch++;});
  const doc=w.document,box=doc.createElement('section');box.id='crm-intake-panel';box.className='card crm-office-panel';box.hidden=true;
  const make=(tag,label)=>{const node=doc.createElement(tag);if(label)node.textContent=label;return node;};
- const heading=make('h2','Altas CRM y registro asistido · DEMO');
+ const heading=make('h2','Altas CRM y registro asistido');
  const help=make('p','Importa altas confirmadas por el titular. La administración conserva revisión y aprobación independientes. Datos y autorizaciones ficticios.');
  const pickerLabel=make('label','Expediente enviado');const select=make('select');select.setAttribute('aria-label','Expediente CRM enviado');pickerLabel.appendChild(select);
  const actions=make('div');actions.className='crm-office-actions';
