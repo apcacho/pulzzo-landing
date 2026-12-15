@@ -343,6 +343,47 @@ if((patientFromStorage.correo || patientFromStorage.email) && !isVerifiedAccount
   window.location.href = 'verificacion-cuenta.html';
 }
 
+/* La contraseña del SAT (CIEC) no se guarda en el navegador: sigue en memoria mientras la persona llena la solicitud, pero se quita de todo lo que se escribe en localStorage. */
+const CIEC_SECRET_KEYS=['ciecpassword','satpassword','cieccredential','satcredential','campo_ciec'];
+function isCiecSecretKey(key){ return CIEC_SECRET_KEYS.includes(String(key).toLowerCase()); }
+function stripCiecSecrets(value){
+  if(Array.isArray(value)) return value.map(stripCiecSecrets);
+  if(value && typeof value==='object'){
+    const out={};
+    Object.keys(value).forEach(k=>{ if(!isCiecSecretKey(k)) out[k]=stripCiecSecrets(value[k]); });
+    return out;
+  }
+  return value;
+}
+function stripCiecFromStoredJson(raw){
+  if(typeof raw!=='string') return raw;
+  let parsed;
+  try{ parsed=JSON.parse(raw); }catch(e){ return raw; }
+  if(!parsed || typeof parsed!=='object') return raw;
+  const clean=stripCiecSecrets(parsed);
+  /* Dentro del registro de cuentas, cada llave guardada es a su vez texto JSON. */
+  Object.keys(clean).forEach(k=>{
+    const v=clean[k];
+    if(typeof v==='string' && /^\s*[\[{]/.test(v)) clean[k]=stripCiecFromStoredJson(v);
+    else if(v && typeof v==='object'){
+      Object.keys(v).forEach(kk=>{ const vv=v[kk]; if(typeof vv==='string' && /^\s*[\[{]/.test(vv)) v[kk]=stripCiecFromStoredJson(vv); });
+    }
+  });
+  const out=JSON.stringify(clean);
+  return out===JSON.stringify(parsed)?raw:out;
+}
+function clearSavedCiecFromBrowser(){
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(!k || !/^pulzzo_/i.test(k)) continue;
+      const raw=localStorage.getItem(k);
+      const clean=stripCiecFromStoredJson(raw);
+      if(clean!==raw) localStorage.setItem(k,clean);
+    }
+  }catch(e){}
+}
+clearSavedCiecFromBrowser();
 let applicationStorageSnapshot=getPatientPortalStorage().getItem('pulzzo_application');
 const patientStorageSnapshot=getPatientPortalStorage().getItem('pulzzo_patient');
 const verifiedStorageSnapshot=getPatientPortalStorage().getItem('pulzzo_verified');
@@ -552,7 +593,7 @@ function prepareBackendPayload(){
       language: navigator.language
     }
   };
-  getPatientPortalStorage().setItem('pulzzo_backend_payload', JSON.stringify(payload));
+  getPatientPortalStorage().setItem('pulzzo_backend_payload', JSON.stringify(stripCiecSecrets(payload)));
   return payload;
 }
 function clearGeoGuide(){
@@ -810,8 +851,9 @@ function persistApplicationState(options={}){
     PulzzoPatientDemo.assertPatientDataUnchanged(JSON.parse(applicationMemorySnapshot),state,options.applyPatientCorrection===true);
     PulzzoPatientDemo.scrubSecrets(state);
     const next=JSON.stringify(state);
-    getPatientPortalStorage().setItem('pulzzo_application',next);
-    applicationStorageSnapshot=next;applicationMemorySnapshot=next;
+    const stored=JSON.stringify(stripCiecSecrets(state));
+    getPatientPortalStorage().setItem('pulzzo_application',stored);
+    applicationStorageSnapshot=stored;applicationMemorySnapshot=next;
   }catch(error){
     const previous=JSON.parse(applicationMemorySnapshot);Object.keys(state).forEach(key=>delete state[key]);Object.assign(state,previous);
     try{showValidationGuide(state.lastView||'portal',error.message?.includes('otra pestaña')?error.message:'No se guardaron los cambios. Revisa el almacenamiento del navegador y vuelve a intentarlo.',null);}catch(_){}
@@ -2540,7 +2582,7 @@ function getPortalDocsByProfile(){
   } else if(profile==='independiente'){
     if(state.ciecChoice==='yes'){
       docs.push(
-        isSharedPatientCapture()?{kind:'demo',key:'satDemo',name:'Consulta fiscal simulada',desc:'Sin contraseña ni conexión al SAT',status:'Lista'}:secureDoc('satPassword','Contraseña del SAT','Acceso visualizador, encriptado','En revisión',state.ciecPassword),
+        isSharedPatientCapture()?{kind:'demo',key:'satDemo',name:'Consulta fiscal simulada',desc:'Sin contraseña ni conexión al SAT',status:'Lista'}:secureDoc('satPassword','Contraseña del SAT','Acceso visualizador','En revisión',state.ciecPassword),
         docGroup('bank','Estados de cuenta','3 estados de cuenta más recientes en PDF',3,{forceRejected:state.demoDocumentCorrection===true})
       );
     } else {
@@ -3484,7 +3526,7 @@ function handlePostApprovalAction(action, triggerElement){
 function renderPortalSatPasswordMetric(){
   const hasValue=!!state.ciecPassword;
   const mask=hasValue?'••••••••':'No capturada';
-  return `<div class="metric sat-inline-card"><small>Contraseña del SAT</small><strong>Acceso visualizador, encriptado</strong><div class="portal-secure-value"><div class="portal-secure-field-readonly"><span class="portal-secure-mask" data-secure-mask="satPassword" data-hidden="true">${escapeHtml(mask)}</span>${hasValue?`<button class="portal-secure-eye" type="button" data-toggle-secure="satPassword" aria-label="Mostrar u ocultar contraseña"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>`:''}</div></div><span style="display:block;margin-top:7px;color:var(--muted);font-size:12px">En revisión</span></div>`;
+  return `<div class="metric sat-inline-card"><small>Contraseña del SAT</small><strong>Acceso visualizador</strong><div class="portal-secure-value"><div class="portal-secure-field-readonly"><span class="portal-secure-mask" data-secure-mask="satPassword" data-hidden="true">${escapeHtml(mask)}</span>${hasValue?`<button class="portal-secure-eye" type="button" data-toggle-secure="satPassword" aria-label="Mostrar u ocultar contraseña"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>`:''}</div></div><span style="display:block;margin-top:7px;color:var(--muted);font-size:12px">En revisión</span></div>`;
 }
 
 
