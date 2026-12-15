@@ -3807,9 +3807,9 @@ function getDocumentItems(){
     items.push(makeDocRequirement('bank',{small:'Documentación bancaria',title:'Estados de cuenta',desc:'Sube tus 3 estados de cuenta más recientes en PDF.',min:3,button:'Subir estados de cuenta'}));
     items.push(makeDocRequirement('payroll',{small:'Empleado con nómina',title:'Recibos de nómina',desc:'Sube tus 3 recibos de nómina más recientes.',min:3,button:'Subir recibos de nómina'}));
   } else if(state.incomeType==='independiente'){
-    items.push({type:'choice',stateKey:'ciecChoice',title:'Consulta fiscal con contraseña del SAT (antes CIEC)',question:'¿Puedes compartir tu contraseña del SAT para consultar tu información fiscal?',text:'Esto puede ayudarnos a revisar tu perfil más rápido y con menos documentos. Tu contraseña solo es un visualizador y será encriptada.',options:[['yes','Sí, quiero compartir mi contraseña del SAT'],['no','No, prefiero subir documentos']]});
+    items.push({type:'choice',stateKey:'ciecChoice',title:'Consulta fiscal con contraseña del SAT (antes CIEC)',question:'¿Puedes compartir tu contraseña del SAT para consultar tu información fiscal?',text:'Esto puede ayudarnos a revisar tu perfil más rápido y con menos documentos. Tu contraseña del SAT solo la usa Pulzzo para consultar tu información fiscal con el SAT.',options:[['yes','Sí, quiero compartir mi contraseña del SAT'],['no','No, prefiero subir documentos']]});
     if(state.ciecChoice==='yes'){
-      items.push({type:'field',id:'ciecPassword',title:'Contraseña del SAT (antes CIEC)',label:'Ingresa tu contraseña del SAT',placeholder:'Contraseña del SAT',maxLength:8,desc:'No es tu e.firma (FIEL). Solo es la contraseña para visualizar tu información fiscal y será almacenada de forma encriptada.'});
+      items.push({type:'field',id:'ciecPassword',title:'Contraseña del SAT (antes CIEC)',label:'Ingresa tu contraseña del SAT',placeholder:'Contraseña del SAT',maxLength:8,desc:'No es tu e.firma (FIEL). Tu contraseña del SAT solo la usa Pulzzo para consultar tu información fiscal con el SAT.'});
       items.push(makeDocRequirement('bank',{small:'Documentación bancaria',title:'Estados de cuenta',desc:'Sube tus 3 estados de cuenta más recientes en PDF.',min:3,button:'Subir estados de cuenta'}));
     } else if(state.ciecChoice==='no'){
       items.push({type:'note',text:'Si prefieres no compartir tu contraseña del SAT, necesitaremos estos documentos para revisar tu actividad e ingresos.'});
@@ -4027,7 +4027,7 @@ function getPortalDocsByProfile(){
   } else if(profile==='independiente'){
     if(state.ciecChoice==='yes'){
       docs.push(
-        secureDoc('satPassword','Contraseña del SAT','Acceso visualizador, encriptado','En revisión',state.ciecPassword),
+        secureDoc('satPassword','Contraseña del SAT','Acceso visualizador','En revisión',state.ciecPassword),
         docGroup('bank','Estados de cuenta','3 estados de cuenta más recientes en PDF',3,{forceRejected:true})
       );
     } else {
@@ -4891,7 +4891,7 @@ function handlePostApprovalAction(action, triggerElement){
 function renderPortalSatPasswordMetric(){
   const hasValue=!!state.ciecPassword;
   const mask=hasValue?'••••••••':'No capturada';
-  return `<div class="metric sat-inline-card"><small>Contraseña del SAT</small><strong>Acceso visualizador, encriptado</strong><div class="portal-secure-value"><div class="portal-secure-field-readonly"><span class="portal-secure-mask" data-secure-mask="satPassword" data-hidden="true">${escapeHtml(mask)}</span>${hasValue?`<button class="portal-secure-eye" type="button" data-toggle-secure="satPassword" aria-label="Mostrar u ocultar contraseña"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>`:''}</div></div><span style="display:block;margin-top:7px;color:var(--muted);font-size:12px">En revisión</span></div>`;
+  return `<div class="metric sat-inline-card"><small>Contraseña del SAT</small><strong>Acceso visualizador</strong><div class="portal-secure-value"><div class="portal-secure-field-readonly"><span class="portal-secure-mask" data-secure-mask="satPassword" data-hidden="true">${escapeHtml(mask)}</span>${hasValue?`<button class="portal-secure-eye" type="button" data-toggle-secure="satPassword" aria-label="Mostrar u ocultar contraseña"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>`:''}</div></div><span style="display:block;margin-top:7px;color:var(--muted);font-size:12px">En revisión</span></div>`;
 }
 
 
