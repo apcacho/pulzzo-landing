@@ -2086,6 +2086,47 @@ if((patientFromStorage.correo || patientFromStorage.email) && !isVerifiedAccount
   window.location.href = 'verificacion-cuenta.html';
 }
 
+/* La contraseña del SAT (CIEC) no se guarda en el navegador: sigue en memoria mientras la persona llena la solicitud, pero se quita de todo lo que se escribe en localStorage. */
+const CIEC_SECRET_KEYS=['ciecpassword','satpassword','cieccredential','satcredential','campo_ciec'];
+function isCiecSecretKey(key){ return CIEC_SECRET_KEYS.includes(String(key).toLowerCase()); }
+function stripCiecSecrets(value){
+  if(Array.isArray(value)) return value.map(stripCiecSecrets);
+  if(value && typeof value==='object'){
+    const out={};
+    Object.keys(value).forEach(k=>{ if(!isCiecSecretKey(k)) out[k]=stripCiecSecrets(value[k]); });
+    return out;
+  }
+  return value;
+}
+function stripCiecFromStoredJson(raw){
+  if(typeof raw!=='string') return raw;
+  let parsed;
+  try{ parsed=JSON.parse(raw); }catch(e){ return raw; }
+  if(!parsed || typeof parsed!=='object') return raw;
+  const clean=stripCiecSecrets(parsed);
+  /* Dentro del registro de cuentas, cada llave guardada es a su vez texto JSON. */
+  Object.keys(clean).forEach(k=>{
+    const v=clean[k];
+    if(typeof v==='string' && /^\s*[\[{]/.test(v)) clean[k]=stripCiecFromStoredJson(v);
+    else if(v && typeof v==='object'){
+      Object.keys(v).forEach(kk=>{ const vv=v[kk]; if(typeof vv==='string' && /^\s*[\[{]/.test(vv)) v[kk]=stripCiecFromStoredJson(vv); });
+    }
+  });
+  const out=JSON.stringify(clean);
+  return out===JSON.stringify(parsed)?raw:out;
+}
+function clearSavedCiecFromBrowser(){
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(!k || !/^pulzzo_/i.test(k)) continue;
+      const raw=localStorage.getItem(k);
+      const clean=stripCiecFromStoredJson(raw);
+      if(clean!==raw) localStorage.setItem(k,clean);
+    }
+  }catch(e){}
+}
+clearSavedCiecFromBrowser();
 const state = JSON.parse(localStorage.getItem('pulzzo_application') || '{"procedureDone":false,"estimateDone":false,"geoDone":false,"creditAuthConfirmed":false}');
 
 /* Limpieza inicial: el módulo de procedimiento no debe abrir con especialidad/procedimiento precargados.
@@ -2095,7 +2136,7 @@ if(!state.procedureDone && !state.estimateDone){
   state.procedures = [];
   state.otherProcedure = '';
   delete state.procedure;
-  localStorage.setItem('pulzzo_application', JSON.stringify(state));
+  localStorage.setItem('pulzzo_application', JSON.stringify(stripCiecSecrets(state)));
 }
 
 ensureApplicationBaseState();
@@ -2210,7 +2251,7 @@ function prepareBackendPayload(){
       language: navigator.language
     }
   };
-  localStorage.setItem('pulzzo_backend_payload', JSON.stringify(payload));
+  localStorage.setItem('pulzzo_backend_payload', JSON.stringify(stripCiecSecrets(payload)));
   return payload;
 }
 function clearGeoGuide(){
@@ -2463,7 +2504,7 @@ function initAuthEvents(){
   document.getElementById('nipInput')?.addEventListener('input',e=>{e.target.value=String(e.target.value||'').replace(/\D/g,'').slice(0,6);});
 }
 
-function saveState(){localStorage.setItem('pulzzo_application', JSON.stringify(state)); prepareBackendPayload(); renderChecklist();}
+function saveState(){localStorage.setItem('pulzzo_application', JSON.stringify(stripCiecSecrets(state))); prepareBackendPayload(); renderChecklist();}
 function showView(name){document.querySelectorAll('.module').forEach(v=>v.classList.remove('active'));const view=document.getElementById('view-'+name); if(view) view.classList.add('active'); const appWrap=document.querySelector('.app-wrap'); if(appWrap) appWrap.classList.toggle('portal-mode',name==='portal'); document.body.classList.toggle('portal-profile-mode',name==='portal'); updateTimeline(name); if(name==='geolocalizacion') updateGeoUI(); if(name==='identidad') showIdentitySubstep(state.identitySubstep||'docs'); if(name==='documentos') updateDocumentsView(); if(name==='autorizacion') initAuthUI(); if(name==='portal') renderPortal(); window.scrollTo(0,0)}
 function cardStatus(done,active){return done?'ready':active?'active':'locked'}
 function cardLabel(done,active){return done?'Listo':active?'Pendiente':'Bloqueado'}
